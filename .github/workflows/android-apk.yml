@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build debug APK
+    name: Build signed release APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -30,20 +30,103 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Read app version
+        run: echo "APP_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+
       - name: Build web application
         run: npm run build
 
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Build APK
-        working-directory: android
-        run: ./gradlew assembleDebug
+      - name: Configure stable Android signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          APP_VERSION: ${{ env.APP_VERSION }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_STORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
 
-      - name: Upload APK artifact
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/family-life-release.jks
+          chmod 600 android/app/family-life-release.jks
+
+          python3 <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          gradle = Path("android/app/build.gradle")
+          if not gradle.is_file():
+              raise SystemExit("No se encontró android/app/build.gradle")
+
+          content = gradle.read_text()
+          signing = """    signingConfigs {
+                  release {
+                      storeFile file("family-life-release.jks")
+                      storePassword System.getenv("ANDROID_STORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+
+          """
+
+          if "signingConfigs {" not in content:
+              content, count = re.subn(r"(?m)^(\s*)buildTypes\s*\{", signing + r"\1buildTypes {", content, count=1)
+              if count != 1:
+                  raise SystemExit("No se pudo insertar signingConfigs en build.gradle")
+
+          content, count = re.subn(
+              r"(?m)^(\s*)versionCode\s+\d+",
+              lambda m: m.group(1) + "versionCode " + os.environ["BUILD_NUMBER"],
+              content,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("No se pudo actualizar versionCode")
+
+          content, count = re.subn(
+              r'(?m)^(\s*)versionName\s+["\'][^"\']*["\']',
+              lambda m: m.group(1) + 'versionName "' + os.environ["APP_VERSION"] + '"',
+              content,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("No se pudo actualizar versionName")
+
+          pattern = r"(?m)^(\s*)release\s*\{"
+          content, count = re.subn(
+              pattern,
+              lambda m: m.group(0) + "\n" + m.group(1) + "    signingConfig signingConfigs.release",
+              content,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("No se pudo configurar la firma del build Release")
+
+          gradle.write_text(content)
+          print("Configuración Release aplicada; credenciales no mostradas.")
+          PY
+
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+
+      - name: Upload signed APK artifact
         uses: actions/upload-artifact@v5
         with:
-          name: FAMILY-LIFE-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: FAMILY-LIFE-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
