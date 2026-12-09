@@ -97,3 +97,7 @@ h1 span { color: #f4bd7e; }
 .shop-items { overflow:auto; padding:0 14px; display:grid; gap:8px; } .shop-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 12px; border:1px solid #e0e6e0; border-radius:12px; background:#fff; } .shop-item div { display:grid; gap:3px; min-width:0; } .shop-item strong { font-size:13px; } .shop-item span { color:#758294; font-size:10px; } .shop-item b { color:#426d58; font-size:12px; } .shop-item button { flex-shrink:0; border:0; border-radius:9px; padding:9px 11px; background:#f3bd7f; color:#273249; font-size:11px; font-weight:800; } .shop-item button:disabled { background:#e4e8e4; color:#849087; }
 .shop-note { margin:10px 16px 14px; color:#6c7a86; font-size:10px; line-height:1.45; }
 @media(max-width:420px) { .shop-open-button { top:max(68px,calc(env(safe-area-inset-top) + 68px)); left:10px; padding:8px 10px; font-size:11px; } .family-shop { inset:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom)); } }
+
+.shopping-bag-status { display:grid; gap:4px; margin:0 14px 8px; padding:11px 13px; border:1px solid #ead8bb; border-radius:12px; background:#fff6e8; color:#66513a; font-size:12px; }
+.shopping-bag-status strong { color:#8a5b28; }
+.shopping-bag-status span { color:#8b7b69; font-size:10px; line-height:1.35; }
