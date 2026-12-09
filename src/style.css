@@ -79,3 +79,10 @@ h1 span { color: #f4bd7e; }
 .joystick-thumb { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%; border: 2px solid #ffffffdd; background: linear-gradient(145deg, #ffe0b5, #e6aa69); box-shadow: 0 4px 12px #26344755; pointer-events: none; }
 .hospital-actions button:active { transform: scale(.94); background: #f6d3a7; }
 @media (max-width: 420px) { .movement-joystick { left: 14px; bottom: max(116px, calc(env(safe-area-inset-bottom) + 116px)); width: 104px; height: 104px; } .joystick-thumb { width: 46px; height: 46px; } .hospital-actions { left: 88px; justify-content: flex-end; } .hospital-actions button { min-height: 43px; padding: 0 11px; font-size: 11px; } .game-message { bottom: max(100px, calc(env(safe-area-inset-bottom) + 100px)); left: 54%; width: 82%; font-size: 11px; } }
+
+.baby-needs { position: absolute; top: max(112px, calc(env(safe-area-inset-top) + 112px)); right: 16px; width: 154px; display: grid; gap: 8px; padding: 11px; border: 1px solid #ffffffa8; border-radius: 14px; background: #f7faf0df; color: #34465a; box-shadow: 0 5px 18px #26344722; font-size: 10px; }
+.baby-needs span { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+.baby-needs b { font-variant-numeric: tabular-nums; }
+.baby-needs i { grid-column: 1 / -1; display: block; height: 5px; border-radius: 8px; background: #d9e0dc; overflow: hidden; }
+.baby-needs em { display: block; height: 100%; border-radius: inherit; background: #82b99b; }
+@media (max-width: 420px) { .baby-needs { top: max(108px, calc(env(safe-area-inset-top) + 108px)); right: 10px; width: 132px; padding: 8px; font-size: 9px; } }
