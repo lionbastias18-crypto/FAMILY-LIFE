@@ -167,8 +167,10 @@ export default function SupermarketScene({ onGoHome, onExit }: SupermarketSceneP
     loop.position.y=0.18; loop.rotation.z=Math.PI; carriedBag.add(loop)
     carriedBag.position.set(0.46,-0.42,-0.78)
     camera.add(carriedBag); scene.add(camera)
-    const syncBag=()=>{ carriedBag.visible=bagCount>0; carriedBag.scale.setScalar(Math.min(1.25,0.82+bagCount*0.035)) }
-    syncBag()
+    const syncBag=(count:number)=>{ carriedBag.visible=count>0; carriedBag.scale.setScalar(Math.min(1.25,0.82+count*0.035)) }
+    syncBag(Object.values(readSave().shoppingBag ?? {}).reduce((sum,value)=>sum+value,0))
+    const onBagChange=(event:Event)=>syncBag((event as CustomEvent<{count:number}>).detail?.count ?? 0)
+    window.addEventListener('family-life-shopping-bag',onBagChange)
 
     const resize=()=>{ const w=Math.max(1,mount.clientWidth),h=Math.max(1,mount.clientHeight); camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h,false) }
     resize()
@@ -200,7 +202,7 @@ export default function SupermarketScene({ onGoHome, onExit }: SupermarketSceneP
     animate()
     return ()=>{
       active=false;cancelAnimationFrame(frame);observer.disconnect()
-      window.removeEventListener('family-life-market-move',onMove);window.removeEventListener('keydown',onKey)
+      window.removeEventListener('family-life-market-move',onMove);window.removeEventListener('family-life-shopping-bag',onBagChange);window.removeEventListener('keydown',onKey)
       renderer.domElement.removeEventListener('pointerdown',down);renderer.domElement.removeEventListener('pointermove',drag);renderer.domElement.removeEventListener('pointerup',up);renderer.domElement.removeEventListener('pointercancel',up)
       scene.traverse(object=>{if(object instanceof THREE.Mesh){object.geometry.dispose();const materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(entry=>entry.dispose())}})
       renderer.dispose();renderer.domElement.remove()
