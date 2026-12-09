@@ -8,6 +8,9 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
   const [message, setMessage] = useState('Estás en la habitación del hospital. Tu familia está contigo.')
   const [stick, setStick] = useState({ x: 0, y: 0 })
   const [needs, setNeeds] = useState({ calm: 82, sleep: 94, comfort: 88 })
+  const needsRef = useRef(needs)
+  useEffect(() => { needsRef.current = needs }, [needs])
+  const babyMood = needs.calm < 55 ? 'Necesita tranquilidad' : needs.comfort < 55 ? 'Necesita comodidad' : needs.sleep < 55 ? 'Tiene sueño' : 'Está tranquila'
   const [clockMinutes, setClockMinutes] = useState(9 * 60 + 15)
   const [dayNumber, setDayNumber] = useState(1)
 
@@ -181,8 +184,18 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
         return
       }
       babyCareUntil = performance.now() + 3500
-      setNeeds(previous => ({ calm: Math.min(100, previous.calm + 14), sleep: Math.min(100, previous.sleep + 3), comfort: Math.min(100, previous.comfort + 10) }))
-      setMessage('Revisas con cuidado que esté cómoda. La bebé se calma y sigue descansando.')
+      const current = needsRef.current
+      const lowest = Math.min(current.calm, current.sleep, current.comfort)
+      if (lowest === current.calm) {
+        setNeeds(previous => ({ ...previous, calm: Math.min(100, previous.calm + 22), comfort: Math.min(100, previous.comfort + 5) }))
+        setMessage('La bebé responde a tu voz y se tranquiliza poco a poco.')
+      } else if (lowest === current.comfort) {
+        setNeeds(previous => ({ ...previous, comfort: Math.min(100, previous.comfort + 20), calm: Math.min(100, previous.calm + 7) }))
+        setMessage('Acomodas suavemente la mantita. La bebé parece más cómoda.')
+      } else {
+        setNeeds(previous => ({ ...previous, sleep: Math.min(100, previous.sleep + 18), calm: Math.min(100, previous.calm + 5) }))
+        setMessage('Le das un momento de calma para que pueda seguir descansando.')
+      }
     }
     const onDadTalk = () => {
       if (camera.position.distanceTo(dadPosition) > 3.2) {
@@ -306,6 +319,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       </header>
       <div className="game-message">{message}</div>
       <div className="baby-needs" aria-label="Estado de la bebé">
+        <span className="baby-mood">{babyMood}</span>
         <span>Tranquilidad <b>{needs.calm}%</b><i><em style={{ width: `${needs.calm}%` }} /></i></span>
         <span>Descanso <b>{needs.sleep}%</b><i><em style={{ width: `${needs.sleep}%` }} /></i></span>
         <span>Comodidad <b>{needs.comfort}%</b><i><em style={{ width: `${needs.comfort}%` }} /></i></span>
