@@ -17,9 +17,9 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
   const [shopOpen, setShopOpen] = useState(false)
   const [shopCategory, setShopCategory] = useState<'food' | 'kitchen' | 'furniture' | 'care'>('food')
   const [household, setHousehold] = useState<HouseholdSave>(() => {
-    try { const saved = localStorage.getItem('family-life-household-v1'); return saved ? { ...INITIAL_HOUSEHOLD, ...JSON.parse(saved) } : INITIAL_HOUSEHOLD } catch { return INITIAL_HOUSEHOLD }
+    try { const saved = localStorage.getItem('family-life-household-v1'); return saved ? { ...INITIAL_HOUSEHOLD, ...JSON.parse(saved), shoppingBag: JSON.parse(saved).shoppingBag ?? {} } : INITIAL_HOUSEHOLD } catch { return INITIAL_HOUSEHOLD }
   })
-  useEffect(() => { localStorage.setItem('family-life-household-v1', JSON.stringify(household)) }, [household])
+  useEffect(() => { localStorage.setItem('family-life-household-v1', JSON.stringify(household)); window.dispatchEvent(new CustomEvent('family-life-shopping-bag', { detail: { count: Object.values(household.shoppingBag ?? {}).reduce((sum, value) => sum + value, 0) } })) }, [household])
   const purchaseItem = (itemId: string) => {
     const result = buyHouseholdItem(household, itemId)
     if (!result.ok) {
@@ -28,7 +28,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
     }
     setHousehold(result.save)
     const item = HOUSEHOLD_CATALOG.find(entry => entry.id === itemId)
-    setMessage(item?.category === 'food' ? `Compraste ${item?.name}. Ahora está guardado en la despensa.` : `Compraste ${item?.name}. Quedó registrado entre los objetos de la familia.`)
+    setMessage(item?.category === 'food' ? `Compraste ${item?.name}. Lo llevas en la bolsa; todavía no está en la despensa.` : `Compraste ${item?.name}. Quedó registrado entre los objetos de la familia.`)
   }
 
   useEffect(() => {
@@ -80,6 +80,27 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
     const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 60)
     camera.position.set(0, 1.62, 5.8)
     camera.rotation.order = 'YXZ'
+
+    const carriedBag = new THREE.Group()
+    const bagMaterial = new THREE.MeshStandardMaterial({ color: '#c99a63', roughness: 1 })
+    const bagBody = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.38, 0.24), bagMaterial)
+    bagBody.position.y = -0.02
+    carriedBag.add(bagBody)
+    const bagHandleMaterial = new THREE.MeshStandardMaterial({ color: '#79583e', roughness: 1 })
+    const bagHandle = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.012, 5, 12, Math.PI), bagHandleMaterial)
+    bagHandle.position.set(0, 0.19, 0)
+    bagHandle.rotation.z = Math.PI
+    carriedBag.add(bagHandle)
+    carriedBag.position.set(0.48, -0.43, -0.82)
+    carriedBag.rotation.z = -0.12
+    carriedBag.visible = false
+    camera.add(carriedBag)
+    const onShoppingBagChange = (event: Event) => {
+      const count = (event as CustomEvent<{ count: number }>).detail?.count ?? 0
+      carriedBag.visible = count > 0
+      carriedBag.scale.setScalar(Math.min(1.25, 0.82 + count * 0.035))
+    }
+    window.addEventListener('family-life-shopping-bag', onShoppingBagChange)
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35))
@@ -320,6 +341,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       active = false
       cancelAnimationFrame(frame)
       observer.disconnect()
+      window.removeEventListener('family-life-shopping-bag', onShoppingBagChange)
       window.removeEventListener('family-life-move', onMoveRequest)
       window.removeEventListener('family-life-care-baby', onBabyCare)
       window.removeEventListener('family-life-feed-baby', onFeedBaby)
@@ -355,17 +377,18 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
         <section className="family-shop" role="dialog" aria-modal="true" aria-label="Tienda familiar">
           <header className="family-shop-header"><div><strong>TIENDA FAMILIAR</strong><span>Compra alimentos y objetos para la casa</span></div><button onClick={() => setShopOpen(false)} aria-label="Cerrar tienda">×</button></header>
           <div className="family-wallet">Dinero familiar <strong>$ {household.money.toLocaleString('es-CL')}</strong></div>
+          <div className="shopping-bag-status">🛍️ Bolsas que llevas: <strong>{Object.values(household.shoppingBag ?? {}).reduce((sum, value) => sum + value, 0)} productos</strong><span>Las compras viajan contigo; solo se guardan en la despensa al llegar a casa.</span></div>
           <nav className="shop-categories">
             {(['food','kitchen','furniture','care'] as const).map(category => <button key={category} className={shopCategory === category ? 'selected' : ''} onClick={() => setShopCategory(category)}>{({food:'Alimentos',kitchen:'Cocina',furniture:'Muebles',care:'Cuidado'})[category]}</button>)}
           </nav>
           <div className="shop-items">
             {HOUSEHOLD_CATALOG.filter(item => item.category === shopCategory).map(item => {
               const owned = item.category !== 'food' && household.owned.includes(item.id)
-              const quantity = item.category === 'food' ? household.inventory[item.id] ?? 0 : 0
-              return <article className="shop-item" key={item.id}><div><strong>{item.name}</strong><span>{item.unit}{item.category === 'food' ? ` · En despensa: ${quantity}` : ''}</span><b>$ {item.price.toLocaleString('es-CL')}</b></div><button disabled={owned || household.money < item.price} onClick={() => purchaseItem(item.id)}>{owned ? 'Comprado' : household.money < item.price ? 'Falta dinero' : 'Comprar'}</button></article>
+              const quantity = item.category === 'food' ? household.shoppingBag?.[item.id] ?? 0 : 0
+              return <article className="shop-item" key={item.id}><div><strong>{item.name}</strong><span>{item.unit}{item.category === 'food' ? ` · En tus bolsas: ${quantity}` : ''}</span><b>$ {item.price.toLocaleString('es-CL')}</b></div><button disabled={owned || household.money < item.price} onClick={() => purchaseItem(item.id)}>{owned ? 'Comprado' : household.money < item.price ? 'Falta dinero' : 'Comprar'}</button></article>
             })}
           </div>
-          <p className="shop-note">Los alimentos comprados se guardan en la despensa. Preparar recetas consumirá ingredientes; los muebles y utensilios se compran una sola vez.</p>
+          <p className="shop-note">Los alimentos comprados van a tus bolsas y no se pueden cocinar todavía. Al llegar a casa tendrás que descargarlos en la despensa. Los muebles y utensilios se registran como compras de la familia.</p>
         </section>
       )}
       <div className="baby-needs" aria-label="Estado de la bebé">
