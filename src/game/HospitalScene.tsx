@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
+
+type HospitalSceneProps = { onExit: () => void }
+
+export default function HospitalScene({ onExit }: HospitalSceneProps) {
+  const mountRef = useRef<HTMLDivElement>(null)
+  const [message, setMessage] = useState('Estás en la habitación del hospital. Tu familia está contigo.')
+
+  useEffect(() => {
+    const mount = mountRef.current
+    if (!mount) return
+
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color('#b9cbd0')
+    scene.fog = new THREE.Fog('#b9cbd0', 9, 24)
+
+    const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 60)
+    camera.position.set(0, 1.62, 5.8)
+    camera.rotation.order = 'YXZ'
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35))
+    renderer.shadowMap.enabled = false
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    mount.appendChild(renderer.domElement)
+
+    scene.add(new THREE.HemisphereLight(0xe8f5ff, 0x6d7b78, 2.0))
+    const softLight = new THREE.DirectionalLight(0xffe5c4, 1.25)
+    softLight.position.set(-3, 6, 4)
+    scene.add(softLight)
+
+    const mat = (color: string, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness })
+    const floorMat = mat('#c5bcae')
+    const wallMat = mat('#e6eee9')
+    const blueMat = mat('#9bbdc6')
+    const woodMat = mat('#b88f70')
+    const whiteMat = mat('#f7f6ef')
+    const darkMat = mat('#46515a')
+    const peachMat = mat('#dba78b')
+
+    function block(w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material)
+      mesh.position.set(x, y, z)
+      scene.add(mesh)
+      return mesh
+    }
+
+    block(12, 0.18, 12, floorMat, 0, -0.1, 0)
+    block(12, 5, 0.18, wallMat, 0, 2.4, -3)
+    block(0.18, 5, 12, wallMat, -6, 2.4, 0)
+    block(0.18, 5, 12, wallMat, 6, 2.4, 0)
+    block(12, 5, 0.18, wallMat, 0, 2.4, 6)
+
+    // Ventana amplia y luz suave de mañana.
+    block(2.7, 1.8, 0.12, mat('#8bb7c8'), -2.2, 2.65, -2.88)
+    block(2.85, 0.12, 0.18, whiteMat, -2.2, 3.58, -2.78)
+    block(2.85, 0.12, 0.18, whiteMat, -2.2, 1.72, -2.78)
+    block(0.12, 1.9, 0.18, whiteMat, -3.62, 2.65, -2.78)
+    block(0.12, 1.9, 0.18, whiteMat, -0.78, 2.65, -2.78)
+    block(0.08, 1.8, 0.2, whiteMat, -2.2, 2.65, -2.72)
+
+    // Cama de hospital a la izquierda.
+    block(2.35, 0.22, 3.1, whiteMat, -2.2, 0.75, 0.2)
+    block(2.5, 0.12, 3.25, blueMat, -2.2, 0.58, 0.2)
+    block(2.45, 0.18, 0.18, whiteMat, -2.2, 0.92, 1.75)
+    block(0.12, 0.65, 3.2, darkMat, -3.45, 0.55, 0.2)
+    block(0.12, 0.65, 3.2, darkMat, -0.95, 0.55, 0.2)
+    block(0.15, 0.15, 3.25, darkMat, -3.45, 0.25, 0.2)
+    block(0.15, 0.15, 3.25, darkMat, -0.95, 0.25, 0.2)
+
+    // Mesita y monitor simplificados.
+    block(0.9, 0.75, 0.7, woodMat, -4.5, 0.38, -1.1)
+    block(0.65, 0.45, 0.08, darkMat, -4.5, 1.02, -1.42)
+    block(0.52, 0.3, 0.04, mat('#a9d7cf'), -4.5, 1.04, -1.36)
+
+    // Cuna junto a la ventana con la bebé arropada de forma tranquila y no gráfica.
+    block(1.55, 0.12, 1.25, woodMat, 2.15, 0.72, -1.0)
+    block(1.62, 0.75, 0.1, whiteMat, 2.15, 1.05, -1.62)
+    block(1.62, 0.75, 0.1, whiteMat, 2.15, 1.05, -0.38)
+    block(0.1, 0.75, 1.25, whiteMat, 1.37, 1.05, -1.0)
+    block(0.1, 0.75, 1.25, whiteMat, 2.93, 1.05, -1.0)
+    block(1.12, 0.18, 0.82, mat('#f3eee5'), 2.15, 0.88, -1.0)
+    const bundle = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), mat('#f1d7c3'))
+    bundle.scale.set(1.05, 0.6, 1.35)
+    bundle.position.set(2.15, 1.13, -1.0)
+    scene.add(bundle)
+    const blanket = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), mat('#a8cbd1'))
+    blanket.scale.set(1.05, 0.36, 1.28)
+    blanket.position.set(2.15, 1.02, -1.0)
+    scene.add(blanket)
+
+    // Papá espera al lado de la cuna: figura amable y estilizada.
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.72, 4, 8), mat('#6e8e9b'))
+    body.position.set(3.45, 1.0, -0.8)
+    scene.add(body)
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10), peachMat)
+    head.position.set(3.45, 1.63, -0.8)
+    scene.add(head)
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), darkMat)
+    hair.position.set(3.45, 1.7, -0.8)
+    scene.add(hair)
+
+    // Decoración cálida.
+    block(1.1, 0.55, 0.08, mat('#f2d7a6'), 0.5, 3.2, -2.82)
+    block(0.75, 0.12, 0.08, mat('#d4a77f'), 0.5, 2.88, -2.8)
+    block(0.8, 0.8, 0.8, mat('#91a98c'), 4.8, 0.4, 2.8)
+    const plantStem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.7, 6), mat('#64876c'))
+    plantStem.position.set(4.8, 1.12, 2.8)
+    scene.add(plantStem)
+    const leaves = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), mat('#6f9b77'))
+    leaves.scale.set(1.3, 0.8, 1.0)
+    leaves.position.set(4.8, 1.55, 2.8)
+    scene.add(leaves)
+
+    const resize = () => {
+      const width = Math.max(1, mount.clientWidth)
+      const height = Math.max(1, mount.clientHeight)
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+      renderer.setSize(width, height, false)
+    }
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(mount)
+
+    let yaw = 0
+    let pitch = 0
+    let dragging = false
+    let lastX = 0
+    let lastY = 0
+    const onPointerDown = (event: PointerEvent) => {
+      dragging = true
+      lastX = event.clientX
+      lastY = event.clientY
+      renderer.domElement.setPointerCapture(event.pointerId)
+    }
+    const onPointerMove = (event: PointerEvent) => {
+      if (!dragging) return
+      yaw -= (event.clientX - lastX) * 0.003
+      pitch = THREE.MathUtils.clamp(pitch - (event.clientY - lastY) * 0.003, -0.65, 0.65)
+      lastX = event.clientX
+      lastY = event.clientY
+    }
+    const onPointerUp = () => { dragging = false }
+    renderer.domElement.addEventListener('pointerdown', onPointerDown)
+    renderer.domElement.addEventListener('pointermove', onPointerMove)
+    renderer.domElement.addEventListener('pointerup', onPointerUp)
+    renderer.domElement.addEventListener('pointercancel', onPointerUp)
+
+    let frame = 0
+    let active = true
+    const animate = () => {
+      if (!active) return
+      frame = requestAnimationFrame(animate)
+      camera.rotation.y = yaw
+      camera.rotation.x = pitch
+      renderer.render(scene, camera)
+    }
+    animate()
+
+    return () => {
+      active = false
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      renderer.domElement.removeEventListener('pointerdown', onPointerDown)
+      renderer.domElement.removeEventListener('pointermove', onPointerMove)
+      renderer.domElement.removeEventListener('pointerup', onPointerUp)
+      renderer.domElement.removeEventListener('pointercancel', onPointerUp)
+      scene.traverse(object => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose()
+          const materials = Array.isArray(object.material) ? object.material : [object.material]
+          materials.forEach(material => material.dispose())
+        }
+      })
+      renderer.dispose()
+      renderer.domElement.remove()
+    }
+  }, [])
+
+  return (
+    <main className="hospital-game">
+      <div className="hospital-view" ref={mountRef} />
+      <header className="game-hud">
+        <button className="hud-back" onClick={onExit}>← Menú</button>
+        <div><strong>HOSPITAL</strong><span>Un nuevo comienzo</span></div>
+        <span className="hud-time">09:15</span>
+      </header>
+      <div className="game-message">{message}</div>
+      <div className="hospital-actions">
+        <button onClick={() => setMessage('Te acercas a la cuna. La bebé está arropada y tranquila.')}>Mirar a la bebé</button>
+        <button onClick={() => setMessage('Papá te acompaña. Los tres comienzan una nueva etapa juntos.')}>Hablar con papá</button>
+      </div>
+      <div className="look-hint">Desliza sobre la pantalla para mirar alrededor</div>
+    </main>
+  )
+}
