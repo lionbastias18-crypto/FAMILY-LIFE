@@ -8,6 +8,22 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
   const [message, setMessage] = useState('Estás en la habitación del hospital. Tu familia está contigo.')
   const [stick, setStick] = useState({ x: 0, y: 0 })
   const [needs, setNeeds] = useState({ calm: 82, sleep: 94, comfort: 88 })
+  const [clockMinutes, setClockMinutes] = useState(9 * 60 + 15)
+  const [dayNumber, setDayNumber] = useState(1)
+
+  useEffect(() => {
+    const clock = window.setInterval(() => {
+      setClockMinutes(previous => {
+        const next = previous + 1
+        if (next >= 24 * 60) {
+          setDayNumber(day => day + 1)
+          return 0
+        }
+        return next
+      })
+    }, 2000)
+    return () => window.clearInterval(clock)
+  }, [])
   const joystickRef = useRef<HTMLDivElement>(null)
   const joystickPointer = useRef<number | null>(null)
 
@@ -277,7 +293,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       <header className="game-hud">
         <button className="hud-back" onClick={onExit}>← Menú</button>
         <div><strong>HOSPITAL</strong><span>Un nuevo comienzo</span></div>
-        <span className="hud-time">09:15</span>
+        <span className="hud-time">{String(Math.floor(clockMinutes / 60)).padStart(2, '0')}:{String(clockMinutes % 60).padStart(2, '0')}<small> · DÍA {dayNumber}</small></span>
       </header>
       <div className="game-message">{message}</div>
       <div className="baby-needs" aria-label="Estado de la bebé">
