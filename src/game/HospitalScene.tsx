@@ -133,15 +133,18 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
     scene.add(blanket)
 
     // Papá espera al lado de la cuna: figura amable y estilizada.
+    const dadGroup = new THREE.Group()
+    dadGroup.position.set(3.45, 0, -0.8)
+    scene.add(dadGroup)
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.72, 4, 8), mat('#6e8e9b'))
-    body.position.set(3.45, 1.0, -0.8)
-    scene.add(body)
+    body.position.set(0, 1.0, 0)
+    dadGroup.add(body)
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10), peachMat)
-    head.position.set(3.45, 1.63, -0.8)
-    scene.add(head)
+    head.position.set(0, 1.63, 0)
+    dadGroup.add(head)
     const hair = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), darkMat)
-    hair.position.set(3.45, 1.7, -0.8)
-    scene.add(hair)
+    hair.position.set(0, 1.7, 0)
+    dadGroup.add(hair)
 
     // Decoración cálida.
     block(1.1, 0.55, 0.08, mat('#f2d7a6'), 0.5, 3.2, -2.82)
@@ -251,7 +254,13 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       }
       bundle.position.y = 1.13 + Math.sin(elapsed * 1.7) * 0.018
       blanket.position.y = 1.02 + Math.sin(elapsed * 1.7) * 0.018
-      head.rotation.z = dadGreeting ? Math.sin(elapsed * 3.2) * 0.08 : 0
+      // Rutina local de papá: cambia suavemente su posición y mira a la bebé.
+      dadGroup.position.x = 3.45 + Math.sin(elapsed * 0.32) * 0.28
+      dadGroup.position.z = -0.8 + Math.sin(elapsed * 0.22) * 0.16
+      body.rotation.y = Math.sin(elapsed * 0.5) * 0.06
+      head.rotation.z = dadGreeting ? Math.sin(elapsed * 3.2) * 0.08 : Math.sin(elapsed * 0.7) * 0.025
+      head.rotation.y = Math.sin(elapsed * 0.32 + 0.8) * 0.12
+      hair.rotation.y = head.rotation.y
       if (performance.now() < babyCareUntil) {
         bundle.scale.y = 0.6 + Math.sin(elapsed * 2.2) * 0.025
         blanket.rotation.z = Math.sin(elapsed * 2.2) * 0.025
