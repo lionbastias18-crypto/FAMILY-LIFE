@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { buyHouseholdItem, HOUSEHOLD_CATALOG, INITIAL_HOUSEHOLD, type HouseholdSave } from './householdSystem'
 
 type HospitalSceneProps = { onExit: () => void }
 
@@ -13,6 +14,22 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
   const babyMood = needs.calm < 55 ? 'Necesita tranquilidad' : needs.comfort < 55 ? 'Necesita comodidad' : needs.sleep < 55 ? 'Tiene sueño' : 'Está tranquila'
   const [clockMinutes, setClockMinutes] = useState(9 * 60 + 15)
   const [dayNumber, setDayNumber] = useState(1)
+  const [shopOpen, setShopOpen] = useState(false)
+  const [shopCategory, setShopCategory] = useState<'food' | 'kitchen' | 'furniture' | 'care'>('food')
+  const [household, setHousehold] = useState<HouseholdSave>(() => {
+    try { const saved = localStorage.getItem('family-life-household-v1'); return saved ? { ...INITIAL_HOUSEHOLD, ...JSON.parse(saved) } : INITIAL_HOUSEHOLD } catch { return INITIAL_HOUSEHOLD }
+  })
+  useEffect(() => { localStorage.setItem('family-life-household-v1', JSON.stringify(household)) }, [household])
+  const purchaseItem = (itemId: string) => {
+    const result = buyHouseholdItem(household, itemId)
+    if (!result.ok) {
+      setMessage(result.reason === 'money' ? 'No alcanza el dinero familiar para esta compra.' : 'Este objeto ya está comprado.')
+      return
+    }
+    setHousehold(result.save)
+    const item = HOUSEHOLD_CATALOG.find(entry => entry.id === itemId)
+    setMessage(item?.category === 'food' ? `Compraste ${item?.name}. Ahora está guardado en la despensa.` : `Compraste ${item?.name}. Quedó registrado entre los objetos de la familia.`)
+  }
 
   useEffect(() => {
     const clock = window.setInterval(() => {
@@ -333,6 +350,24 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
         <span className="hud-time">{String(Math.floor(clockMinutes / 60)).padStart(2, '0')}:{String(clockMinutes % 60).padStart(2, '0')}<small> · DÍA {dayNumber}</small></span>
       </header>
       <div className="game-message">{message}</div>
+      <button className="shop-open-button" onClick={() => setShopOpen(true)}>🛒 Tienda familiar</button>
+      {shopOpen && (
+        <section className="family-shop" role="dialog" aria-modal="true" aria-label="Tienda familiar">
+          <header className="family-shop-header"><div><strong>TIENDA FAMILIAR</strong><span>Compra alimentos y objetos para la casa</span></div><button onClick={() => setShopOpen(false)} aria-label="Cerrar tienda">×</button></header>
+          <div className="family-wallet">Dinero familiar <strong>$ {household.money.toLocaleString('es-CL')}</strong></div>
+          <nav className="shop-categories">
+            {(['food','kitchen','furniture','care'] as const).map(category => <button key={category} className={shopCategory === category ? 'selected' : ''} onClick={() => setShopCategory(category)}>{({food:'Alimentos',kitchen:'Cocina',furniture:'Muebles',care:'Cuidado'})[category]}</button>)}
+          </nav>
+          <div className="shop-items">
+            {HOUSEHOLD_CATALOG.filter(item => item.category === shopCategory).map(item => {
+              const owned = item.category !== 'food' && household.owned.includes(item.id)
+              const quantity = item.category === 'food' ? household.inventory[item.id] ?? 0 : 0
+              return <article className="shop-item" key={item.id}><div><strong>{item.name}</strong><span>{item.unit}{item.category === 'food' ? ` · En despensa: ${quantity}` : ''}</span><b>$ {item.price.toLocaleString('es-CL')}</b></div><button disabled={owned || household.money < item.price} onClick={() => purchaseItem(item.id)}>{owned ? 'Comprado' : household.money < item.price ? 'Falta dinero' : 'Comprar'}</button></article>
+            })}
+          </div>
+          <p className="shop-note">Los alimentos comprados se guardan en la despensa. Preparar recetas consumirá ingredientes; los muebles y utensilios se compran una sola vez.</p>
+        </section>
+      )}
       <div className="baby-needs" aria-label="Estado de la bebé">
         <span className="baby-mood">{babyMood}</span>
         <span>Tranquilidad <b>{needs.calm}%</b><i><em style={{ width: `${needs.calm}%` }} /></i></span>
