@@ -189,14 +189,36 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     block(0.1, 0.75, 1.25, whiteMat, 1.37, 1.05, -1.0)
     block(0.1, 0.75, 1.25, whiteMat, 2.93, 1.05, -1.0)
     block(1.12, 0.18, 0.82, mat('#f3eee5'), 2.15, 0.88, -1.0)
-    const bundle = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), mat('#f1d7c3'))
-    bundle.scale.set(1.05, 0.6, 1.35)
-    bundle.position.set(2.15, 1.13, -1.0)
-    scene.add(bundle)
-    const blanket = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), mat('#a8cbd1'))
-    blanket.scale.set(1.05, 0.36, 1.28)
-    blanket.position.set(2.15, 1.02, -1.0)
-    scene.add(blanket)
+    // Bebé acostada en la cuna: cabeza, carita y cuerpo envuelto con proporciones naturales.
+    const babyGroup = new THREE.Group()
+    babyGroup.position.set(2.15, 0.98, -1.0)
+    scene.add(babyGroup)
+    const skinMat = mat('#f1c7ad')
+    const babyClothMat = mat('#f1d7c3')
+    const babyHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), skinMat)
+    babyHead.position.set(0, 0.13, -0.27)
+    babyGroup.add(babyHead)
+    const babyBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.30, 4, 10), babyClothMat)
+    babyBody.rotation.x = Math.PI / 2
+    babyBody.position.set(0, 0.075, 0.035)
+    babyGroup.add(babyBody)
+    const babyArmMat = mat('#edc0a7')
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.SphereGeometry(0.075, 9, 7), babyArmMat)
+      arm.scale.set(1, 0.85, 1.35)
+      arm.position.set(side * 0.16, 0.08, -0.015)
+      babyGroup.add(arm)
+    }
+    const eyeMat = mat('#59453e')
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 5), eyeMat)
+      eye.position.set(side * 0.055, 0.265, -0.315)
+      babyGroup.add(eye)
+    }
+    const blanket = new THREE.Mesh(new THREE.SphereGeometry(0.205, 12, 10), mat('#a8cbd1'))
+    blanket.scale.set(1.0, 0.62, 1.45)
+    blanket.position.set(0, 0.115, 0.16)
+    babyGroup.add(blanket)
 
     // Papá espera al lado de la cuna: figura amable y estilizada.
     const dadGroup = new THREE.Group()
@@ -285,8 +307,9 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     window.addEventListener('family-life-talk-dad', onDadTalk)
     const movePlayer = (forward: number, sideways: number) => {
       const speed = 0.38
-      const dx = (Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * speed
-      const dz = (Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * speed
+      // Three.js cameras look toward local -Z: positive forward must move into the scene.
+      const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * speed
+      const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * speed
       camera.position.x = THREE.MathUtils.clamp(camera.position.x + dx, -5.2, 5.2)
       camera.position.z = THREE.MathUtils.clamp(camera.position.z + dz, -2.45, 5.2)
     }
