@@ -6,6 +6,31 @@ type HospitalSceneProps = { onExit: () => void }
 export default function HospitalScene({ onExit }: HospitalSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState('Estás en la habitación del hospital. Tu familia está contigo.')
+  const [stick, setStick] = useState({ x: 0, y: 0 })
+  const joystickRef = useRef<HTMLDivElement>(null)
+  const joystickPointer = useRef<number | null>(null)
+
+  const updateJoystick = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (joystickPointer.current !== event.pointerId || !joystickRef.current) return
+    const rect = joystickRef.current.getBoundingClientRect()
+    const radius = rect.width * 0.34
+    const dx = event.clientX - (rect.left + rect.width / 2)
+    const dy = event.clientY - (rect.top + rect.height / 2)
+    const distance = Math.hypot(dx, dy)
+    const scale = distance > radius ? radius / distance : 1
+    const x = dx * scale
+    const y = dy * scale
+    setStick({ x, y })
+    window.dispatchEvent(new CustomEvent('family-life-move', {
+      detail: { forward: -y / radius, sideways: x / radius }
+    }))
+  }
+
+  const endJoystick = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (joystickPointer.current !== event.pointerId) return
+    joystickPointer.current = null
+    setStick({ x: 0, y: 0 })
+  }
 
   useEffect(() => {
     const mount = mountRef.current
@@ -214,19 +239,26 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
         <span className="hud-time">09:15</span>
       </header>
       <div className="game-message">{message}</div>
-      <div className="move-pad" aria-label="Controles de movimiento">
-        <button aria-label="Avanzar" onClick={() => window.dispatchEvent(new CustomEvent('family-life-move', { detail: { forward: 1, sideways: 0 } }))}>▲</button>
-        <div>
-          <button aria-label="Mover a la izquierda" onClick={() => window.dispatchEvent(new CustomEvent('family-life-move', { detail: { forward: 0, sideways: -1 } }))}>◀</button>
-          <button aria-label="Retroceder" onClick={() => window.dispatchEvent(new CustomEvent('family-life-move', { detail: { forward: -1, sideways: 0 } }))}>▼</button>
-          <button aria-label="Mover a la derecha" onClick={() => window.dispatchEvent(new CustomEvent('family-life-move', { detail: { forward: 0, sideways: 1 } }))}>▶</button>
-        </div>
+      <div
+        className="movement-joystick"
+        ref={joystickRef}
+        aria-label="Joystick de movimiento"
+        onPointerDown={event => {
+          joystickPointer.current = event.pointerId
+          event.currentTarget.setPointerCapture(event.pointerId)
+          updateJoystick(event)
+        }}
+        onPointerMove={updateJoystick}
+        onPointerUp={endJoystick}
+        onPointerCancel={endJoystick}
+      >
+        <div className="joystick-thumb" style={{ transform: `translate(calc(-50% + ${stick.x}px), calc(-50% + ${stick.y}px))` }} />
       </div>
       <div className="hospital-actions">
         <button onClick={() => setMessage('La bebé está arropada y tranquila. Es un momento especial para la familia.')}>Mirar a la bebé</button>
         <button onClick={() => { dadGreeting = true; setMessage('Papá te saluda con cariño: «Lo logramos. Nuestra familia comienza una nueva aventura».') }}>Hablar con papá</button>
       </div>
-      <div className="look-hint">Desliza para mirar · Usa las flechas o WASD para moverte</div>
+      <div className="look-hint">Desliza para mirar · Usa el joystick para moverte</div>
     </main>
   )
 }
