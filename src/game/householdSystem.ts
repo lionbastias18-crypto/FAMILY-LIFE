@@ -32,6 +32,7 @@ export type HouseholdSave = {
   money: number
   inventory: Record<string, number>
   shoppingBag: Record<string, number>
+  vehicleTrunk?: Record<string, number>
   owned: string[]
 }
 
@@ -39,6 +40,7 @@ export const INITIAL_HOUSEHOLD: HouseholdSave = {
   money: 120000,
   inventory: {},
   shoppingBag: {},
+  vehicleTrunk: {},
   owned: []
 }
 
