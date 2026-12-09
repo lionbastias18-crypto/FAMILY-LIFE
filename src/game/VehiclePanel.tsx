@@ -5,13 +5,13 @@ import { driveVehicle, INITIAL_VEHICLES, refuelVehicle, VEHICLE_CATALOG, type Ve
 type Props = {
   money: number
   onPurchase: (vehicleId: string, price: number) => void
-  shoppingBagCount: number
-  onLoadBags: (count: number) => void
-  onUnloadBags: () => void
+  shoppingBag: Record<string, number>
+  onLoadBags: (contents: Record<string, number>) => void
+  onUnloadBags: (contents: Record<string, number>) => void
   onClose: () => void
 }
 
-export default function VehiclePanel({ money, onPurchase, shoppingBagCount, onLoadBags, onUnloadBags, onClose }: Props) {
+export default function VehiclePanel({ money, onPurchase, shoppingBag, onLoadBags, onUnloadBags, onClose }: Props) {
   const mountRef = useRef<HTMLDivElement>(null)
   const [save, setSave] = useState<VehicleSave>(() => {
     try { return { ...INITIAL_VEHICLES, ...JSON.parse(localStorage.getItem('family-life-vehicles-v1') || '{}') } }
@@ -150,20 +150,33 @@ export default function VehiclePanel({ money, onPurchase, shoppingBagCount, onLo
     setMessage('Cargaste 15 litros de combustible.')
   }
   const load = () => {
-    if (shoppingBagCount <= 0) { setMessage('No tienes bolsas para cargar en el maletero.'); return }
+    if (Object.values(shoppingBag).reduce((sum, value) => sum + value, 0) <= 0) { setMessage('No tienes bolsas para cargar en el maletero.'); return }
     if (!selected) { setMessage('Necesitas un vehículo propio para usar el maletero.'); return }
     const capacity = selected.capacity
-    const room = Math.max(0, capacity - save.trunkItems)
-    const count = Math.min(room, shoppingBagCount)
+    const room = Math.max(0, capacity - Object.values(save.trunkContents ?? {}).reduce((sum, value) => sum + value, 0))
+    const bagCount = Object.values(shoppingBag).reduce((sum, value) => sum + value, 0)
+    const count = Math.min(room, bagCount)
     if (!count) { setMessage('El maletero está lleno.'); return }
-    setSave(previous => ({ ...previous, trunkItems: previous.trunkItems + count }))
-    onLoadBags(count)
+    const contents: Record<string, number> = {}
+    let remaining = count
+    for (const [id, quantity] of Object.entries(shoppingBag)) {
+      const take = Math.min(quantity, remaining)
+      if (take > 0) contents[id] = take
+      remaining -= take
+      if (remaining <= 0) break
+    }
+    setSave(previous => {
+      const trunkContents = { ...(previous.trunkContents ?? {}) }
+      for (const [id, quantity] of Object.entries(contents)) trunkContents[id] = (trunkContents[id] ?? 0) + quantity
+      return { ...previous, trunkContents }
+    })
+    onLoadBags(contents)
     setMessage(`Guardaste ${count} productos en el maletero.`)
   }
   const unload = () => {
     if (!save.trunkItems) { setMessage('El maletero está vacío.'); return }
     onUnloadBags()
-    setSave(previous => ({ ...previous, trunkItems: 0 }))
+    setSave(previous => ({ ...previous, trunkContents: {} }))
     setMessage('Descargaste las bolsas al llegar a casa. (La despensa física se conectará con la escena de casa.)')
   }
 
@@ -178,8 +191,8 @@ export default function VehiclePanel({ money, onPurchase, shoppingBagCount, onLo
       </div>
       <div className="vehicle-content">
         {tab === 'dealer' && VEHICLE_CATALOG.map(vehicle => <article className="vehicle-item" key={vehicle.id}><div><strong>{vehicle.name}</strong><span>Maletero: {vehicle.capacity} productos · Depósito: {vehicle.fuelCapacity} L</span><b>$ {vehicle.price.toLocaleString('es-CL')}</b></div><button disabled={save.owned.includes(vehicle.id) || money < vehicle.price} onClick={() => buy(vehicle.id, vehicle.price)}>{save.owned.includes(vehicle.id) ? 'Comprado' : 'Comprar'}</button></article>)}
-        {tab === 'garage' && (save.owned.length ? save.owned.map(id => { const vehicle = VEHICLE_CATALOG.find(item => item.id === id)!; return <article className="vehicle-item" key={id}><div><strong>{vehicle.name}</strong><span>Combustible: {(save.fuel[id] ?? vehicle.fuelCapacity).toFixed(1)} L · Maletero: {save.trunkItems}/{vehicle.capacity}</span></div><button onClick={() => selectVehicle(id)}>{save.selected === id ? 'Seleccionado' : 'Usar'}</button></article> }) : <p className="vehicle-empty">Todavía no tienes vehículos. Visita la concesionaria.</p>)}
-        {tab === 'drive' && <div className="drive-controls"><div className="vehicle-stats"><span>Combustible <b>{fuel.toFixed(1)} L</b></span><span>Viaje acumulado <b>{save.distanceKm.toFixed(1)} km</b></span><span>Maletero <b>{save.trunkItems} productos</b></span></div><div className="drive-buttons"><button onClick={() => setSteer(value => Math.max(-1, value - 1))}>↶ Girar izquierda</button><button onClick={() => setSteer(value => Math.min(1, value + 1))}>Girar derecha ↷</button><button className="drive-main" onClick={drive}>Acelerar</button><button onClick={() => setSteer(0)}>Frenar / enderezar</button><button onClick={refuel}>⛽ Cargar 15 L ($2.500)</button></div><div className="trunk-controls"><button onClick={load}>🛍️ Cargar bolsas al maletero</button><button onClick={unload}>🏠 Descargar al llegar a casa</button></div></div>}
+        {tab === 'garage' && (save.owned.length ? save.owned.map(id => { const vehicle = VEHICLE_CATALOG.find(item => item.id === id)!; return <article className="vehicle-item" key={id}><div><strong>{vehicle.name}</strong><span>Combustible: {(save.fuel[id] ?? vehicle.fuelCapacity).toFixed(1)} L · Maletero: {Object.values(save.trunkContents ?? {}).reduce((sum, value) => sum + value, 0)}/{vehicle.capacity}</span></div><button onClick={() => selectVehicle(id)}>{save.selected === id ? 'Seleccionado' : 'Usar'}</button></article> }) : <p className="vehicle-empty">Todavía no tienes vehículos. Visita la concesionaria.</p>)}
+        {tab === 'drive' && <div className="drive-controls"><div className="vehicle-stats"><span>Combustible <b>{fuel.toFixed(1)} L</b></span><span>Viaje acumulado <b>{save.distanceKm.toFixed(1)} km</b></span><span>Maletero <b>{Object.values(save.trunkContents ?? {}).reduce((sum, value) => sum + value, 0)} productos</b></span></div><div className="drive-buttons"><button onClick={() => setSteer(value => Math.max(-1, value - 1))}>↶ Girar izquierda</button><button onClick={() => setSteer(value => Math.min(1, value + 1))}>Girar derecha ↷</button><button className="drive-main" onClick={drive}>Acelerar</button><button onClick={() => setSteer(0)}>Frenar / enderezar</button><button onClick={refuel}>⛽ Cargar 15 L ($2.500)</button></div><div className="trunk-controls"><button onClick={load}>🛍️ Cargar bolsas al maletero</button><button onClick={unload}>🏠 Descargar al llegar a casa</button></div></div>}
       </div>
       <div className="vehicle-message">{message}</div>
       <div className="vehicle-wallet">Dinero familiar disponible: <strong>$ {money.toLocaleString('es-CL')}</strong></div>
