@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
 
-type HomeSceneProps = { onBackToHospital: () => void; onGoMarket: () => void; onExit: () => void }
+type HomeSceneProps = { onBackToHospital: () => void; onGoMarket: () => void }
 
 function readHousehold(): HouseholdSave {
   try {
@@ -13,7 +13,7 @@ function readHousehold(): HouseholdSave {
   } catch { return INITIAL_HOUSEHOLD }
 }
 
-export default function HomeScene({ onBackToHospital, onGoMarket, onExit }: HomeSceneProps) {
+export default function HomeScene({ onBackToHospital, onGoMarket }: HomeSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const joystickRef = useRef<HTMLDivElement>(null)
   const joystickPointer = useRef<number | null>(null)
