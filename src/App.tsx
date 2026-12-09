@@ -1,7 +1,11 @@
 import { useState } from 'react'
+import HospitalScene from './game/HospitalScene'
 
 export default function App() {
   const [showInfo, setShowInfo] = useState(false)
+  const [started, setStarted] = useState(false)
+
+  if (started) return <HospitalScene onExit={() => setStarted(false)} />
 
   return (
     <main className="screen">
@@ -35,8 +39,8 @@ export default function App() {
           <div className="scene-caption">UN NUEVO COMIENZO</div>
         </div>
 
-        <button className="primary-button" onClick={() => setShowInfo(true)}>
-          <span>Preparar mi historia</span><span className="arrow">→</span>
+        <button className="primary-button" onClick={() => setStarted(true)}>
+          <span>Comenzar en el hospital</span><span className="arrow">→</span>
         </button>
         <button className="secondary-button" onClick={() => setShowInfo(true)}>
           Conocer el proyecto
@@ -52,11 +56,11 @@ export default function App() {
         <div className="modal-backdrop" role="presentation" onClick={() => setShowInfo(false)}>
           <section className="info-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={event => event.stopPropagation()}>
             <button className="close-button" onClick={() => setShowInfo(false)} aria-label="Cerrar">×</button>
-            <span className="modal-kicker">PRIMERA VERSIÓN ANDROID</span>
-            <h2 id="modal-title">Tu historia está por comenzar.</h2>
-            <p>Esta es la base instalable de FAMILY LIFE. El siguiente desarrollo incorporará el hospital inicial, los personajes, el crecimiento de la hija y el mundo 3D.</p>
-            <div className="status-line"><span className="status-dot" /> Proyecto preparado para expansión</div>
-            <button className="primary-button modal-button" onClick={() => setShowInfo(false)}>Entendido</button>
+            <span className="modal-kicker">PRIMERA ETAPA JUGABLE</span>
+            <h2 id="modal-title">La historia comienza en el hospital.</h2>
+            <p>Ya puedes entrar a una primera escena 3D en primera persona: explora la habitación, mira a la bebé y habla con papá. Esta es la base inicial; el crecimiento, la ciudad y los demás sistemas se incorporarán después.</p>
+            <div className="status-line"><span className="status-dot" /> Escena 3D inicial integrada</div>
+            <button className="primary-button modal-button" onClick={() => { setShowInfo(false); setStarted(true) }}>Entrar al hospital</button>
           </section>
         </div>
       )}
