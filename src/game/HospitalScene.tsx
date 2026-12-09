@@ -365,8 +365,8 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
           hunger: Math.max(20, previous.hunger - 1.1)
         }))
       }
-      bundle.position.y = 1.13 + Math.sin(elapsed * 1.7) * 0.018
-      blanket.position.y = 1.02 + Math.sin(elapsed * 1.7) * 0.018
+      babyGroup.position.y = 0.98 + Math.sin(elapsed * 1.7) * 0.018
+      blanket.position.y = 0.115 + Math.sin(elapsed * 1.7) * 0.018
       // Rutina local de papá: cambia suavemente su posición y mira a la bebé.
       dadGroup.position.x = 3.45 + Math.sin(elapsed * 0.32) * 0.28
       dadGroup.position.z = -0.8 + Math.sin(elapsed * 0.22) * 0.16
@@ -375,10 +375,10 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
       head.rotation.y = Math.sin(elapsed * 0.32 + 0.8) * 0.12
       hair.rotation.y = head.rotation.y
       if (performance.now() < babyCareUntil) {
-        bundle.scale.y = 0.6 + Math.sin(elapsed * 2.2) * 0.025
+        babyBody.scale.y = 0.6 + Math.sin(elapsed * 2.2) * 0.025
         blanket.rotation.z = Math.sin(elapsed * 2.2) * 0.025
       } else {
-        bundle.scale.y = 0.6
+        babyBody.scale.y = 0.6
         blanket.rotation.z = 0
       }
       renderer.render(scene, camera)
