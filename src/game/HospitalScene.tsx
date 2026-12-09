@@ -93,7 +93,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
     carriedBag.add(bagHandle)
     carriedBag.position.set(0.48, -0.43, -0.82)
     carriedBag.rotation.z = -0.12
-    carriedBag.visible = false
+    try { const initialSave = JSON.parse(localStorage.getItem('family-life-household-v1') || '{}'); const initialCount = Object.values(initialSave.shoppingBag ?? {}).reduce((sum: number, value: unknown) => sum + Number(value || 0), 0); carriedBag.visible = initialCount > 0; carriedBag.scale.setScalar(Math.min(1.25, 0.82 + initialCount * 0.035)) } catch { carriedBag.visible = false }
     camera.add(carriedBag)
     const onShoppingBagChange = (event: Event) => {
       const count = (event as CustomEvent<{ count: number }>).detail?.count ?? 0
