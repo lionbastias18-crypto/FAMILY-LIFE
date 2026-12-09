@@ -271,8 +271,9 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     let yaw=0, pitch=0, dragging=false, lastX=0, lastY=0
     const movePlayer=(forward:number,sideways:number) => {
       const speed=0.34
-      camera.position.x=THREE.MathUtils.clamp(camera.position.x+(Math.sin(yaw)*forward+Math.cos(yaw)*sideways)*speed,-8.15,8.15)
-      camera.position.z=THREE.MathUtils.clamp(camera.position.z+(Math.cos(yaw)*forward-Math.sin(yaw)*sideways)*speed,-6.15,6.15)
+      // Three.js cameras look toward local -Z: positive forward moves into the scene.
+      camera.position.x=THREE.MathUtils.clamp(camera.position.x+(-Math.sin(yaw)*forward+Math.cos(yaw)*sideways)*speed,-8.15,8.15)
+      camera.position.z=THREE.MathUtils.clamp(camera.position.z+(-Math.cos(yaw)*forward-Math.sin(yaw)*sideways)*speed,-6.15,6.15)
     }
     const onMove=(event:Event) => { const d=(event as CustomEvent<{forward:number;sideways:number}>).detail; if(d) movePlayer(d.forward,d.sideways) }
     const onKey=(event:KeyboardEvent) => {
