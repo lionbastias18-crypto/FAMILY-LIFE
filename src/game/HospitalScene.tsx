@@ -126,6 +126,26 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
 
     let yaw = 0
     let pitch = 0
+    let dadGreeting = false
+    const movePlayer = (forward: number, sideways: number) => {
+      const speed = 0.38
+      const dx = (Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * speed
+      const dz = (Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * speed
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x + dx, -5.2, 5.2)
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z + dz, -2.45, 5.2)
+    }
+    const onMoveRequest = (event: Event) => {
+      const detail = (event as CustomEvent<{ forward: number; sideways: number }>).detail
+      if (detail) movePlayer(detail.forward, detail.sideways)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'w' || event.key === 'ArrowUp') movePlayer(1, 0)
+      if (event.key === 's' || event.key === 'ArrowDown') movePlayer(-1, 0)
+      if (event.key === 'a' || event.key === 'ArrowLeft') movePlayer(0, -1)
+      if (event.key === 'd' || event.key === 'ArrowRight') movePlayer(0, 1)
+    }
+    window.addEventListener('family-life-move', onMoveRequest)
+    window.addEventListener('keydown', onKeyDown)
     let dragging = false
     let lastX = 0
     let lastY = 0
@@ -155,6 +175,10 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       frame = requestAnimationFrame(animate)
       camera.rotation.y = yaw
       camera.rotation.x = pitch
+      const elapsed = performance.now() * 0.001
+      bundle.position.y = 1.13 + Math.sin(elapsed * 1.7) * 0.018
+      blanket.position.y = 1.02 + Math.sin(elapsed * 1.7) * 0.018
+      head.rotation.z = dadGreeting ? Math.sin(elapsed * 3.2) * 0.08 : 0
       renderer.render(scene, camera)
     }
     animate()
@@ -163,6 +187,8 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       active = false
       cancelAnimationFrame(frame)
       observer.disconnect()
+      window.removeEventListener('family-life-move', onMoveRequest)
+      window.removeEventListener('keydown', onKeyDown)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointermove', onPointerMove)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
@@ -188,11 +214,19 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
         <span className="hud-time">09:15</span>
       </header>
       <div className="game-message">{message}</div>
-      <div className="hospital-actions">
-        <button onClick={() => setMessage('Te acercas a la cuna. La bebé está arropada y tranquila.')}>Mirar a la bebé</button>
-        <button onClick={() => setMessage('Papá te acompaña. Los tres comienzan una nueva etapa juntos.')}>Hablar con papá</button>
+      <div className="move-pad" aria-label="Controles de movimiento">
+        <button aria-label="Avanzar" onClick={() => window.dispatchEvent(new CustomEvent('family-life-move', { detail: { forward: 1, sideways: 0 } }))}>▲</button>
+        <div>
+          <button aria-label="Mover a la izquierda" onClick={() => window.dispatchEvent(new CustomEvent('family-life-move', { detail: { forward: 0, sideways: -1 } }))}>◀</button>
+          <button aria-label="Retroceder" onClick={() => window.dispatchEvent(new CustomEvent('family-life-move', { detail: { forward: -1, sideways: 0 } }))}>▼</button>
+          <button aria-label="Mover a la derecha" onClick={() => window.dispatchEvent(new CustomEvent('family-life-move', { detail: { forward: 0, sideways: 1 } }))}>▶</button>
+        </div>
       </div>
-      <div className="look-hint">Desliza sobre la pantalla para mirar alrededor</div>
+      <div className="hospital-actions">
+        <button onClick={() => setMessage('La bebé está arropada y tranquila. Es un momento especial para la familia.')}>Mirar a la bebé</button>
+        <button onClick={() => { dadGreeting = true; setMessage('Papá te saluda con cariño: «Lo logramos. Nuestra familia comienza una nueva aventura».') }}>Hablar con papá</button>
+      </div>
+      <div className="look-hint">Desliza para mirar · Usa las flechas o WASD para moverte</div>
     </main>
   )
 }
