@@ -75,8 +75,7 @@ h1 span { color: #f4bd7e; }
 .look-hint { position: absolute; top: max(70px, calc(env(safe-area-inset-top) + 70px)); left: 50%; transform: translateX(-50%); padding: 7px 12px; border-radius: 20px; background: #f7faf0bb; color: #455668; font-size: 10px; white-space: nowrap; pointer-events: none; }
 
 
-.move-pad { position: absolute; left: 16px; bottom: max(118px, calc(env(safe-area-inset-bottom) + 118px)); display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.move-pad div { display: flex; gap: 5px; }
-.move-pad button { width: 43px; height: 43px; border: 1px solid #ffffffa8; border-radius: 12px; background: #f7faf0d9; color: #34465a; font-size: 17px; font-weight: 900; box-shadow: 0 3px 12px #34465a22; touch-action: manipulation; }
-.move-pad button:active, .hospital-actions button:active { transform: scale(.94); background: #f6d3a7; }
-@media (max-width: 420px) { .move-pad { left: 10px; bottom: max(125px, calc(env(safe-area-inset-bottom) + 125px)); } .move-pad button { width: 38px; height: 38px; } .hospital-actions { left: 88px; justify-content: flex-end; } .hospital-actions button { min-height: 43px; padding: 0 11px; font-size: 11px; } .game-message { bottom: max(100px, calc(env(safe-area-inset-bottom) + 100px)); left: 54%; width: 82%; font-size: 11px; } }
+.movement-joystick { position: absolute; left: 22px; bottom: max(120px, calc(env(safe-area-inset-bottom) + 120px)); width: 116px; height: 116px; border-radius: 50%; border: 2px solid #ffffffa8; background: radial-gradient(circle at 35% 30%, #f7faf077, #43566b55); box-shadow: inset 0 4px 18px #26344733, 0 5px 20px #26344725; touch-action: none; }
+.joystick-thumb { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%; border: 2px solid #ffffffdd; background: linear-gradient(145deg, #ffe0b5, #e6aa69); box-shadow: 0 4px 12px #26344755; pointer-events: none; }
+.hospital-actions button:active { transform: scale(.94); background: #f6d3a7; }
+@media (max-width: 420px) { .movement-joystick { left: 14px; bottom: max(116px, calc(env(safe-area-inset-bottom) + 116px)); width: 104px; height: 104px; } .joystick-thumb { width: 46px; height: 46px; } .hospital-actions { left: 88px; justify-content: flex-end; } .hospital-actions button { min-height: 43px; padding: 0 11px; font-size: 11px; } .game-message { bottom: max(100px, calc(env(safe-area-inset-bottom) + 100px)); left: 54%; width: 82%; font-size: 11px; } }
