@@ -3,9 +3,9 @@ import * as THREE from 'three'
 import { buyHouseholdItem, HOUSEHOLD_CATALOG, INITIAL_HOUSEHOLD, type HouseholdSave } from './householdSystem'
 import VehiclePanel from './VehiclePanel'
 
-type HospitalSceneProps = { onExit: () => void }
+type HospitalSceneProps = { onExit: () => void; onGoHome: () => void }
 
-export default function HospitalScene({ onExit }: HospitalSceneProps) {
+export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState('Estás en la habitación del hospital. Tu familia está contigo.')
   const [stick, setStick] = useState({ x: 0, y: 0 })
@@ -394,6 +394,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       <header className="game-hud">
         <button className="hud-back" onClick={onExit}>← Menú</button>
         <div><strong>HOSPITAL</strong><span>Un nuevo comienzo</span></div>
+        <button className="hud-back" onClick={onGoHome}>🏠 Ir a casa</button>
         <span className="hud-time">{String(Math.floor(clockMinutes / 60)).padStart(2, '0')}:{String(clockMinutes % 60).padStart(2, '0')}<small> · DÍA {dayNumber}</small></span>
       </header>
       <div className="game-message">{message}</div>
