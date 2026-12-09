@@ -174,8 +174,9 @@ export default function VehiclePanel({ money, onPurchase, shoppingBag, onLoadBag
     setMessage(`Guardaste ${count} productos en el maletero.`)
   }
   const unload = () => {
-    if (!save.trunkItems) { setMessage('El maletero está vacío.'); return }
-    onUnloadBags()
+    const contents = save.trunkContents ?? {}
+    if (!Object.values(contents).some(Boolean)) { setMessage('El maletero está vacío.'); return }
+    onUnloadBags(contents)
     setSave(previous => ({ ...previous, trunkContents: {} }))
     setMessage('Descargaste las bolsas al llegar a casa. (La despensa física se conectará con la escena de casa.)')
   }
