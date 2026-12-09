@@ -1,0 +1,331 @@
+import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
+
+type HomeSceneProps = { onBackToHospital: () => void; onExit: () => void }
+
+function readHousehold(): HouseholdSave {
+  try {
+    const raw = localStorage.getItem('family-life-household-v1')
+    if (!raw) return INITIAL_HOUSEHOLD
+    const parsed = JSON.parse(raw)
+    return { ...INITIAL_HOUSEHOLD, ...parsed, inventory: parsed.inventory ?? {}, shoppingBag: parsed.shoppingBag ?? {}, vehicleTrunk: parsed.vehicleTrunk ?? {}, owned: parsed.owned ?? [] }
+  } catch { return INITIAL_HOUSEHOLD }
+}
+
+export default function HomeScene({ onBackToHospital, onExit }: HomeSceneProps) {
+  const mountRef = useRef<HTMLDivElement>(null)
+  const joystickRef = useRef<HTMLDivElement>(null)
+  const joystickPointer = useRef<number | null>(null)
+  const [stick, setStick] = useState({ x: 0, y: 0 })
+  const [household, setHousehold] = useState<HouseholdSave>(readHousehold)
+  const [message, setMessage] = useState('¡Bienvenida a casa! Explora las habitaciones con el joystick.')
+  const [pantryOpen, setPantryOpen] = useState(false)
+  const bagCount = Object.values(household.shoppingBag ?? {}).reduce((sum, value) => sum + value, 0)
+  const pantryCount = Object.values(household.inventory ?? {}).reduce((sum, value) => sum + value, 0)
+
+  useEffect(() => {
+    localStorage.setItem('family-life-household-v1', JSON.stringify(household))
+    window.dispatchEvent(new CustomEvent('family-life-shopping-bag', { detail: { count: bagCount } }))
+  }, [household, bagCount])
+
+  const unloadGroceries = () => {
+    if (!bagCount) {
+      setMessage('No llevas compras en la bolsa. Puedes visitar la tienda cuando esté conectada.')
+      return
+    }
+    const next = unloadShoppingBag(household)
+    setHousehold(next)
+    setMessage('¡Compras guardadas! Los alimentos ya están en la despensa de la casa.')
+    setPantryOpen(true)
+    window.dispatchEvent(new CustomEvent('family-life-home-pantry-update', { detail: next.inventory }))
+  }
+
+  const updateJoystick = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (joystickPointer.current !== event.pointerId || !joystickRef.current) return
+    const rect = joystickRef.current.getBoundingClientRect()
+    const radius = rect.width * 0.34
+    const dx = event.clientX - (rect.left + rect.width / 2)
+    const dy = event.clientY - (rect.top + rect.height / 2)
+    const distance = Math.hypot(dx, dy)
+    const scale = distance > radius ? radius / distance : 1
+    const x = dx * scale
+    const y = dy * scale
+    setStick({ x, y })
+    window.dispatchEvent(new CustomEvent('family-life-move', { detail: { forward: -y / radius, sideways: x / radius } }))
+  }
+  const endJoystick = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (joystickPointer.current !== event.pointerId) return
+    joystickPointer.current = null
+    setStick({ x: 0, y: 0 })
+  }
+
+  useEffect(() => {
+    const mount = mountRef.current
+    if (!mount) return
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color('#b9d0d1')
+    scene.fog = new THREE.Fog('#b9d0d1', 16, 38)
+    const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 70)
+    camera.position.set(0, 1.62, 5.5)
+    camera.rotation.order = 'YXZ'
+    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'low-power' })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.2))
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    renderer.shadowMap.enabled = false
+    mount.appendChild(renderer.domElement)
+
+    scene.add(new THREE.HemisphereLight(0xe9f5ff, 0x82796c, 2.1))
+    const sun = new THREE.DirectionalLight(0xffe5c3, 1.35)
+    sun.position.set(-5, 10, 6)
+    scene.add(sun)
+
+    const material = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness })
+    const floor = material('#c8b99f')
+    const wall = material('#f0e8d8')
+    const trim = material('#fff8e9')
+    const wood = material('#a97550')
+    const lightWood = material('#d4ad7e')
+    const teal = material('#83aeb0')
+    const cream = material('#eee4d1')
+    const dark = material('#43515b')
+    const green = material('#789879')
+    const pink = material('#e8b9ae')
+    const glass = new THREE.MeshStandardMaterial({ color: '#9bc8d5', roughness: 0.35, metalness: 0.05 })
+
+    const box = (parent: THREE.Object3D, w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
+      mesh.position.set(x, y, z)
+      parent.add(mesh)
+      return mesh
+    }
+    const group = (x = 0, y = 0, z = 0) => {
+      const g = new THREE.Group()
+      g.position.set(x, y, z)
+      scene.add(g)
+      return g
+    }
+    const sphere = (parent: THREE.Object3D, radius: number, mat: THREE.Material, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 10, 8), mat)
+      mesh.position.set(x, y, z)
+      mesh.scale.set(sx, sy, sz)
+      parent.add(mesh)
+      return mesh
+    }
+
+    // Casa abierta de una planta: cada zona se distingue por sus muebles y alfombras.
+    box(scene, 18, 0.2, 14, floor, 0, -0.12, 0)
+    box(scene, 18, 4.6, 0.22, wall, 0, 2.2, -7)
+    box(scene, 18, 4.6, 0.22, wall, 0, 2.2, 7)
+    box(scene, 0.22, 4.6, 14, wall, -9, 2.2, 0)
+    box(scene, 0.22, 4.6, 14, wall, 9, 2.2, 0)
+    // Divisiones parciales para mantener circulación entre habitaciones.
+    box(scene, 0.16, 2.8, 4.1, wall, -1.4, 1.4, -4.85)
+    box(scene, 4.0, 2.8, 0.16, wall, -6.9, 1.4, -2.55)
+    box(scene, 0.16, 2.8, 3.2, wall, 2.1, 1.4, 4.9)
+    box(scene, 3.0, 2.8, 0.16, wall, 6.2, 1.4, 1.9)
+
+    // Ventanas y marcos.
+    for (const [x, z, rot] of [[-5,-6.86,0],[4,-6.86,0],[-8.86,1,Math.PI/2],[8.86,-3,Math.PI/2]] as number[][]) {
+      const vertical = Math.abs(rot) > 0.1
+      const pane = box(scene, vertical ? 0.12 : 2.0, 1.35, vertical ? 1.8 : 0.12, glass, x, 2.65, z)
+      pane.rotation.y = rot
+      const frameMat = trim
+      if (!vertical) {
+        box(scene, 2.12, 0.09, 0.18, frameMat, x, 3.36, z + 0.04)
+        box(scene, 2.12, 0.09, 0.18, frameMat, x, 1.94, z + 0.04)
+        box(scene, 0.09, 1.5, 0.18, frameMat, x - 1.05, 2.65, z + 0.04)
+        box(scene, 0.09, 1.5, 0.18, frameMat, x + 1.05, 2.65, z + 0.04)
+      }
+    }
+
+    // SALA: alfombra, sofá, mesa de centro, televisor y plantas.
+    box(scene, 5.8, 0.035, 4.2, material('#d9c4a2'), -5.2, 0.015, 2.2)
+    const sofa = group(-5.3, 0, 0.25)
+    box(sofa, 3.2, 0.55, 1.0, teal, 0, 0.55, 0)
+    box(sofa, 3.35, 1.0, 0.28, teal, 0, 0.95, -0.42)
+    for (const x of [-1.42, 1.42]) box(sofa, 0.35, 0.82, 1.05, teal, x, 0.78, 0)
+    for (const x of [-0.85, 0, 0.85]) box(sofa, 0.58, 0.42, 0.12, cream, x, 0.95, -0.22)
+    const coffee = group(-5.1, 0, 2.2)
+    box(coffee, 2.0, 0.13, 0.95, lightWood, 0, 0.55, 0)
+    for (const x of [-0.82,0.82]) for (const z of [-0.34,0.34]) box(coffee, 0.09, 0.55, 0.09, wood, x, 0.27, z)
+    box(scene, 2.5, 1.25, 0.16, dark, -5.2, 1.65, -6.72)
+    box(scene, 2.35, 0.09, 0.12, material('#26343e'), -5.2, 0.95, -6.58)
+    const plant = group(-8, 0, 4.8)
+    box(plant, 0.62, 0.58, 0.62, wood, 0, 0.3, 0)
+    const plantTop = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.2, 7), green)
+    plantTop.position.y = 1.15
+    plant.add(plantTop)
+
+    // COCINA: muebles bajos, encimera, lavaplatos, cocina y refrigerador.
+    for (const x of [2.8,4.2,5.6,7.0]) {
+      box(scene, 1.25, 0.9, 0.72, cream, x, 0.45, -5.65)
+      box(scene, 1.28, 0.12, 0.76, lightWood, x, 0.94, -5.65)
+      box(scene, 1.25, 0.8, 0.42, material('#e3d9c7'), x, 2.55, -6.55)
+      box(scene, 1.28, 0.08, 0.45, trim, x, 2.98, -6.55)
+    }
+    box(scene, 0.75, 0.13, 0.48, dark, 4.2, 1.02, -5.62)
+    for (const x of [3.85,4.55]) {
+      const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.035,12), dark)
+      burner.position.set(x,1.04,-5.62); scene.add(burner)
+    }
+    box(scene, 1.15, 2.15, 0.95, material('#d9e1dc'), 7.65, 1.08, -5.8)
+    box(scene, 1.18, 0.08, 0.98, trim, 7.65, 2.18, -5.8)
+    box(scene, 0.82, 0.65, 0.08, material('#b9c9c2'), 7.65, 1.55, -5.28)
+
+    // DESPENSA física: productos sencillos aparecen en los estantes según el inventario.
+    const pantryProducts = new THREE.Group()
+    pantryProducts.position.set(2.7, 0, -6.12)
+    scene.add(pantryProducts)
+    const productColors: Record<string,string> = { milk:'#f4f0df', banana:'#e9c84e', apple:'#cf6558', pumpkin:'#df9a50', potato:'#b99b71', carrot:'#e47e45', rice:'#eee6d4', chicken:'#d9a18d' }
+    const renderPantry = (inventory: Record<string,number>) => {
+      while (pantryProducts.children.length) {
+        const child = pantryProducts.children[0]
+        pantryProducts.remove(child)
+        if (child instanceof THREE.Mesh) { child.geometry.dispose(); const m = child.material; (Array.isArray(m) ? m : [m]).forEach(item => item.dispose()) }
+      }
+      let index = 0
+      for (const [id, quantity] of Object.entries(inventory)) {
+        const color = productColors[id] ?? '#a8b5a2'
+        for (let i = 0; i < Math.min(quantity, 5); i++) {
+          const col = index % 5
+          const row = Math.floor(index / 5)
+          const shape = id === 'banana' || id === 'apple' ? new THREE.SphereGeometry(0.12,8,6) : new THREE.BoxGeometry(0.18,0.25,0.16)
+          const item = new THREE.Mesh(shape, material(color))
+          item.position.set(col * 0.25, 1.25 + row * 0.34, 0.1)
+          pantryProducts.add(item)
+          index++
+        }
+      }
+    }
+    renderPantry(readHousehold().inventory)
+
+    // COMEDOR: mesa y cuatro sillas.
+    const dining = group(2.2, 0, 1.7)
+    box(dining, 2.6, 0.16, 1.55, lightWood, 0, 0.88, 0)
+    for (const x of [-1.05,1.05]) for (const z of [-0.55,0.55]) {
+      box(dining, 0.62, 0.12, 0.62, teal, x, 0.48, z)
+      box(dining, 0.62, 0.7, 0.12, teal, x, 0.83, z - (z > 0 ? -0.22 : 0.22))
+      for (const dx of [-0.22,0.22]) for (const dz of [-0.2,0.2]) box(dining,0.08,0.48,0.08,wood,x+dx,0.23,z+dz)
+    }
+    for (const x of [-0.8,0,0.8]) {
+      const fruit = sphere(dining,0.13,material(x < 0 ? '#d96c55' : '#e8bd57'),x,1.08,0,1,0.8,1)
+      fruit.rotation.z = x * 0.08
+    }
+
+    // HABITACIÓN DE LA BEBÉ: cuna, móvil y cómoda.
+    box(scene, 4.6, 0.035, 3.5, material('#e9d5c9'), -5.4, 0.015, -4.55)
+    const crib = group(-5.3,0,-4.7)
+    box(crib,1.55,0.14,1.2,wood,0,0.72,0)
+    box(crib,1.62,0.12,1.25,cream,0,0.83,0)
+    for (const x of [-0.77,0.77]) for (const z of [-0.57,0.57]) box(crib,0.08,0.78,0.08,wood,x,1.13,z)
+    for (let i=0;i<7;i++) box(crib,0.045,0.68,0.045,trim,-0.6+i*0.2,1.12,-0.57)
+    sphere(crib,0.25,material('#f1d7c3'),0,1.08,0,1.1,0.62,1.25)
+    sphere(crib,0.3,material('#a8cbd1'),0,0.98,0,1.05,0.3,1.2)
+    box(scene,1.25,1.2,0.55,lightWood,-7.65,0.6,-5.9)
+    box(scene,1.3,0.08,0.58,trim,-7.65,1.25,-5.9)
+    for (let i=0;i<3;i++) box(scene,0.9,0.05,0.04,wood,-7.65,0.42+i*0.28,-5.6)
+
+    // DORMITORIO DE LOS PADRES.
+    box(scene,4.4,0.035,3.1,material('#d5d4c4'),5.45,0.015,4.85)
+    const bed = group(5.6,0,4.9)
+    box(bed,2.8,0.45,2.0,wood,0,0.45,0)
+    box(bed,2.75,0.22,1.92,cream,0,0.8,0)
+    box(bed,2.85,1.05,0.16,wood,0,1.0,-0.98)
+    for (const x of [-0.75,0.75]) box(bed,0.85,0.18,0.62,trim,x,0.98,-0.5)
+    box(scene,1.15,1.3,0.55,wood,7.9,0.65,2.5)
+
+    // Papá espera en casa, con una figura low-poly sencilla.
+    const dad = group(0.2,0,-1.0)
+    const dadBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.27,0.68,3,7),material('#6f91a0'))
+    dadBody.position.y = 0.95; dad.add(dadBody)
+    const dadHead = sphere(dad,0.22,material('#dba78b'),0,1.55,0)
+    const hair = sphere(dad,0.225,dark,0,1.66,0,1,0.52,1)
+    const dadArms = new THREE.Group(); dadArms.position.y=1.18; dad.add(dadArms)
+    for (const x of [-0.38,0.38]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09,0.38,3,6),material('#6f91a0'))
+      arm.position.set(x,-0.08,0); arm.rotation.z=x>0?-0.18:0.18; dadArms.add(arm)
+    }
+
+    // Bolsa que acompaña a la cámara hasta descargarla en la despensa.
+    const carriedBag = new THREE.Group()
+    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.32,0.36,0.22),material('#c99a63'))
+    bag.position.y=-0.02; carriedBag.add(bag)
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.08,0.012,5,12,Math.PI),material('#79583e'))
+    handle.position.y=0.18; handle.rotation.z=Math.PI; carriedBag.add(handle)
+    carriedBag.position.set(0.46,-0.42,-0.78)
+    camera.add(carriedBag); scene.add(camera)
+    const setBagCount = (count:number) => { carriedBag.visible=count>0; carriedBag.scale.setScalar(Math.min(1.25,0.82+count*0.035)) }
+    setBagCount(Object.values(readHousehold().shoppingBag).reduce((sum,value)=>sum+value,0))
+    const onBagChange = (event:Event) => setBagCount((event as CustomEvent<{count:number}>).detail?.count ?? 0)
+    const onPantryUpdate = (event:Event) => renderPantry((event as CustomEvent<Record<string,number>>).detail ?? {})
+    window.addEventListener('family-life-shopping-bag',onBagChange)
+    window.addEventListener('family-life-home-pantry-update',onPantryUpdate)
+
+    const resize = () => {
+      const width=Math.max(1,mount.clientWidth), height=Math.max(1,mount.clientHeight)
+      camera.aspect=width/height; camera.updateProjectionMatrix(); renderer.setSize(width,height,false)
+    }
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(mount)
+    let yaw=0, pitch=0, dragging=false, lastX=0, lastY=0
+    const movePlayer=(forward:number,sideways:number) => {
+      const speed=0.34
+      camera.position.x=THREE.MathUtils.clamp(camera.position.x+(Math.sin(yaw)*forward+Math.cos(yaw)*sideways)*speed,-8.15,8.15)
+      camera.position.z=THREE.MathUtils.clamp(camera.position.z+(Math.cos(yaw)*forward-Math.sin(yaw)*sideways)*speed,-6.15,6.15)
+    }
+    const onMove=(event:Event) => { const d=(event as CustomEvent<{forward:number;sideways:number}>).detail; if(d) movePlayer(d.forward,d.sideways) }
+    const onKey=(event:KeyboardEvent) => {
+      if(event.key==='w'||event.key==='ArrowUp') movePlayer(1,0)
+      if(event.key==='s'||event.key==='ArrowDown') movePlayer(-1,0)
+      if(event.key==='a'||event.key==='ArrowLeft') movePlayer(0,-1)
+      if(event.key==='d'||event.key==='ArrowRight') movePlayer(0,1)
+    }
+    const onDown=(event:PointerEvent) => { dragging=true; lastX=event.clientX; lastY=event.clientY; renderer.domElement.setPointerCapture(event.pointerId) }
+    const onDrag=(event:PointerEvent) => { if(!dragging)return; yaw-=(event.clientX-lastX)*0.003; pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastY)*0.003,-0.62,0.62); lastX=event.clientX; lastY=event.clientY }
+    const onUp=()=>{dragging=false}
+    window.addEventListener('family-life-move',onMove)
+    window.addEventListener('keydown',onKey)
+    renderer.domElement.addEventListener('pointerdown',onDown)
+    renderer.domElement.addEventListener('pointermove',onDrag)
+    renderer.domElement.addEventListener('pointerup',onUp)
+    renderer.domElement.addEventListener('pointercancel',onUp)
+    let active=true, frame=0
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=0.2+Math.sin(t*0.35)*0.08; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; renderer.render(scene,camera) }
+    animate()
+
+    return () => {
+      active=false; cancelAnimationFrame(frame); observer.disconnect()
+      window.removeEventListener('family-life-move',onMove); window.removeEventListener('keydown',onKey)
+      window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
+      renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
+      scene.traverse(object=>{ if(object instanceof THREE.Mesh){object.geometry.dispose(); const mats=Array.isArray(object.material)?object.material:[object.material]; mats.forEach(m=>m.dispose())} })
+      renderer.dispose(); renderer.domElement.remove()
+    }
+  }, [])
+
+  return (
+    <main className="hospital-game home-game">
+      <div className="hospital-view" ref={mountRef} />
+      <header className="game-hud">
+        <button className="hud-back" onClick={onBackToHospital}>← Hospital</button>
+        <div><strong>MI CASA</strong><span>Un hogar para crecer juntos</span></div>
+        <button className="hud-back" onClick={onExit}>Menú</button>
+      </header>
+      <div className="game-message">{message}</div>
+      <div className="home-room-label">SALA · COCINA · COMEDOR · DORMITORIOS</div>
+      <div className="home-stock">
+        <span>🛍️ Bolsa: <b>{bagCount}</b></span>
+        <span>🥫 Despensa: <b>{pantryCount}</b></span>
+        <button onClick={unloadGroceries} disabled={!bagCount}>Guardar compras</button>
+        <button onClick={() => setPantryOpen(value => !value)}>Ver despensa</button>
+      </div>
+      {pantryOpen && <section className="home-pantry"><header><strong>DESPENSA FAMILIAR</strong><button onClick={() => setPantryOpen(false)}>×</button></header>{HOUSEHOLD_CATALOG.filter(item=>item.category==='food'&&(household.inventory[item.id]??0)>0).map(item=><div key={item.id}><span>{item.name}</span><b>x{household.inventory[item.id]}</b></div>)}{pantryCount===0&&<p>La despensa está vacía. Lleva compras desde la tienda para guardarlas aquí.</p>}</section>}
+      <div className="movement-joystick" ref={joystickRef} aria-label="Joystick de movimiento" onPointerDown={event=>{joystickPointer.current=event.pointerId;event.currentTarget.setPointerCapture(event.pointerId);updateJoystick(event)}} onPointerMove={updateJoystick} onPointerUp={endJoystick} onPointerCancel={endJoystick}>
+        <div className="joystick-thumb" style={{transform:`translate(calc(-50% + ${stick.x}px), calc(-50% + ${stick.y}px))`}} />
+      </div>
+      <div className="home-hint">Desliza la pantalla para mirar · Joystick para caminar</div>
+    </main>
+  )
+}
