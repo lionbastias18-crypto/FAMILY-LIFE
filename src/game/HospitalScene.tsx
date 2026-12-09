@@ -153,7 +153,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
     let yaw = 0
     let pitch = 0
     let dadGreeting = false
-    let babyCare = false
+    let babyCareUntil = 0
     const babyPosition = new THREE.Vector3(2.15, 1.13, -1.0)
     const dadPosition = new THREE.Vector3(3.45, 1.63, -0.8)
     const onBabyCare = () => {
@@ -161,7 +161,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
         setMessage('Acércate a la cuna para revisar a tu bebé.')
         return
       }
-      babyCare = true
+      babyCareUntil = performance.now() + 3500
       setNeeds(previous => ({ calm: Math.min(100, previous.calm + 14), sleep: Math.min(100, previous.sleep + 3), comfort: Math.min(100, previous.comfort + 10) }))
       setMessage('Revisas con cuidado que esté cómoda. La bebé se calma y sigue descansando.')
     }
@@ -218,16 +218,31 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
 
     let frame = 0
     let active = true
+    let lastNeedsTick = 0
     const animate = () => {
       if (!active) return
       frame = requestAnimationFrame(animate)
       camera.rotation.y = yaw
       camera.rotation.x = pitch
       const elapsed = performance.now() * 0.001
+      if (elapsed - lastNeedsTick >= 12) {
+        lastNeedsTick = elapsed
+        setNeeds(previous => ({
+          calm: Math.max(35, previous.calm - 1),
+          sleep: Math.max(40, previous.sleep - 0.6),
+          comfort: Math.max(35, previous.comfort - 0.7)
+        }))
+      }
       bundle.position.y = 1.13 + Math.sin(elapsed * 1.7) * 0.018
       blanket.position.y = 1.02 + Math.sin(elapsed * 1.7) * 0.018
       head.rotation.z = dadGreeting ? Math.sin(elapsed * 3.2) * 0.08 : 0
-      if (babyCare) { bundle.scale.y = 0.6 + Math.sin(elapsed * 2.2) * 0.025; blanket.rotation.z = Math.sin(elapsed * 2.2) * 0.025 }
+      if (performance.now() < babyCareUntil) {
+        bundle.scale.y = 0.6 + Math.sin(elapsed * 2.2) * 0.025
+        blanket.rotation.z = Math.sin(elapsed * 2.2) * 0.025
+      } else {
+        bundle.scale.y = 0.6
+        blanket.rotation.z = 0
+      }
       renderer.render(scene, camera)
     }
     animate()
