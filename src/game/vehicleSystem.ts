@@ -17,7 +17,7 @@ export type VehicleSave = {
   owned: string[]
   selected: string | null
   fuel: Record<string, number>
-  trunkItems: number
+  trunkContents: Record<string, number>
   distanceKm: number
 }
 
@@ -25,7 +25,7 @@ export const INITIAL_VEHICLES: VehicleSave = {
   owned: [],
   selected: null,
   fuel: {},
-  trunkItems: 0,
+  trunkContents: {},
   distanceKm: 0
 }
 
