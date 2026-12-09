@@ -117,3 +117,27 @@ h1 span { color: #f4bd7e; }
 .drive-buttons,.trunk-controls { display:flex; flex-wrap:wrap; gap:7px; } .drive-buttons button,.trunk-controls button { flex:1; min-width:120px; } .drive-buttons .drive-main { background:#7fba98; } .trunk-controls button { background:#e5eadf; }
 .vehicle-message { padding:9px 14px 3px; text-align:center; color:#5f7180; font-size:10px; } .vehicle-wallet { padding:8px 14px 12px; display:flex; justify-content:space-between; font-size:11px; color:#647487; } .vehicle-wallet strong { color:#28734d; font-size:14px; }
 @media(max-width:420px) { .vehicle-open-button { top:max(68px,calc(env(safe-area-inset-top) + 68px)); right:10px; padding:8px 10px; font-size:11px; } .vehicle-panel { inset:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom)); } .vehicle-view { height:145px; } .vehicle-tabs button { padding:8px 7px; font-size:10px; } }
+
+
+/* Explorable low-poly family home */
+.home-game { background:#b9d0d1; }
+.home-room-label { position:absolute; top:max(70px,calc(env(safe-area-inset-top) + 70px)); left:50%; transform:translateX(-50%); padding:8px 12px; border:1px solid #ffffffa8; border-radius:20px; background:#f7faf0dd; color:#455668; font-size:9px; font-weight:800; letter-spacing:1px; white-space:nowrap; pointer-events:none; }
+.home-stock { position:absolute; top:max(112px,calc(env(safe-area-inset-top) + 112px)); left:14px; display:grid; gap:7px; padding:10px; border:1px solid #ffffffaa; border-radius:14px; background:#f7faf0e8; color:#34465a; box-shadow:0 5px 18px #26344722; font-size:11px; }
+.home-stock span { display:flex; justify-content:space-between; gap:14px; }
+.home-stock b { color:#28734d; }
+.home-stock button { border:0; border-radius:9px; padding:8px 10px; background:#f3bd7f; color:#273249; font-size:10px; font-weight:800; }
+.home-stock button:disabled { opacity:.45; }
+.home-pantry { position:absolute; z-index:9; top:50%; left:50%; transform:translate(-50%,-50%); width:min(88%,360px); max-height:60vh; overflow:auto; padding:14px; border:1px solid #ffffffbb; border-radius:17px; background:#f7faf3; color:#34465a; box-shadow:0 18px 55px #14223866; }
+.home-pantry header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.home-pantry header strong { font-size:12px; letter-spacing:1px; }
+.home-pantry header button { width:32px; height:32px; border:0; border-radius:50%; background:#dce5dc; color:#34465a; font-size:22px; }
+.home-pantry > div { display:flex; justify-content:space-between; padding:9px 4px; border-bottom:1px solid #e1e7df; font-size:12px; }
+.home-pantry > div b { color:#28734d; }
+.home-pantry p { color:#718071; font-size:12px; line-height:1.5; }
+.home-hint { position:absolute; top:max(70px,calc(env(safe-area-inset-top) + 70px)); right:14px; padding:7px 11px; border-radius:18px; background:#f7faf0bb; color:#455668; font-size:9px; pointer-events:none; }
+@media(max-width:520px) {
+  .home-room-label { top:max(70px,calc(env(safe-area-inset-top) + 70px)); font-size:8px; letter-spacing:.5px; }
+  .home-hint { top:max(100px,calc(env(safe-area-inset-top) + 100px)); right:10px; max-width:145px; text-align:center; }
+  .home-stock { top:auto; bottom:max(120px,calc(env(safe-area-inset-bottom) + 120px)); left:10px; padding:8px; font-size:10px; }
+  .home-stock button { padding:7px 8px; font-size:9px; }
+}
