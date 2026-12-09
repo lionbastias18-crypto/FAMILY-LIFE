@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
 
-type HomeSceneProps = { onBackToHospital: () => void; onExit: () => void }
+type HomeSceneProps = { onBackToHospital: () => void; onGoMarket: () => void; onExit: () => void }
 
 function readHousehold(): HouseholdSave {
   try {
@@ -13,7 +13,7 @@ function readHousehold(): HouseholdSave {
   } catch { return INITIAL_HOUSEHOLD }
 }
 
-export default function HomeScene({ onBackToHospital, onExit }: HomeSceneProps) {
+export default function HomeScene({ onBackToHospital, onGoMarket, onExit }: HomeSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const joystickRef = useRef<HTMLDivElement>(null)
   const joystickPointer = useRef<number | null>(null)
@@ -310,7 +310,7 @@ export default function HomeScene({ onBackToHospital, onExit }: HomeSceneProps) 
       <header className="game-hud">
         <button className="hud-back" onClick={onBackToHospital}>← Hospital</button>
         <div><strong>MI CASA</strong><span>Un hogar para crecer juntos</span></div>
-        <button className="hud-back" onClick={onExit}>Menú</button>
+        <button className="hud-back" onClick={onGoMarket}>🛒 Supermercado</button>
       </header>
       <div className="game-message">{message}</div>
       <div className="home-room-label">SALA · COCINA · COMEDOR · DORMITORIOS</div>
@@ -318,6 +318,7 @@ export default function HomeScene({ onBackToHospital, onExit }: HomeSceneProps) 
         <span>🛍️ Bolsa: <b>{bagCount}</b></span>
         <span>🥫 Despensa: <b>{pantryCount}</b></span>
         <button onClick={unloadGroceries} disabled={!bagCount}>Guardar compras</button>
+        <button onClick={onGoMarket}>Ir al supermercado</button>
         <button onClick={() => setPantryOpen(value => !value)}>Ver despensa</button>
       </div>
       {pantryOpen && <section className="home-pantry"><header><strong>DESPENSA FAMILIAR</strong><button onClick={() => setPantryOpen(false)}>×</button></header>{HOUSEHOLD_CATALOG.filter(item=>item.category==='food'&&(household.inventory[item.id]??0)>0).map(item=><div key={item.id}><span>{item.name}</span><b>x{household.inventory[item.id]}</b></div>)}{pantryCount===0&&<p>La despensa está vacía. Lleva compras desde la tienda para guardarlas aquí.</p>}</section>}
