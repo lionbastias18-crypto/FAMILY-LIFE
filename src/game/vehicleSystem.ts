@@ -8,9 +8,9 @@ export type FamilyVehicle = {
 }
 
 export const VEHICLE_CATALOG: FamilyVehicle[] = [
-  { id: 'compact', name: 'Compacto familiar', price: 6500000, color: '#e6a65c', capacity: 8, fuelCapacity: 45 },
-  { id: 'suv', name: 'SUV familiar', price: 12500000, color: '#6d9ca8', capacity: 14, fuelCapacity: 60 },
-  { id: 'van', name: 'Van familiar', price: 15800000, color: '#d7ddd5', capacity: 22, fuelCapacity: 75 }
+  { id: 'compact', name: 'Compacto familiar', price: 65000, color: '#e6a65c', capacity: 8, fuelCapacity: 45 },
+  { id: 'suv', name: 'SUV familiar', price: 125000, color: '#6d9ca8', capacity: 14, fuelCapacity: 60 },
+  { id: 'van', name: 'Van familiar', price: 158000, color: '#d7ddd5', capacity: 22, fuelCapacity: 75 }
 ]
 
 export type VehicleSave = {
