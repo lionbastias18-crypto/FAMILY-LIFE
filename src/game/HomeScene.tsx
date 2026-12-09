@@ -90,7 +90,6 @@ export default function HomeScene({ onBackToHospital, onExit }: HomeSceneProps) 
     const cream = material('#eee4d1')
     const dark = material('#43515b')
     const green = material('#789879')
-    const pink = material('#e8b9ae')
     const glass = new THREE.MeshStandardMaterial({ color: '#9bc8d5', roughness: 0.35, metalness: 0.05 })
 
     const box = (parent: THREE.Object3D, w: number, h: number, d: number, mat: THREE.Material, x: number, y: number, z: number) => {
