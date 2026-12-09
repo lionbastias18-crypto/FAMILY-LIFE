@@ -31,12 +31,14 @@ export const HOUSEHOLD_CATALOG: HouseholdItem[] = [
 export type HouseholdSave = {
   money: number
   inventory: Record<string, number>
+  shoppingBag: Record<string, number>
   owned: string[]
 }
 
 export const INITIAL_HOUSEHOLD: HouseholdSave = {
   money: 120000,
   inventory: {},
+  shoppingBag: {},
   owned: []
 }
 
@@ -46,8 +48,18 @@ export function buyHouseholdItem(save: HouseholdSave, itemId: string): { ok: tru
   if (item.category !== 'food' && save.owned.includes(item.id)) return { ok: false, reason: 'owned' }
   if (save.money < item.price) return { ok: false, reason: 'money' }
   const inventory = { ...save.inventory }
+  const shoppingBag = { ...(save.shoppingBag ?? {}) }
   const owned = [...save.owned]
-  if (item.category === 'food') inventory[item.id] = (inventory[item.id] ?? 0) + 1
+  if (item.category === 'food') shoppingBag[item.id] = (shoppingBag[item.id] ?? 0) + 1
   else owned.push(item.id)
-  return { ok: true, save: { money: save.money - item.price, inventory, owned } }
+  return { ok: true, save: { money: save.money - item.price, inventory, shoppingBag, owned } }
+}
+
+/** Move purchased groceries from carried shopping bags into the home pantry. Call only at the home entrance. */
+export function unloadShoppingBag(save: HouseholdSave): HouseholdSave {
+  const inventory = { ...save.inventory }
+  for (const [id, quantity] of Object.entries(save.shoppingBag ?? {})) {
+    inventory[id] = (inventory[id] ?? 0) + quantity
+  }
+  return { ...save, inventory, shoppingBag: {} }
 }
