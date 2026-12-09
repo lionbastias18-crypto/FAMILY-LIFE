@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { buyHouseholdItem, HOUSEHOLD_CATALOG, INITIAL_HOUSEHOLD, type HouseholdSave } from './householdSystem'
+import VehiclePanel from './VehiclePanel'
 
 type HospitalSceneProps = { onExit: () => void }
 
@@ -15,11 +16,35 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
   const [clockMinutes, setClockMinutes] = useState(9 * 60 + 15)
   const [dayNumber, setDayNumber] = useState(1)
   const [shopOpen, setShopOpen] = useState(false)
+  const [vehicleOpen, setVehicleOpen] = useState(false)
   const [shopCategory, setShopCategory] = useState<'food' | 'kitchen' | 'furniture' | 'care'>('food')
   const [household, setHousehold] = useState<HouseholdSave>(() => {
     try { const saved = localStorage.getItem('family-life-household-v1'); return saved ? { ...INITIAL_HOUSEHOLD, ...JSON.parse(saved), shoppingBag: JSON.parse(saved).shoppingBag ?? {} } : INITIAL_HOUSEHOLD } catch { return INITIAL_HOUSEHOLD }
   })
   useEffect(() => { localStorage.setItem('family-life-household-v1', JSON.stringify(household)); window.dispatchEvent(new CustomEvent('family-life-shopping-bag', { detail: { count: Object.values(household.shoppingBag ?? {}).reduce((sum, value) => sum + value, 0) } })) }, [household])
+  const purchaseVehicleOrFuel = (_id: string, price: number) => {
+    if (household.money < price) { setMessage('No alcanza el dinero familiar.'); return }
+    setHousehold(previous => ({ ...previous, money: previous.money - price }))
+  }
+  const loadBagsIntoTrunk = (contents: Record<string, number>) => {
+    setHousehold(previous => {
+      const shoppingBag = { ...(previous.shoppingBag ?? {}) }
+      for (const [id, quantity] of Object.entries(contents)) {
+        shoppingBag[id] = Math.max(0, (shoppingBag[id] ?? 0) - quantity)
+        if (!shoppingBag[id]) delete shoppingBag[id]
+      }
+      return { ...previous, shoppingBag, vehicleTrunk: { ...(previous.vehicleTrunk ?? {}), ...contents } }
+    })
+    setMessage('Las bolsas están guardadas en el maletero. ¡Ahora puedes conducir!')
+  }
+  const unloadBagsAtHome = (contents: Record<string, number>) => {
+    setHousehold(previous => {
+      const inventory = { ...previous.inventory }
+      for (const [id, quantity] of Object.entries(contents)) inventory[id] = (inventory[id] ?? 0) + quantity
+      return { ...previous, inventory, vehicleTrunk: {} }
+    })
+    setMessage('Compras descargadas en casa y guardadas en la despensa.')
+  }
   const purchaseItem = (itemId: string) => {
     const result = buyHouseholdItem(household, itemId)
     if (!result.ok) {
@@ -373,6 +398,8 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       </header>
       <div className="game-message">{message}</div>
       <button className="shop-open-button" onClick={() => setShopOpen(true)}>🛒 Tienda familiar</button>
+      <button className="vehicle-open-button" onClick={() => setVehicleOpen(true)}>🚗 Autos</button>
+      {vehicleOpen && <VehiclePanel money={household.money} onPurchase={purchaseVehicleOrFuel} shoppingBag={household.shoppingBag ?? {}} onLoadBags={loadBagsIntoTrunk} onUnloadBags={unloadBagsAtHome} onClose={() => setVehicleOpen(false)} />}
       {shopOpen && (
         <section className="family-shop" role="dialog" aria-modal="true" aria-label="Tienda familiar">
           <header className="family-shop-header"><div><strong>TIENDA FAMILIAR</strong><span>Compra alimentos y objetos para la casa</span></div><button onClick={() => setShopOpen(false)} aria-label="Cerrar tienda">×</button></header>
