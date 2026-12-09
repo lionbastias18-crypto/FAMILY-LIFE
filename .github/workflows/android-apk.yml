@@ -101,15 +101,15 @@ jobs:
           if count != 1:
               raise SystemExit("No se pudo actualizar versionName")
 
-          pattern = r"(?s)(buildTypes\\s*\\{.*?\\brelease\\s*\\{)"
+          pattern = r"(?s)(buildTypes\s*\{.*?\brelease\s*\{)"
           content, count = re.subn(
               pattern,
-              lambda m: m.group(1) + "\\n            signingConfig signingConfigs.release",
+              lambda m: m.group(1) + "\n            signingConfig signingConfigs.release",
               content,
               count=1,
           )
           if count != 1:
-              raise SystemExit("No se pudo configurar la firma del build Release")              raise SystemExit("No se pudo configurar la firma del build Release")
+              raise SystemExit("No se pudo configurar la firma del build Release")
 
           gradle.write_text(content)
           print("Configuración Release aplicada; credenciales no mostradas.")
