@@ -7,7 +7,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState('Estás en la habitación del hospital. Tu familia está contigo.')
   const [stick, setStick] = useState({ x: 0, y: 0 })
-  const [needs, setNeeds] = useState({ calm: 82, sleep: 94, comfort: 88 })
+  const [needs, setNeeds] = useState({ calm: 82, sleep: 94, comfort: 88, hunger: 76 })
   const needsRef = useRef(needs)
   useEffect(() => { needsRef.current = needs }, [needs])
   const babyMood = needs.calm < 55 ? 'Necesita tranquilidad' : needs.comfort < 55 ? 'Necesita comodidad' : needs.sleep < 55 ? 'Tiene sueño' : 'Está tranquila'
@@ -185,8 +185,11 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       }
       babyCareUntil = performance.now() + 3500
       const current = needsRef.current
-      const lowest = Math.min(current.calm, current.sleep, current.comfort)
-      if (lowest === current.calm) {
+      const lowest = Math.min(current.calm, current.sleep, current.comfort, current.hunger)
+      if (lowest === current.hunger) {
+        setNeeds(previous => ({ ...previous, hunger: Math.min(100, previous.hunger + 24) }))
+        setMessage('La bebé recibe su toma de leche y queda más satisfecha.')
+      } else if (lowest === current.calm) {
         setNeeds(previous => ({ ...previous, calm: Math.min(100, previous.calm + 22), comfort: Math.min(100, previous.comfort + 5) }))
         setMessage('La bebé responde a tu voz y se tranquiliza poco a poco.')
       } else if (lowest === current.comfort) {
@@ -205,7 +208,17 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       dadGreeting = true
       setMessage('Papá: «Lo estamos haciendo juntos. Nuestra pequeña está muy bien acompañada».')
     }
+    const onFeedBaby = () => {
+      if (camera.position.distanceTo(babyPosition) > 2.7) {
+        setMessage('Acércate a la cuna para darle su toma.')
+        return
+      }
+      setNeeds(previous => ({ ...previous, hunger: Math.min(100, previous.hunger + 28), calm: Math.min(100, previous.calm + 4) }))
+      babyCareUntil = performance.now() + 2500
+      setMessage('Le das su toma de leche. La bebé queda satisfecha y tranquila.')
+    }
     window.addEventListener('family-life-care-baby', onBabyCare)
+    window.addEventListener('family-life-feed-baby', onFeedBaby)
     window.addEventListener('family-life-talk-dad', onDadTalk)
     const movePlayer = (forward: number, sideways: number) => {
       const speed = 0.38
@@ -262,7 +275,8 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
         setNeeds(previous => ({
           calm: Math.max(35, previous.calm - 1),
           sleep: Math.max(40, previous.sleep - 0.6),
-          comfort: Math.max(35, previous.comfort - 0.7)
+          comfort: Math.max(35, previous.comfort - 0.7),
+          hunger: Math.max(20, previous.hunger - 1.1)
         }))
       }
       bundle.position.y = 1.13 + Math.sin(elapsed * 1.7) * 0.018
@@ -291,6 +305,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       observer.disconnect()
       window.removeEventListener('family-life-move', onMoveRequest)
       window.removeEventListener('family-life-care-baby', onBabyCare)
+      window.removeEventListener('family-life-feed-baby', onFeedBaby)
       window.removeEventListener('family-life-talk-dad', onDadTalk)
       window.removeEventListener('keydown', onKeyDown)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
@@ -323,6 +338,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
         <span>Tranquilidad <b>{needs.calm}%</b><i><em style={{ width: `${needs.calm}%` }} /></i></span>
         <span>Descanso <b>{needs.sleep}%</b><i><em style={{ width: `${needs.sleep}%` }} /></i></span>
         <span>Comodidad <b>{needs.comfort}%</b><i><em style={{ width: `${needs.comfort}%` }} /></i></span>
+        <span>Alimentación <b>{needs.hunger}%</b><i><em style={{ width: `${needs.hunger}%` }} /></i></span>
       </div>
       <div
         className="movement-joystick"
@@ -341,6 +357,7 @@ export default function HospitalScene({ onExit }: HospitalSceneProps) {
       </div>
       <div className="hospital-actions">
         <button onClick={() => window.dispatchEvent(new Event('family-life-care-baby'))}>Cuidar a la bebé</button>
+        <button onClick={() => window.dispatchEvent(new Event('family-life-feed-baby'))}>Dar leche</button>
         <button onClick={() => window.dispatchEvent(new Event('family-life-talk-dad'))}>Hablar con papá</button>
       </div>
       <div className="look-hint">Desliza para mirar · Usa el joystick para moverte</div>
