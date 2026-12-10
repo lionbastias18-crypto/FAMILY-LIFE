@@ -300,13 +300,13 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     const dadArms = new THREE.Group(); dadArms.position.y=1.12; dad.add(dadArms)
     for (const x of [-0.29,0.29]) {
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.27,3,6),material('#6f91a0'))
-      arm.position.set(x,-0.12,-0.28); arm.rotation.x=Math.PI/2; arm.rotation.z=x>0?-0.10:0.10; dadArms.add(arm)
+      arm.position.set(x,-0.12,-0.28); arm.rotation.x=-Math.PI/2; arm.rotation.z=x>0?-0.10:0.10; dadArms.add(arm)
       const hand = sphere(dadArms,0.075,material('#dba78b'),x,-0.12,-0.51,1,0.8,0.9)
     }
     // Muslos hacia la mesa; piernas inferiores bajan desde las rodillas.
     for (const x of [-0.15,0.15]) {
       const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.28,3,6),material('#43515b'))
-      thigh.position.set(x,0.53,-0.31); thigh.rotation.x=Math.PI/2; dad.add(thigh)
+      thigh.position.set(x,0.53,-0.31); thigh.rotation.x=-Math.PI/2; dad.add(thigh)
       const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.085,0.27,3,6),material('#43515b'))
       shin.position.set(x,0.29,-0.57); shin.rotation.x=0.12; dad.add(shin)
       const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.10,0.28),material('#343b42'))
