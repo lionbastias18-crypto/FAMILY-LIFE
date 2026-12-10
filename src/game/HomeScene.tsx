@@ -294,7 +294,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     for (const x of [-0.065,0.065]) sphere(cribBaby,0.018,material('#46505a'),x,1.14,-0.38,1,1,0.7)
     // Modelo alternativo para cargar a la bebé: torso vertical y brazos rodeando el cuerpo.
     const carriedBaby = new THREE.Group()
-    const carriedBody = sphere(carriedBaby,0.19,material(babyPalette.main),0,0.02,0,0.88,1.28,0.78)
+    sphere(carriedBaby,0.19,material(babyPalette.main),0,0.02,0,0.88,1.28,0.78)
     sphere(carriedBaby,0.17,material('#f1d7c3'),0,0.29,-0.015,0.96,1,0.94)
     for (const side of [-1,1]) {
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.2,3,6),material(babyPalette.main))
