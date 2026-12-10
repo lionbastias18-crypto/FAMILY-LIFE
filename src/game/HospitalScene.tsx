@@ -261,6 +261,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
 
     let yaw = -0.82
     let pitch = 0.12
+    let lyingInBed = true
     let dadGreeting = false
     let babyCareUntil = 0
     const babyPosition = new THREE.Vector3(-1.55, 1.13, 0.12)
@@ -304,6 +305,14 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
       babyCareUntil = performance.now() + 2500
       setMessage('Le das su toma de leche. La bebé queda satisfecha y tranquila.')
     }
+    const onGetOutOfBed = () => {
+      if (!lyingInBed) return
+      lyingInBed = false
+      physicsPlayer?.teleport(-0.55, 1.62, 1.95)
+      camera.rotation.z = 0
+      setMessage('Te has levantado de la cama. Puedes moverte por la habitación.')
+    }
+    window.addEventListener('family-life-get-out-of-bed', onGetOutOfBed)
     window.addEventListener('family-life-care-baby', onBabyCare)
     window.addEventListener('family-life-feed-baby', onFeedBaby)
     window.addEventListener('family-life-talk-dad', onDadTalk)
@@ -353,7 +362,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     renderer.domElement.addEventListener('pointerup', onPointerUp)
     renderer.domElement.addEventListener('pointercancel', onPointerUp)
 
-    void createRapierPlayer(scene,camera,{minX:-5.2,maxX:5.2,minZ:-2.45,maxZ:5.2},{ignoreSpawnOverlapRadius:1.6}).then(player=>{
+    void createRapierPlayer(scene,camera,{minX:-5.2,maxX:5.2,minZ:-2.45,maxZ:5.2},{ignoreSpawnOverlapRadius:0}).then(player=>{
       if(active) physicsPlayer=player
       else player.dispose()
     }).catch(error=>console.error('Rapier initialization failed:',error))
@@ -364,9 +373,10 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     const animate = () => {
       if (!active) return
       frame = requestAnimationFrame(animate)
-      movePlayer(Math.min(movementClock.getDelta(), 0.05))
+      if (!lyingInBed) movePlayer(Math.min(movementClock.getDelta(), 0.05))
       camera.rotation.y = yaw
       camera.rotation.x = pitch
+      camera.rotation.z = lyingInBed ? Math.PI / 2 : 0
       const elapsed = performance.now() * 0.001
       if (elapsed - lastNeedsTick >= 12) {
         lastNeedsTick = elapsed
@@ -405,6 +415,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
       observer.disconnect()
       window.removeEventListener('family-life-shopping-bag', onShoppingBagChange)
       window.removeEventListener('family-life-move', onMoveRequest)
+      window.removeEventListener('family-life-get-out-of-bed', onGetOutOfBed)
       window.removeEventListener('family-life-care-baby', onBabyCare)
       window.removeEventListener('family-life-feed-baby', onFeedBaby)
       window.removeEventListener('family-life-talk-dad', onDadTalk)
@@ -433,6 +444,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
         <button className="hud-back" onClick={onExit}>← Menú</button>
         <div><strong>HOSPITAL</strong><span>Un nuevo comienzo</span></div>
         <button className="hud-back" onClick={onGoHome}>🏠 Ir a casa</button>
+        {<button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-get-out-of-bed'))}>🛏️ Levantarse</button>}
         <span className="hud-time">{String(Math.floor(clockMinutes / 60)).padStart(2, '0')}:{String(clockMinutes % 60).padStart(2, '0')}<small> · DÍA {dayNumber}</small></span>
       </header>
       <div className="game-message">{message}</div>
