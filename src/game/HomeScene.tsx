@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
 
-type HomeSceneProps = { onBackToHospital: () => void; onGoMarket: () => void }
+type HomeSceneProps = { onBackToHospital: () => void; onGoMarket: () => void; onGoDistrict: () => void }
 
 function readHousehold(): HouseholdSave {
   try {
@@ -14,7 +14,7 @@ function readHousehold(): HouseholdSave {
   } catch { return INITIAL_HOUSEHOLD }
 }
 
-export default function HomeScene({ onBackToHospital, onGoMarket }: HomeSceneProps) {
+export default function HomeScene({ onBackToHospital, onGoMarket, onGoDistrict }: HomeSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const joystickRef = useRef<HTMLDivElement>(null)
   const joystickPointer = useRef<number | null>(null)
@@ -416,7 +416,7 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
         <span>🛍️ Bolsa: <b>{bagCount}</b></span>
         <span>🥫 Despensa: <b>{pantryCount}</b></span>
         <button onClick={unloadGroceries} disabled={!bagCount}>Guardar compras</button>
-        <button onClick={onGoMarket}>Ir al supermercado</button>
+        <button onClick={onGoMarket}>Ir al supermercado</button><button onClick={onGoDistrict}>🏬 Centro comercial</button>
         <button onClick={() => setPantryOpen(value => !value)}>Ver despensa</button>
       </div>
       {pantryOpen && <section className="home-pantry"><header><strong>DESPENSA FAMILIAR</strong><button onClick={() => setPantryOpen(false)}>×</button></header>{HOUSEHOLD_CATALOG.filter(item=>item.category==='food'&&(household.inventory[item.id]??0)>0).map(item=><div key={item.id}><span>{item.name}</span><b>x{household.inventory[item.id]}</b></div>)}{pantryCount===0&&<p>La despensa está vacía. Lleva compras desde la tienda para guardarlas aquí.</p>}</section>}
