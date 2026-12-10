@@ -41,11 +41,13 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [buildMode, setBuildMode] = useState(false)
   const [foodChoice, setFoodChoice] = useState('banana')
   const [soundEnabled, setSoundEnabled] = useState(true)
+  const soundEnabledRef = useRef(true)
+  useEffect(() => { soundEnabledRef.current = soundEnabled }, [soundEnabled])
   const bagCount = Object.values(household.shoppingBag ?? {}).reduce((sum, value) => sum + value, 0)
   const pantryCount = Object.values(household.inventory ?? {}).reduce((sum, value) => sum + value, 0)
   const availableFoods = HOUSEHOLD_CATALOG.filter(item => item.category === 'food' && (household.inventory[item.id] ?? 0) > 0)
   const playHomeSound = (frequency = 520) => {
-    if (!soundEnabled || typeof window === 'undefined') return
+    if (!soundEnabledRef.current || typeof window === 'undefined') return
     try {
       const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
       if (!AudioContextClass) return
@@ -433,6 +435,9 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       scene.add(item); registerEditable(item); selectedFurniture=item; saveLayout(); setMessage(kind==='wall'?'Pared añadida. Puedes moverla y girarla.':kind==='door'?'Puerta decorativa añadida.':'Mesa decorativa añadida.')
       playHomeSound(560)
     }
+    const onHomeSound = (event:Event) => { const name=event.type; const tones:Record<string,number>={'family-life-toggle-seat':390,'family-life-toggle-bed':330,'family-life-toggle-sleep':280,'family-life-toggle-crouch':440,'family-life-toggle-baby':580,'family-life-shopping-bag':520}; playHomeSound(tones[name] ?? 460) }
+    const soundEvents=['family-life-toggle-seat','family-life-toggle-bed','family-life-toggle-sleep','family-life-toggle-crouch','family-life-toggle-baby','family-life-shopping-bag']
+    soundEvents.forEach(name=>window.addEventListener(name,onHomeSound))
     window.addEventListener('family-life-build-mode',onBuildMode)
     window.addEventListener('family-life-build-rotate',onBuildRotate)
     window.addEventListener('family-life-build-add',onBuildAdd)
@@ -620,7 +625,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       physicsPlayer?.dispose(); physicsPlayer=null
       window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('family-life-toggle-baby',onBabyToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
-      window.removeEventListener('family-life-build-mode',onBuildMode); window.removeEventListener('family-life-build-rotate',onBuildRotate); window.removeEventListener('family-life-build-add',onBuildAdd)
+      window.removeEventListener('family-life-build-mode',onBuildMode); window.removeEventListener('family-life-build-rotate',onBuildRotate); window.removeEventListener('family-life-build-add',onBuildAdd); soundEvents.forEach(name=>window.removeEventListener(name,onHomeSound))
       renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
       scene.traverse(object=>{ if(object instanceof THREE.Mesh){object.geometry.dispose(); const mats=Array.isArray(object.material)?object.material:[object.material]; mats.forEach(m=>m.dispose())} })
       renderer.dispose(); renderer.domElement.remove()
