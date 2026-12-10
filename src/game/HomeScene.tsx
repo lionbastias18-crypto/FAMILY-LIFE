@@ -43,10 +43,68 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [petCare, setPetCare] = useState(() => { try { return JSON.parse(localStorage.getItem('family-life-pet-care-v1') || '{"food":6,"dogMood":78,"catMood":74,"grandmaVisits":0}') as {food:number;dogMood:number;catMood:number;grandmaVisits:number} } catch { return {food:6,dogMood:78,catMood:74,grandmaVisits:0} } })
   const [familyPanel, setFamilyPanel] = useState(true)
-  const [mobilePanel, setMobilePanel] = useState<'inventory'|'family'|'eat'|'posture'|'build'|null>(null)
+  const [mobilePanel, setMobilePanel] = useState<'inventory'|'family'|'eat'|'baby'|'kitchen'|'posture'|'build'|null>(null)
+  const [babyCare, setBabyCare] = useState(() => { try { return JSON.parse(localStorage.getItem('family-life-baby-care-v1') || '{"hunger":58,"happiness":76,"energy":82,"preparedBottle":false,"mealsPrepared":0}') as {hunger:number;happiness:number;energy:number;preparedBottle:boolean;mealsPrepared:number} } catch { return {hunger:58,happiness:76,energy:82,preparedBottle:false,mealsPrepared:0} } })
+  const [kitchenAction, setKitchenAction] = useState<'idle'|'bottle'|'meal'>('idle')
+  const [mealChoice, setMealChoice] = useState<'chickenRice'|'vegetableSoup'>('chickenRice')
+  const kitchenLock = useRef(false)
+
   const soundEnabledRef = useRef(true)
   useEffect(() => { soundEnabledRef.current = soundEnabled }, [soundEnabled])
   useEffect(() => { localStorage.setItem('family-life-pet-care-v1', JSON.stringify(petCare)) }, [petCare])
+  useEffect(() => { localStorage.setItem('family-life-baby-care-v1', JSON.stringify(babyCare)) }, [babyCare])
+  const babySound = (kind:'coo'|'giggle'|'cry'|'feed'|'lullaby') => {
+    if (!soundEnabledRef.current) return
+    const notes:Record<string,number[]> = {coo:[540,680],giggle:[720,880,760],cry:[430,390,450],feed:[520,650],lullaby:[440,392,349]}
+    ;(notes[kind] ?? [520]).forEach((frequency,index)=>window.setTimeout(()=>playHomeSound(frequency),index*115))
+  }
+  const sootheBaby = () => { setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+14),energy:Math.max(0,v.energy-2)})); setMessage(`Le hablas suavemente a ${babyName}. ¡Se siente acompañada!`); babySound('coo') }
+  const playWithBaby = () => { setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+18),energy:Math.max(0,v.energy-7)})); setMessage(`Juegas un ratito con ${babyName}. ¡Qué alegría!`); babySound('giggle') }
+  const settleBabyToSleep = () => { setBabyCare(v=>({...v,energy:Math.min(100,v.energy+18),happiness:Math.min(100,v.happiness+3)})); setMessage(`Acompañas a ${babyName} mientras descansa en su cuna.`); babySound('lullaby') }
+  const startKitchenAction = (kind:'bottle'|'meal') => {
+    if(kitchenLock.current) return
+    if(kind==='bottle'){
+      if(!household.owned.includes('bottle')){setMessage('Necesitas comprar una mamadera en el supermercado.');return}
+      if((household.inventory.milk??0)<1){setMessage('No queda leche en la despensa. Compra leche para preparar la mamadera.');return}
+      setHousehold(v=>({...v,inventory:{...v.inventory,milk:Math.max(0,(v.inventory.milk??0)-1)}}))
+      setMessage('🍼 Preparando la mamadera…')
+    } else {
+      if(!household.owned.includes('pot')){setMessage('Necesitas una olla para preparar esta comida.');return}
+      const ingredients=mealChoice==='chickenRice'?['chicken','rice']:['potato','carrot']
+      if(ingredients.some(id=>(household.inventory[id]??0)<1)){setMessage('Faltan ingredientes en la despensa para esa receta.');return}
+      setHousehold(v=>({...v,inventory:{...v.inventory,...Object.fromEntries(ingredients.map(id=>[id,Math.max(0,(v.inventory[id]??0)-1)]))}}))
+      setMessage('🍲 Preparando comida…')
+    }
+    kitchenLock.current=true
+    setKitchenAction(kind)
+    babySound(kind==='bottle'?'coo':'feed')
+    window.setTimeout(()=>{
+      kitchenLock.current=false
+      setKitchenAction('idle')
+      if(kind==='bottle'){
+        setBabyCare(v=>({...v,preparedBottle:true}))
+        setMessage('🍼 ¡Mamadera lista! Ya puedes alimentar a '+babyName+'.')
+        playHomeSound(720)
+      } else {
+        setBabyCare(v=>({...v,mealsPrepared:v.mealsPrepared+1}))
+        setMessage('🍲 ¡Comida preparada! Quedó una porción lista para servir.')
+        playHomeSound(610)
+      }
+    },2600)
+  }
+  const feedBaby = () => {
+    if(!babyCare.preparedBottle){setMessage('Primero prepara una mamadera en la cocina.');babySound('cry');return}
+    setBabyCare(v=>({...v,preparedBottle:false,hunger:Math.min(100,v.hunger+35),happiness:Math.min(100,v.happiness+8)}))
+    setMessage(`🍼 ${babyName} tomó su mamadera. ¡Ahora está más tranquila!`)
+    babySound('feed')
+  }
+  const serveMeal = () => {
+    if(babyCare.mealsPrepared<1){setMessage('Primero prepara una comida en la cocina.');return}
+    setBabyCare(v=>({...v,mealsPrepared:v.mealsPrepared-1}))
+    setMessage('🍽️ Serviste una porción de comida para la familia.')
+    playHomeSound(640)
+  }
+
   const feedPets = () => { if (petCare.food <= 0) { setMessage('Se acabaron las croquetas. Recuerda comprar más.'); return } setPetCare(v=>({...v,food:v.food-1,dogMood:Math.min(100,v.dogMood+12),catMood:Math.min(100,v.catMood+12)})); setMessage('🐶🐱 ¡Las mascotas comieron! Su ánimo mejoró.'); playHomeSound(680) }
   const petDogAction = () => { setPetCare(v=>({...v,dogMood:Math.min(100,v.dogMood+10)})); window.dispatchEvent(new Event('family-life-pet-pat')); setMessage('Acariciaste al perrito. ¡Está muy contento!') }
   const petCatAction = () => { setPetCare(v=>({...v,catMood:Math.min(100,v.catMood+10)})); setMessage('🐱 La gatita ronronea cuando la acaricias.'); playHomeSound(760) }
@@ -79,6 +137,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     setMessage(`¡Ñam! Has comido ${food?.name.toLowerCase() ?? 'un alimento'}. Queda ${quantity - 1} en la despensa.`)
     playHomeSound(640)
     window.dispatchEvent(new CustomEvent('family-life-food-consumed', { detail: { food: foodChoice } }))
+    setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+1)}))
   }
 
   useEffect(() => {
@@ -711,7 +770,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
     animate()
 
     return () => {
@@ -769,13 +828,37 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       </section>
             <nav className="portrait-dock" aria-label="Controles de casa">
         <button onClick={()=>setMobilePanel(v=>v==='inventory'?null:'inventory')}>🛍️ Casa</button>
+        <button onClick={()=>setMobilePanel(v=>v==='baby'?null:'baby')}>👶 Bebé</button>
+        <button onClick={()=>setMobilePanel(v=>v==='kitchen'?null:'kitchen')}>🍲 Cocina</button>
         <button onClick={()=>setMobilePanel(v=>v==='family'?null:'family')}>🐾 Familia</button>
-        <button onClick={()=>setMobilePanel(v=>v==='eat'?null:'eat')}>🍽️ Comer</button>
         <button onClick={()=>setMobilePanel(v=>v==='posture'?null:'posture')}>🎮 Acciones</button>
         <button onClick={()=>{const next=!buildMode;setBuildMode(next);setMobilePanel(next?'build':null);window.dispatchEvent(new CustomEvent('family-life-build-mode',{detail:{active:next}}));playHomeSound(500)}}>🏗️ Construir</button>
-      </nav>
-      <section className={`home-eating portrait-panel ${mobilePanel==='eat'?'portrait-panel-open':''}`}>
-        <header className="portrait-panel-title"><strong>🍽️ COMER</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header><strong>🍽️ COMER</strong><select value={foodChoice} onChange={event=>setFoodChoice(event.target.value)}><option value="">Elige alimento</option>{availableFoods.map(item=><option key={item.id} value={item.id}>{item.name} · x{household.inventory[item.id]}</option>)}</select><button onClick={eatFood} disabled={!availableFoods.some(item=>item.id===foodChoice)}>Comer</button></section>
+      </nav>      <section className={`home-eating portrait-panel ${mobilePanel==='eat'?'portrait-panel-open':''}`}>
+        <header className="portrait-panel-title"><strong>🍽️ COMER</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
+        <select value={foodChoice} onChange={event=>setFoodChoice(event.target.value)}><option value="">Elige alimento</option>{availableFoods.map(item=><option key={item.id} value={item.id}>{item.name} · x{household.inventory[item.id]}</option>)}</select><button onClick={eatFood} disabled={!availableFoods.some(item=>item.id===foodChoice)}>Comer</button>
+      </section>
+      <section className={`baby-care-panel portrait-panel ${mobilePanel==='baby'?'portrait-panel-open':''}`}>
+        <header className="portrait-panel-title"><strong>👶 CUIDADOS DE {babyName.toUpperCase()}</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
+        <div className="baby-stat"><span>🍼 Hambre</span><b>{babyCare.hunger}%</b><i><em style={{width:babyCare.hunger+'%'}}/></i></div>
+        <div className="baby-stat"><span>💗 Felicidad</span><b>{babyCare.happiness}%</b><i><em style={{width:babyCare.happiness+'%'}}/></i></div>
+        <div className="baby-stat"><span>🌙 Energía</span><b>{babyCare.energy}%</b><i><em style={{width:babyCare.energy+'%'}}/></i></div>
+        <div className="baby-action-grid">
+          <button onClick={feedBaby} disabled={!babyCare.preparedBottle}>🍼 Dar mamadera {babyCare.preparedBottle?'(lista)':''}</button>
+          <button onClick={sootheBaby}>💗 Calmar y hablar</button>
+          <button onClick={playWithBaby}>🧸 Jugar un rato</button>
+          <button onClick={settleBabyToSleep}>🌙 Ayudar a dormir</button>
+          <button onClick={()=>window.dispatchEvent(new Event('family-life-toggle-baby'))}>🤱 Cargar / dejar</button>
+        </div>
+        <small>Los cuidados y necesidades se guardan en esta tablet.</small>
+      </section>
+      <section className={`kitchen-panel portrait-panel ${mobilePanel==='kitchen'?'portrait-panel-open':''}`}>
+        <header className="portrait-panel-title"><strong>🍲 COCINA FAMILIAR</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
+        <div className="kitchen-worktop"><span>🥣</span><span>🫕</span><span>🍼</span></div>
+        {kitchenAction!=='idle'&&<div className="kitchen-progress"><div className="kitchen-progress-fill"/><b>{kitchenAction==='bottle'?'Preparando mamadera…':'Cocinando comida…'}</b></div>}
+        <div className="kitchen-recipe"><strong>🍼 Leche para {babyName}</strong><small>Necesitas leche en la despensa y una mamadera comprada.</small><button onClick={()=>startKitchenAction('bottle')} disabled={kitchenAction!=='idle'||babyCare.preparedBottle}>Preparar mamadera</button></div>
+        <div className="kitchen-recipe"><strong>🍲 Preparar comida</strong><select value={mealChoice} onChange={e=>setMealChoice(e.target.value as 'chickenRice'|'vegetableSoup')}><option value="chickenRice">Pollo con arroz</option><option value="vegetableSoup">Sopa de verduras</option></select><small>{mealChoice==='chickenRice'?'Requiere pollo, arroz y una olla.':'Requiere papas, zanahorias y una olla.'}</small><button onClick={()=>startKitchenAction('meal')} disabled={kitchenAction!=='idle'}>Cocinar</button><small>Porciones listas: {babyCare.mealsPrepared}</small><button onClick={serveMeal} disabled={babyCare.mealsPrepared<1}>Servir comida</button></div>
+        <small className="kitchen-note">Las animaciones y sonidos se reproducen mientras preparas cada receta.</small>
+      </section>
       <div className={`home-posture-actions portrait-panel ${mobilePanel==='posture'?'portrait-panel-open':''}`}>
         <header className="portrait-panel-title"><strong>🎮 ACCIONES</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-seat'))}>🪑 Sentarse / levantarse</button>
