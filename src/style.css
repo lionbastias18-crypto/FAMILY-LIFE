@@ -201,3 +201,68 @@ h1 span { color: #f4bd7e; }
 .district-item-actions button { border:0; border-radius:8px; padding:8px 9px; background:#f3bd7f; color:#273249; font-size:10px; font-weight:800; }
 .district-item-actions button:disabled { background:#e4e8e4; color:#849087; }
 .district-item-actions .equip-button { background:#d9e9df; color:#315a45; }
+
+
+/* Family Life: controles de postura visibles y mira central */
+.home-posture-actions {
+  position: absolute;
+  z-index: 12;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(46vw, 340px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  padding: 9px;
+  border: 1px solid #ffffffb8;
+  border-radius: 16px;
+  background: #f7faf0e8;
+  box-shadow: 0 5px 18px #26344735;
+}
+.home-posture-actions button {
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 8px;
+  border: 1px solid #ffffffb8;
+  border-radius: 10px;
+  background: #f3bd7f;
+  color: #273249;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 800;
+  white-space: normal;
+}
+.home-posture-actions button:active { transform: scale(.97); background: #f6d3a7; }
+.home-posture-actions button:last-child { grid-column: 1 / -1; }
+.home-crosshair {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 2px 1px #263447aa, inset 0 0 2px #26344788;
+  pointer-events: none;
+}
+.home-crosshair span {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #aeb5bd;
+  box-shadow: 0 0 2px #263447;
+}
+@media (max-width: 520px) {
+  .home-posture-actions {
+    right: 8px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: min(54vw, 260px);
+    gap: 5px;
+    padding: 7px;
+  }
+  .home-posture-actions button { min-height: 38px; padding: 6px 5px; font-size: 9px; }
+}
