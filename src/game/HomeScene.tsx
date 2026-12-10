@@ -3,6 +3,16 @@ import * as THREE from 'three'
 import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
 
+function getBabyOutfitColor(): string {
+  try {
+    const save = JSON.parse(localStorage.getItem('family-life-household-v1') || '{}')
+    const outfit = save.equipped?.babyOutfit
+    if (outfit === 'clothes-baby-floral') return '#d98eaa'
+    if (outfit === 'clothes-baby-yellow') return '#e8c65d'
+  } catch { /* Use the default outfit when no save is available. */ }
+  return '#86b8c7'
+}
+
 type HomeSceneProps = { onBackToHospital: () => void; onGoMarket: () => void; onGoDistrict: () => void }
 
 function readHousehold(): HouseholdSave {
@@ -255,7 +265,7 @@ export default function HomeScene({ onBackToHospital, onGoMarket, onGoDistrict }
     sphere(crib,0.19,material('#f1d7c3'),0,1.075,-0.31,0.92,0.9,0.92)
     sphere(crib,0.205,material('#f1d7c3'),0,1.055,0.08,0.88,0.72,1.42)
     // Prenda superior ajustada al torso del bebé y centrada sobre el colchón.
-    sphere(crib,0.212,material('#86b8c7'),0,1.13,0.08,0.9,0.55,1.42)
+    sphere(crib,0.212,material(getBabyOutfitColor()),0,1.13,0.08,0.9,0.55,1.42)
     sphere(crib,0.235,material('#a8cbd1'),0,1.225,0.19,0.98,0.22,0.95)
     for (const x of [-0.065,0.065]) sphere(crib,0.018,material('#46505a'),x,1.14,-0.38,1,1,0.7)
     box(scene,1.25,1.2,0.55,lightWood,-7.65,0.6,-5.9)
