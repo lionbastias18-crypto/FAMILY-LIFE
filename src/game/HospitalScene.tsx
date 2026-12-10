@@ -92,6 +92,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     if (joystickPointer.current !== event.pointerId) return
     joystickPointer.current = null
     setStick({ x: 0, y: 0 })
+    window.dispatchEvent(new CustomEvent('family-life-move', { detail: { forward: 0, sideways: 0 } }))
   }
 
   useEffect(() => {
