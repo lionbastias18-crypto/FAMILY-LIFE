@@ -16,10 +16,10 @@ function getBabyOutfitPalette(): { main: string; accent: string; detail: string 
     }
     if (outfit && palettes[outfit]) return palettes[outfit]
   } catch { /* Use the default outfit when no save is available. */ }
-  return { main: '#86b8c7', accent: '#e6f4f6', detail: '#527f91' }
+  return { main: '#d98eaa', accent: '#fff0f4', detail: '#a94e79' }
 }
 
-type HomeSceneProps = { onBackToHospital: () => void; onGoMarket: () => void; onGoDistrict: () => void }
+type HomeSceneProps = { babyName: string; onBackToHospital: () => void; onGoMarket: () => void; onGoDistrict: () => void }
 
 function readHousehold(): HouseholdSave {
   try {
@@ -30,7 +30,7 @@ function readHousehold(): HouseholdSave {
   } catch { return INITIAL_HOUSEHOLD }
 }
 
-export default function HomeScene({ onBackToHospital, onGoMarket, onGoDistrict }: HomeSceneProps) {
+export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGoDistrict }: HomeSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const joystickRef = useRef<HTMLDivElement>(null)
   const joystickPointer = useRef<number | null>(null)
@@ -441,7 +441,7 @@ export default function HomeScene({ onBackToHospital, onGoMarket, onGoDistrict }
         <button className="hud-back" onClick={onGoMarket}>🛒 Supermercado</button>
       </header>
       <div className="game-message">{message}</div>
-      <div className="home-room-label">SALA · COCINA · COMEDOR · DORMITORIOS</div>
+      <div className="home-room-label">SALA · COCINA · COMEDOR · DORMITORIOS · 👶 {babyName}</div>
       <div className="home-stock">
         <span>🛍️ Bolsa: <b>{bagCount}</b></span>
         <span>🥫 Despensa: <b>{pantryCount}</b></span>
