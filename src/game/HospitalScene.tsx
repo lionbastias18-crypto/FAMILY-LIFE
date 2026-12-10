@@ -17,12 +17,12 @@ function getBabyOutfitPalette(): { main: string; accent: string; detail: string 
     }
     if (outfit && palettes[outfit]) return palettes[outfit]
   } catch { /* Use the default outfit when no save is available. */ }
-  return { main: '#86b8c7', accent: '#e6f4f6', detail: '#527f91' }
+  return { main: '#d98eaa', accent: '#fff0f4', detail: '#a94e79' }
 }
 
-type HospitalSceneProps = { onExit: () => void; onGoHome: () => void }
+type HospitalSceneProps = { babyName: string; onExit: () => void; onGoHome: () => void }
 
-export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) {
+export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState('Estás en la habitación del hospital. Tu familia está contigo.')
   const [stick, setStick] = useState({ x: 0, y: 0 })
@@ -213,7 +213,12 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     // La mamá comienza sosteniendo a su bebé; el modelo queda unido a la cámara y acompaña cada movimiento.
     babyGroup.position.set(0.12, -0.38, -0.82)
     babyGroup.scale.setScalar(0.82)
-    camera.add(babyGroup)
+    scene.add(babyGroup)
+    const babyCarryRay = new THREE.Raycaster()
+    const babyCarryOrigin = new THREE.Vector3()
+    const babyCarryDirection = new THREE.Vector3()
+    const babyCarryRight = new THREE.Vector3()
+    const babyCarryTarget = new THREE.Vector3()
     const skinMat = mat('#f1c7ad')
     const babyHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), skinMat)
     babyHead.position.set(0, 0.13, -0.27)
@@ -431,7 +436,26 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
           hunger: Math.max(20, previous.hunger - 1.1)
         }))
       }
-      babyGroup.position.y = -0.38 + Math.sin(elapsed * 1.7) * 0.012
+      if (babyHeld) {
+        camera.updateMatrixWorld(true)
+        camera.getWorldPosition(babyCarryOrigin)
+        camera.getWorldDirection(babyCarryDirection)
+        babyCarryRight.setFromMatrixColumn(camera.matrixWorld, 0)
+        babyCarryTarget.copy(babyCarryOrigin)
+          .addScaledVector(babyCarryDirection, 0.82)
+          .addScaledVector(babyCarryRight, 0.22)
+          .add(new THREE.Vector3(0, -0.24, 0))
+        babyCarryDirection.copy(babyCarryTarget).sub(babyCarryOrigin)
+        const carryDistance = babyCarryDirection.length()
+        babyCarryDirection.normalize()
+        babyCarryRay.set(babyCarryOrigin, babyCarryDirection)
+        babyCarryRay.far = carryDistance
+        const obstacles = scene.children.filter(object => object !== babyGroup && object !== camera)
+        const obstruction = babyCarryRay.intersectObjects(obstacles, true).find(hit => hit.distance > 0.22 && hit.distance < carryDistance)
+        const safeDistance = obstruction ? Math.max(0.34, obstruction.distance - 0.34) : carryDistance
+        babyGroup.position.copy(babyCarryOrigin).addScaledVector(babyCarryDirection, safeDistance)
+        babyGroup.quaternion.copy(camera.quaternion)
+      }
       blanket.position.y = 0.19 + Math.sin(elapsed * 1.7) * 0.012
       // Rutina local de papá: cambia suavemente su posición y mira a la bebé.
       dadGroup.position.x = -0.35 + Math.sin(elapsed * 0.32) * 0.08
