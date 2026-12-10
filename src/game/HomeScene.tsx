@@ -220,11 +220,18 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     // COMEDOR: mesa y cuatro sillas.
     const dining = group(2.2, 0, 1.7)
     box(dining, 2.6, 0.16, 1.55, lightWood, 0, 0.88, 0)
-    for (const x of [-1.05,1.05]) for (const z of [-0.55,0.55]) {
-      box(dining, 0.62, 0.12, 0.62, teal, x, 0.48, z)
-      box(dining, 0.62, 0.7, 0.12, teal, x, 0.83, z - (z > 0 ? -0.22 : 0.22))
-      for (const dx of [-0.22,0.22]) for (const dz of [-0.2,0.2]) box(dining,0.08,0.48,0.08,wood,x+dx,0.23,z+dz)
+    const makeDiningChair = (x:number,z:number,back:'north'|'south'|'east'|'west') => {
+      box(dining,0.64,0.13,0.64,teal,x,0.5,z)
+      const backOffset = back==='north' ? -0.28 : back==='south' ? 0.28 : 0
+      const sideOffset = back==='east' ? 0.28 : back==='west' ? -0.28 : 0
+      const backMesh = box(dining,back==='east'||back==='west'?0.13:0.64,0.78,back==='east'||back==='west'?0.64:0.13,teal,x+sideOffset,0.88,z+backOffset)
+      for (const dx of [-0.23,0.23]) for (const dz of [-0.23,0.23]) box(dining,0.08,0.48,0.08,wood,x+dx,0.24,z+dz)
+      return backMesh
     }
+    makeDiningChair(2.2,2.95,'south')
+    makeDiningChair(2.2,0.45,'north')
+    makeDiningChair(0.45,1.7,'west')
+    makeDiningChair(3.95,1.7,'east')
     for (const x of [-0.8,0,0.8]) {
       const fruit = sphere(dining,0.13,material(x < 0 ? '#d96c55' : '#e8bd57'),x,1.08,0,1,0.8,1)
       fruit.rotation.z = x * 0.08
@@ -280,15 +287,20 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     box(scene,3.7,0.035,0.72,material('#c4b6a0'),5.6,0.015,6.55)
 
     // Papá espera en casa, con una figura low-poly sencilla.
-    const dad = group(0.2,0,-1.0)
-    const dadBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.27,0.68,3,7),material('#6f91a0'))
-    dadBody.position.y = 0.95; dad.add(dadBody)
-    const dadHead = sphere(dad,0.22,material('#dba78b'),0,1.55,0)
-    const hair = sphere(dad,0.225,dark,0,1.66,0,1,0.52,1)
-    const dadArms = new THREE.Group(); dadArms.position.y=1.18; dad.add(dadArms)
+    const dad = group(2.2,0,0.45)
+    dad.rotation.y = Math.PI
+    const dadBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.27,0.5,3,7),material('#6f91a0'))
+    dadBody.position.y = 0.82; dad.add(dadBody)
+    const dadHead = sphere(dad,0.22,material('#dba78b'),0,1.34,0)
+    const hair = sphere(dad,0.225,dark,0,1.45,0,1,0.52,1)
+    const dadArms = new THREE.Group(); dadArms.position.y=1.02; dad.add(dadArms)
     for (const x of [-0.38,0.38]) {
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09,0.38,3,6),material('#6f91a0'))
-      arm.position.set(x,-0.08,0); arm.rotation.z=x>0?-0.18:0.18; dadArms.add(arm)
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09,0.34,3,6),material('#6f91a0'))
+      arm.position.set(x,-0.08,-0.08); arm.rotation.z=x>0?-0.18:0.18; dadArms.add(arm)
+    }
+    for (const x of [-0.15,0.15]) {
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.095,0.34,3,6),material('#43515b'))
+      leg.position.set(x,0.32,0.22); leg.rotation.x=Math.PI/2; dad.add(leg)
     }
 
     // Bolsa que acompaña a la cámara hasta descargarla en la despensa.
@@ -315,9 +327,26 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     observer.observe(mount)
     let yaw=0, pitch=0, dragging=false, lastX=0, lastY=0
     let joystickForward=0, joystickSideways=0
+    let sitting=false
+    const standingPosition = new THREE.Vector3(0,1.62,5.5)
     const movementKeys=new Set<string>()
     let physicsPlayer: RapierPlayer | null = null
+    const onSeatToggle=()=>{
+      if(!sitting){
+        standingPosition.copy(camera.position)
+        physicsPlayer?.teleport(2.2,1.22,3.0)
+        if(!physicsPlayer) camera.position.set(2.2,1.22,3.0)
+        yaw=0; pitch=0.04; sitting=true
+        setMessage('Te sentaste a la mesa. Papá está sentado frente a ti.')
+      } else {
+        physicsPlayer?.teleport(standingPosition.x,standingPosition.y,standingPosition.z)
+        if(!physicsPlayer) camera.position.copy(standingPosition)
+        pitch=0; sitting=false
+        setMessage('Te levantaste de la mesa. Puedes seguir explorando la casa.')
+      }
+    }
     const movePlayer=(delta:number)=>{
+      if(sitting) return
       let forward=joystickForward+(movementKeys.has('w')||movementKeys.has('arrowup')?1:0)-(movementKeys.has('s')||movementKeys.has('arrowdown')?1:0)
       let sideways=joystickSideways+(movementKeys.has('d')||movementKeys.has('arrowright')?1:0)-(movementKeys.has('a')||movementKeys.has('arrowleft')?1:0)
       const length=Math.hypot(forward,sideways)
@@ -335,6 +364,7 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     const onDrag=(event:PointerEvent) => { if(!dragging)return; yaw-=(event.clientX-lastX)*0.003; pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastY)*0.003,-0.62,0.62); lastX=event.clientX; lastY=event.clientY }
     const onUp=()=>{dragging=false}
     window.addEventListener('family-life-move',onMove)
+    window.addEventListener('family-life-toggle-seat',onSeatToggle)
     window.addEventListener('keydown',onKey)
     window.addEventListener('keyup',onKeyUp)
     renderer.domElement.addEventListener('pointerdown',onDown)
@@ -347,13 +377,13 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=0.2+Math.sin(t*0.35)*0.08; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; renderer.render(scene,camera) }
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; renderer.render(scene,camera) }
     animate()
 
     return () => {
       active=false; cancelAnimationFrame(frame); observer.disconnect()
       physicsPlayer?.dispose(); physicsPlayer=null
-      window.removeEventListener('family-life-move',onMove); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
+      window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
       renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
       scene.traverse(object=>{ if(object instanceof THREE.Mesh){object.geometry.dispose(); const mats=Array.isArray(object.material)?object.material:[object.material]; mats.forEach(m=>m.dispose())} })
@@ -383,6 +413,7 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
         <div className="joystick-thumb" style={{transform:`translate(calc(-50% + ${stick.x}px), calc(-50% + ${stick.y}px))`}} />
       </div>
       <div className="home-hint">Desliza la pantalla para mirar · Joystick para caminar</div>
+      <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-seat'))}>🍽️ Sentarse / levantarse</button>
     </main>
   )
 }
