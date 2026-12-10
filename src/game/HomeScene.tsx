@@ -135,24 +135,70 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   }
   const [isEating, setIsEating] = useState(false)
   const eatingRef = useRef(false)
+  const appleEatingAudioRef = useRef<HTMLAudioElement | null>(null)
+
+  useEffect(() => {
+    return () => {
+      const audio = appleEatingAudioRef.current
+      if (audio) {
+        audio.pause()
+        audio.currentTime = 0
+        appleEatingAudioRef.current = null
+      }
+    }
+  }, [])
+
   const eatFood = () => {
     if(eatingRef.current) return
-    const quantity = household.inventory[foodChoice] ?? 0
+    const selectedFood = foodChoice
+    const quantity = household.inventory[selectedFood] ?? 0
     if(quantity <= 0) { setMessage('No queda ese alimento en la despensa.'); return }
-    eatingRef.current=true
+
+    eatingRef.current = true
     setIsEating(true)
-    setMessage('Preparando un bocado…')
-    playHomeSound(560)
+    setMessage(selectedFood === 'apple' ? '🍎 ¡Ñam! Comiendo manzana…' : 'Preparando un bocado…')
+
+    const isApple = selectedFood === 'apple'
+    let appleAudio: HTMLAudioElement | null = null
+    if (isApple && soundEnabledRef.current) {
+      try {
+        appleAudio = new Audio('/audio/ElevenLabs_audio_sandbox_2026-12-10T23_40_10.wav')
+        appleAudio.loop = true
+        appleAudio.volume = 0.72
+        appleAudio.playbackRate = 1.15
+        appleEatingAudioRef.current = appleAudio
+        void appleAudio.play().catch(() => {
+          // El navegador puede bloquear el audio; la comida sigue funcionando.
+        })
+      } catch {
+        appleAudio = null
+      }
+    } else {
+      playHomeSound(560)
+    }
+
+    const eatingDuration = isApple ? 3200 : 1450
     window.setTimeout(() => {
-      setHousehold(current => ({ ...current, inventory: { ...current.inventory, [foodChoice]: Math.max(0, (current.inventory[foodChoice] ?? 0) - 1) } }))
-      const food = HOUSEHOLD_CATALOG.find(item => item.id === foodChoice)
+      if (appleAudio) {
+        appleAudio.pause()
+        appleAudio.currentTime = 0
+        if (appleEatingAudioRef.current === appleAudio) appleEatingAudioRef.current = null
+      }
+      setHousehold(current => ({
+        ...current,
+        inventory: {
+          ...current.inventory,
+          [selectedFood]: Math.max(0, (current.inventory[selectedFood] ?? 0) - 1)
+        }
+      }))
+      const food = HOUSEHOLD_CATALOG.find(item => item.id === selectedFood)
       setMessage(`¡Ñam! Has comido ${food?.name.toLowerCase() ?? 'un alimento'}.`)
-      playHomeSound(720)
-      window.dispatchEvent(new CustomEvent('family-life-food-consumed', { detail: { food: foodChoice } }))
+      if (!isApple) playHomeSound(720)
+      window.dispatchEvent(new CustomEvent('family-life-food-consumed', { detail: { food: selectedFood } }))
       setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+1)}))
-      eatingRef.current=false
+      eatingRef.current = false
       setIsEating(false)
-    },1450)
+    }, eatingDuration)
   }
 
 
