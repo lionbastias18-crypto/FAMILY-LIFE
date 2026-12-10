@@ -233,12 +233,21 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     // HABITACIÓN DE LA BEBÉ: cuna, móvil y cómoda.
     box(scene, 4.6, 0.035, 3.5, material('#e9d5c9'), -5.4, 0.015, -4.55)
     const crib = group(-5.3,0,-4.7)
+    // Base apoyada en cuatro patas que llegan hasta el suelo.
     box(crib,1.55,0.14,1.2,wood,0,0.72,0)
-    box(crib,1.62,0.12,1.25,cream,0,0.83,0)
-    for (const x of [-0.77,0.77]) for (const z of [-0.57,0.57]) box(crib,0.08,0.78,0.08,wood,x,1.13,z)
-    for (let i=0;i<7;i++) box(crib,0.045,0.68,0.045,trim,-0.6+i*0.2,1.12,-0.57)
-    sphere(crib,0.25,material('#f1d7c3'),0,1.08,0,1.1,0.62,1.25)
-    sphere(crib,0.3,material('#a8cbd1'),0,0.98,0,1.05,0.3,1.2)
+    box(crib,1.48,0.12,1.12,cream,0,0.83,0)
+    for (const x of [-0.77,0.77]) for (const z of [-0.57,0.57]) box(crib,0.09,0.78,0.09,wood,x,0.39,z)
+    // Barandas y barrotes laterales, separados del colchón.
+    for (const x of [-0.77,0.77]) box(crib,0.075,0.68,1.18,trim,x,1.18,0)
+    for (let i=0;i<7;i++) {
+      box(crib,0.045,0.62,0.045,trim,-0.6+i*0.2,1.16,-0.57)
+      box(crib,0.045,0.62,0.045,trim,-0.6+i*0.2,1.16,0.57)
+    }
+    // Bebé recostado sobre el colchón: cabeza, torso y manta con proporciones separadas.
+    sphere(crib,0.19,material('#f1d7c3'),0,1.075,-0.31,0.92,0.9,0.92)
+    sphere(crib,0.205,material('#f1d7c3'),0,1.055,0.08,0.88,0.72,1.42)
+    sphere(crib,0.235,material('#a8cbd1'),0,1.005,0.19,0.98,0.22,0.95)
+    for (const x of [-0.065,0.065]) sphere(crib,0.018,material('#46505a'),x,1.14,-0.38,1,1,0.7)
     box(scene,1.25,1.2,0.55,lightWood,-7.65,0.6,-5.9)
     box(scene,1.3,0.08,0.58,trim,-7.65,1.25,-5.9)
     for (let i=0;i<3;i++) box(scene,0.9,0.05,0.04,wood,-7.65,0.42+i*0.28,-5.6)
