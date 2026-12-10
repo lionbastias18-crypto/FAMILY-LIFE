@@ -453,10 +453,27 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const dogTail = new THREE.Group(); dogTail.position.set(0,0.53,0.43); petDog.add(dogTail)
     const tailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.065,0.22,3,6),material('#c98a4d'))
     tailMesh.position.set(0,0.13,0.12); tailMesh.rotation.x=-0.55; dogTail.add(tailMesh)
+    // GATITA: segunda mascota disponible en la sala.
+    const petCat = group(-7.75,0,3.05)
+    petCat.rotation.y = 0.35
+    sphere(petCat,0.24,material('#858b91'),0,0.31,0,1.25,0.82,1.35)
+    const catHead = new THREE.Group(); catHead.position.set(0,0.55,-0.25); petCat.add(catHead)
+    sphere(catHead,0.22,material('#92999e'),0,0.04,-0.03,1.05,0.95,0.95)
+    for(const side of [-1,1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09,0.22,5),material('#858b91'))
+      ear.position.set(side*0.14,0.22,-0.015); ear.rotation.z=-side*0.22; catHead.add(ear)
+      sphere(catHead,0.022,material('#384047'),side*0.085,0.07,-0.22,1,1,0.55)
+      const paw = sphere(petCat,0.085,material('#92999e'),side*0.16,0.12,-0.16,1,0.8,1.2)
+      paw.rotation.x=-0.15
+    }
+    sphere(catHead,0.045,material('#d28a91'),0,-0.045,-0.225,1,0.55,0.5)
+    const catTail = new THREE.Group(); catTail.position.set(0,0.38,0.31); petCat.add(catTail)
+    const catTailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.3,3,6),material('#858b91'))
+    catTailMesh.position.set(0,0.19,0.11); catTailMesh.rotation.x=-0.5; catTail.add(catTailMesh)
     const petMessage = () => {
       setMessage('¡Guau, guau! Tu perrito está feliz de recibir cariño. 🐶')
       playHomeSound(720)
-      dogHead.rotation.y = -0.22
+      dogHead.rotation.y = -0.22; catHead.rotation.y = 0.18
     }
     window.addEventListener('family-life-pet-pat',petMessage)
 
@@ -686,7 +703,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; renderer.render(scene,camera) }
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y+=Math.sin(t*0.8)*0.006; renderer.render(scene,camera) }
     animate()
 
     return () => {
@@ -734,7 +751,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-sleep'))}>🌙 Dormir / despertar</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-crouch'))}>↘️ Agacharse / ponerse de pie</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-baby'))}>👶 Cargar / dejar bebé</button>
-        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-pet-pat'))}>🐶 Acariciar perrito</button>
+        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-pet-pat'))}>🐾 Acariciar mascotas</button>
       </div>
     </main>
   )
