@@ -26,7 +26,7 @@ export async function createRapierPlayer(
 
   // Generate a fixed Rapier collider for every visible wall and furniture mesh.
   scene.traverse(object => {
-    if (!(object instanceof THREE.Mesh) || cameraObjects.has(object)) return
+    if (!(object instanceof THREE.Mesh) || cameraObjects.has(object) || object.userData.noCollision) return
     const bounds = new THREE.Box3().setFromObject(object)
     if (bounds.isEmpty() || bounds.max.y <= 0.04 || bounds.min.y >= 1.9) return
     const size = new THREE.Vector3()
