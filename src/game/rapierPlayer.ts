@@ -5,13 +5,15 @@ let rapierInit: Promise<void> | null = null
 
 export type RapierPlayer = {
   move: (dx: number, dz: number) => void
+  teleport: (x: number, y: number, z: number) => void
   dispose: () => void
 }
 
 export async function createRapierPlayer(
   scene: THREE.Scene,
   camera: THREE.Camera,
-  limits: { minX: number; maxX: number; minZ: number; maxZ: number }
+  limits: { minX: number; maxX: number; minZ: number; maxZ: number },
+  options: { ignoreSpawnOverlapRadius?: number } = {}
 ): Promise<RapierPlayer> {
   if (!rapierInit) rapierInit = RAPIER.init()
   await rapierInit
@@ -31,6 +33,8 @@ export async function createRapierPlayer(
     bounds.getSize(size)
     bounds.getCenter(center)
     if (size.x < 0.035 || size.y < 0.035 || size.z < 0.035) return
+    const spawnRadius = options.ignoreSpawnOverlapRadius ?? 0
+    if (spawnRadius > 0 && Math.hypot(center.x - camera.position.x, center.z - camera.position.z) < spawnRadius && bounds.max.y < 1.35) return
 
     const fixed = world.createRigidBody(
       RAPIER.RigidBodyDesc.fixed().setTranslation(center.x, center.y, center.z)
@@ -45,8 +49,8 @@ export async function createRapierPlayer(
     )
   })
 
-  const eyeHeight = camera.position.y
-  const bodyHeight = Math.max(0.7, eyeHeight - 0.77)
+  let eyeHeight = camera.position.y
+  let bodyHeight = Math.max(0.7, eyeHeight - 0.77)
   const playerBody = world.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(camera.position.x, bodyHeight, camera.position.z)
   )
@@ -60,6 +64,13 @@ export async function createRapierPlayer(
   world.step()
 
   return {
+    teleport(x: number, y: number, z: number) {
+      eyeHeight = y
+      bodyHeight = Math.max(0.7, eyeHeight - 0.77)
+      playerBody.setTranslation({ x, y: bodyHeight, z }, true)
+      camera.position.set(x, y, z)
+      world.step()
+    },
     move(dx: number, dz: number) {
       controller.computeColliderMovement(playerCollider, { x: dx, y: 0, z: dz })
       const corrected = controller.computedMovement()
