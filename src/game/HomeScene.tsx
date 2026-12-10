@@ -43,6 +43,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [petCare, setPetCare] = useState(() => { try { return JSON.parse(localStorage.getItem('family-life-pet-care-v1') || '{"food":6,"dogMood":78,"catMood":74,"grandmaVisits":0}') as {food:number;dogMood:number;catMood:number;grandmaVisits:number} } catch { return {food:6,dogMood:78,catMood:74,grandmaVisits:0} } })
   const [familyPanel, setFamilyPanel] = useState(true)
+  const [mobilePanel, setMobilePanel] = useState<'inventory'|'family'|'eat'|'posture'|'build'|null>(null)
   const soundEnabledRef = useRef(true)
   useEffect(() => { soundEnabledRef.current = soundEnabled }, [soundEnabled])
   useEffect(() => { localStorage.setItem('family-life-pet-care-v1', JSON.stringify(petCare)) }, [petCare])
@@ -736,7 +737,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       <div className="game-message">{message}</div>
       <div className="home-crosshair" aria-hidden="true"><span /></div>
       <div className="home-room-label">SALA · COCINA · COMEDOR · DORMITORIOS · 👶 {babyName}</div>
-      <div className="home-stock">
+      <div className={`home-stock portrait-panel ${mobilePanel==='inventory'?'portrait-panel-open':''}`}>
+        <header className="portrait-panel-title"><strong>🛍️ COMPRAS Y CASA</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
         <span>🛍️ Bolsa: <b>{bagCount}</b></span>
         <span>🥫 Despensa: <b>{pantryCount}</b></span>
         <button onClick={unloadGroceries} disabled={!bagCount}>Guardar compras</button>
@@ -750,8 +752,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <div className="joystick-thumb" style={{transform:`translate(calc(-50% + ${stick.x}px), calc(-50% + ${stick.y}px))`}} />
       </div>
       <div className="home-hint">Desliza la pantalla para mirar · Joystick para caminar</div>
-      {buildMode && <section className="home-builder"><header><strong>🏗️ CONSTRUCCIÓN</strong><span>Selecciona y arrastra muebles</span></header><div className="home-builder-tools"><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'wall'}}))}>＋ Pared</button><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'door'}}))}>＋ Puerta</button><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'table'}}))}>＋ Mesa</button><button onClick={()=>window.dispatchEvent(new Event('family-life-build-rotate'))}>↻ Girar</button></div><small>Arrastra el mueble sobre el suelo para recolocarlo. Los cambios se guardan automáticamente.</small></section>}
-      <section className="family-care-panel">
+      {buildMode && <section className={`home-builder portrait-panel ${mobilePanel==='build'?'portrait-panel-open':''}`}>
+        <header className="portrait-panel-title"><strong>🏗️ CONSTRUCCIÓN</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header><header><strong>🏗️ CONSTRUCCIÓN</strong><span>Selecciona y arrastra muebles</span></header><div className="home-builder-tools"><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'wall'}}))}>＋ Pared</button><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'door'}}))}>＋ Puerta</button><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'table'}}))}>＋ Mesa</button><button onClick={()=>window.dispatchEvent(new Event('family-life-build-rotate'))}>↻ Girar</button></div><small>Arrastra el mueble sobre el suelo para recolocarlo. Los cambios se guardan automáticamente.</small></section>}
+      <section className={`family-care-panel portrait-panel ${mobilePanel==='family'?'portrait-panel-open':''}`}>
+        <header className="portrait-panel-title"><strong>🐾 FAMILIA Y MASCOTAS</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
         <header><strong>🐾 FAMILIA Y MASCOTAS</strong><button onClick={()=>setFamilyPanel(v=>!v)}>{familyPanel?"Ocultar":"Mostrar"}</button></header>
         {familyPanel && <>
           <div className="family-care-row"><span>🐶 Perrito · ánimo</span><b>{petCare.dogMood}%</b></div>
@@ -763,8 +767,17 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
           <small>Las mascotas pasean suavemente por la sala. Tus cuidados y visitas se guardan en esta tablet.</small>
         </>}
       </section>
-      <section className="home-eating"><strong>🍽️ COMER</strong><select value={foodChoice} onChange={event=>setFoodChoice(event.target.value)}><option value="">Elige alimento</option>{availableFoods.map(item=><option key={item.id} value={item.id}>{item.name} · x{household.inventory[item.id]}</option>)}</select><button onClick={eatFood} disabled={!availableFoods.some(item=>item.id===foodChoice)}>Comer</button></section>
-      <div className="home-posture-actions">
+            <nav className="portrait-dock" aria-label="Controles de casa">
+        <button onClick={()=>setMobilePanel(v=>v==='inventory'?null:'inventory')}>🛍️ Casa</button>
+        <button onClick={()=>setMobilePanel(v=>v==='family'?null:'family')}>🐾 Familia</button>
+        <button onClick={()=>setMobilePanel(v=>v==='eat'?null:'eat')}>🍽️ Comer</button>
+        <button onClick={()=>setMobilePanel(v=>v==='posture'?null:'posture')}>🎮 Acciones</button>
+        <button onClick={()=>{const next=!buildMode;setBuildMode(next);setMobilePanel(next?'build':null);window.dispatchEvent(new CustomEvent('family-life-build-mode',{detail:{active:next}}));playHomeSound(500)}}>🏗️ Construir</button>
+      </nav>
+      <section className={`home-eating portrait-panel ${mobilePanel==='eat'?'portrait-panel-open':''}`}>
+        <header className="portrait-panel-title"><strong>🍽️ COMER</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header><strong>🍽️ COMER</strong><select value={foodChoice} onChange={event=>setFoodChoice(event.target.value)}><option value="">Elige alimento</option>{availableFoods.map(item=><option key={item.id} value={item.id}>{item.name} · x{household.inventory[item.id]}</option>)}</select><button onClick={eatFood} disabled={!availableFoods.some(item=>item.id===foodChoice)}>Comer</button></section>
+      <div className={`home-posture-actions portrait-panel ${mobilePanel==='posture'?'portrait-panel-open':''}`}>
+        <header className="portrait-panel-title"><strong>🎮 ACCIONES</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-seat'))}>🪑 Sentarse / levantarse</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-bed'))}>🛏️ Acostarse / levantarse</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-sleep'))}>🌙 Dormir / despertar</button>
