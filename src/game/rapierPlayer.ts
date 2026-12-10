@@ -6,6 +6,7 @@ let rapierInit: Promise<void> | null = null
 export type RapierPlayer = {
   move: (dx: number, dz: number) => void
   teleport: (x: number, y: number, z: number) => void
+  setCrouching: (enabled: boolean) => void
   dispose: () => void
 }
 
@@ -54,10 +55,16 @@ export async function createRapierPlayer(
   const playerBody = world.createRigidBody(
     RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(camera.position.x, bodyHeight, camera.position.z)
   )
-  const playerCollider = world.createCollider(
+  const standingCollider = world.createCollider(
     RAPIER.ColliderDesc.capsule(0.55, 0.22).setFriction(0),
     playerBody
   )
+  const crouchingCollider = world.createCollider(
+    RAPIER.ColliderDesc.capsule(0.26, 0.22).setFriction(0),
+    playerBody
+  )
+  crouchingCollider.setEnabled(false)
+  let playerCollider = standingCollider
   const controller = world.createCharacterController(0.025)
   controller.setSlideEnabled(true)
   controller.setMaxSlopeClimbAngle(Math.PI / 4)
@@ -70,6 +77,17 @@ export async function createRapierPlayer(
       playerBody.setTranslation({ x, y: bodyHeight, z }, true)
       camera.position.set(x, y, z)
       world.step()
+    },
+    setCrouching(enabled: boolean) {
+      if (enabled && playerCollider !== crouchingCollider) {
+        standingCollider.setEnabled(false)
+        crouchingCollider.setEnabled(true)
+        playerCollider = crouchingCollider
+      } else if (!enabled && playerCollider !== standingCollider) {
+        crouchingCollider.setEnabled(false)
+        standingCollider.setEnabled(true)
+        playerCollider = standingCollider
+      }
     },
     move(dx: number, dz: number) {
       controller.computeColliderMovement(playerCollider, { x: dx, y: 0, z: dz })
