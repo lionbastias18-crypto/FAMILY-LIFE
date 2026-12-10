@@ -63,14 +63,14 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
     const liftDoorL = addBox(liftDoors, 1, 2.8, .12, material('#8dabb3'), -.5, 1.5, 2.05)
     const liftDoorR = addBox(liftDoors, 1, 2.8, .12, material('#8dabb3'), .5, 1.5, 2.05)
     // Estacionamiento inferior.
-    addBox(scene, 34, .2, 24, material('#727c80'), 0, -.12, -48)
+    addBox(scene, 34, .2, 24, material('#727c80'), 0, -3.42, -48)
     for(let i=0;i<5;i++) {
-      addBox(scene, .12, .04, 8, material('#e9dfb4'), -12+i*6, .01, -48)
+      addBox(scene, .12, .04, 8, material('#e9dfb4'), -12+i*6, -3.29, -48)
     }
     // Auto familiar gratuito comprado por papá: modelo low-poly completo.
     const car = new THREE.Group()
     scene.add(car)
-    car.position.set(0,0,-48)
+    car.position.set(0,-3.3,-48)
     const carPaint = material('#6d9ca8', .55), glass = material('#b8d9df', .35), tire = material('#30383d')
     addBox(car, 3.7, .65, 6.1, carPaint, 0, .78, 0)
     addBox(car, 2.65, 1.05, 2.9, carPaint, 0, 1.55, -.45)
