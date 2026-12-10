@@ -57,7 +57,7 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
     addBox(elevator, 4.2, .18, 4.2, metal, 0, 3.15, 0)
     addBox(elevator, .16, 3.2, 4.2, metal, -2.05, 1.6, 0)
     addBox(elevator, .16, 3.2, 4.2, metal, 2.05, 1.6, 0)
-    const liftBack = addBox(elevator, 4.2, 3.2, .16, material('#dce4e4'), 0, 1.6, -2.05)
+    addBox(elevator, 4.2, 3.2, .16, material('#dce4e4'), 0, 1.6, -2.05)
     const liftDoors = new THREE.Group()
     elevator.add(liftDoors)
     const liftDoorL = addBox(liftDoors, 1, 2.8, .12, material('#8dabb3'), -.5, 1.5, 2.05)
@@ -103,8 +103,6 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
     addBox(car, .55, .12, .12, white, .55, 1.2, .16)
     // Cámara se desplaza por pasillo, entra al elevador y acompaña el trayecto.
     const start = performance.now()
-    const clock = new THREE.Clock()
-    const smooth = (a:number,b:number,t:number) => THREE.MathUtils.lerp(a,b,THREE.MathUtils.smoothstep(t,a,b))
     const resize=()=>{const w=Math.max(1,mount.clientWidth),h=Math.max(1,mount.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
     resize()
     const observer=new ResizeObserver(resize); observer.observe(mount)
