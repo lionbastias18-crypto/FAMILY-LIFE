@@ -237,5 +237,5 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
     animate()
     return ()=>{active=false;cancelAnimationFrame(frame);observer.disconnect();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose())}});renderer.dispose();renderer.domElement.remove()}
   }, [babyName])
-  return <main className="hospital-game departure-game"><div className="hospital-view" ref={mountRef}/><div className="departure-caption">{caption}</div><div className="departure-title">RUMBO A CASA <span>· VIAJE EN FAMILIA</span></div></main>
+  return <main className="hospital-game departure-game"><div className="hospital-view" ref={mountRef}/><div className="departure-caption">{caption}</div><div className="departure-title">RUMBO A CASA <span>· VIAJE EN FAMILIA</span></div><button className="skip-scene-button" onClick={() => onArriveHomeRef.current()}>⏭ Saltar escena</button></main>
 }
