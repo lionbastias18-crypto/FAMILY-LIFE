@@ -105,7 +105,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     scene.fog = new THREE.Fog('#b9cbd0', 9, 24)
 
     const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 60)
-    camera.position.set(0, 1.62, 5.8)
+    camera.position.set(-2.65, 1.28, 1.05)
     camera.rotation.order = 'YXZ'
 
     const carriedBag = new THREE.Group()
@@ -193,7 +193,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     block(1.12, 0.18, 0.82, mat('#f3eee5'), 2.15, 0.88, -1.0)
     // Bebé acostada en la cuna: cabeza, carita y cuerpo envuelto con proporciones naturales.
     const babyGroup = new THREE.Group()
-    babyGroup.position.set(2.15, 0.98, -1.0)
+    babyGroup.position.set(-1.55, 0.98, 0.12)
     scene.add(babyGroup)
     const skinMat = mat('#f1c7ad')
     const babyClothMat = mat('#f1d7c3')
@@ -224,7 +224,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
 
     // Papá espera al lado de la cuna: figura amable y estilizada.
     const dadGroup = new THREE.Group()
-    dadGroup.position.set(3.45, 0, -0.8)
+    dadGroup.position.set(-0.35, 0, -0.15)
     scene.add(dadGroup)
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.72, 4, 8), mat('#6e8e9b'))
     body.position.set(0, 1.0, 0)
@@ -259,12 +259,12 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     const observer = new ResizeObserver(resize)
     observer.observe(mount)
 
-    let yaw = 0
-    let pitch = 0
+    let yaw = -0.85
+    let pitch = 0.035
     let dadGreeting = false
     let babyCareUntil = 0
-    const babyPosition = new THREE.Vector3(2.15, 1.13, -1.0)
-    const dadPosition = new THREE.Vector3(3.45, 1.63, -0.8)
+    const babyPosition = new THREE.Vector3(-1.55, 1.13, 0.12)
+    const dadPosition = new THREE.Vector3(-0.35, 1.63, -0.15)
     const onBabyCare = () => {
       if (camera.position.distanceTo(babyPosition) > 2.7) {
         setMessage('Acércate a la cuna para revisar a tu bebé.')
@@ -353,7 +353,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     renderer.domElement.addEventListener('pointerup', onPointerUp)
     renderer.domElement.addEventListener('pointercancel', onPointerUp)
 
-    void createRapierPlayer(scene,camera,{minX:-5.2,maxX:5.2,minZ:-2.45,maxZ:5.2}).then(player=>{
+    void createRapierPlayer(scene,camera,{minX:-5.2,maxX:5.2,minZ:-2.45,maxZ:5.2},{ignoreSpawnOverlapRadius:1.6}).then(player=>{
       if(active) physicsPlayer=player
       else player.dispose()
     }).catch(error=>console.error('Rapier initialization failed:',error))
@@ -380,8 +380,8 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
       babyGroup.position.y = 0.98 + Math.sin(elapsed * 1.7) * 0.018
       blanket.position.y = 0.115 + Math.sin(elapsed * 1.7) * 0.018
       // Rutina local de papá: cambia suavemente su posición y mira a la bebé.
-      dadGroup.position.x = 3.45 + Math.sin(elapsed * 0.32) * 0.28
-      dadGroup.position.z = -0.8 + Math.sin(elapsed * 0.22) * 0.16
+      dadGroup.position.x = -0.35 + Math.sin(elapsed * 0.32) * 0.08
+      dadGroup.position.z = -0.15 + Math.sin(elapsed * 0.22) * 0.05
       body.rotation.y = Math.sin(elapsed * 0.5) * 0.06
       head.rotation.z = dadGreeting ? Math.sin(elapsed * 3.2) * 0.08 : Math.sin(elapsed * 0.7) * 0.025
       head.rotation.y = Math.sin(elapsed * 0.32 + 0.8) * 0.12
