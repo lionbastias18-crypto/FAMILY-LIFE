@@ -5,7 +5,7 @@ import SupermarketScene from './game/SupermarketScene'
 import ShoppingDistrictScene from './game/ShoppingDistrictScene'
 import HospitalDepartureScene from './game/HospitalDepartureScene'
 import { scheduleBirthdayReminders } from './birthdayNotifications'
-import { advanceGameMinutes, advanceToNextMorning, readGameCalendar, saveGameCalendar, type GameCalendar } from './game/gameCalendar'
+import { advanceGameMinutes, advanceToNextMorning, readGameCalendar, saveGameCalendar, GAME_MINUTES_PER_REAL_SECOND, type GameCalendar } from './game/gameCalendar'
 
 type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district'
 
@@ -80,31 +80,34 @@ export default function App() {
   const [birthdayEventActive, setBirthdayEventActive] = useState(() => isBirthdayEventActive())
   const [gameCalendar, setGameCalendar] = useState<GameCalendar>(() => readGameCalendar())
   const [showDaughterBirthday, setShowDaughterBirthday] = useState(() => readGameCalendar().pendingBirthdayAge !== null)
+  const [isGameSleeping, setIsGameSleeping] = useState(false)
 
   useEffect(() => {
     if (scene === 'menu') return
     let previous = performance.now()
     const tick = () => {
-      if (document.visibilityState !== 'visible') { previous = performance.now(); return }
+      if (document.visibilityState !== 'visible' || isGameSleeping) { previous = performance.now(); return }
       const now = performance.now()
       const elapsedSeconds = Math.floor((now - previous) / 1000)
       if (elapsedSeconds > 0) {
         previous += elapsedSeconds * 1000
-        setGameCalendar(current => advanceGameMinutes(current, elapsedSeconds))
+        setGameCalendar(current => advanceGameMinutes(current, elapsedSeconds * GAME_MINUTES_PER_REAL_SECOND))
       }
     }
     const timer = window.setInterval(tick, 250)
     const resetClock = () => { previous = performance.now() }
     document.addEventListener('visibilitychange', resetClock)
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', resetClock) }
-  }, [scene])
+  }, [scene, isGameSleeping])
 
   useEffect(() => { saveGameCalendar(gameCalendar) }, [gameCalendar])
 
   useEffect(() => {
-    const onSleepAdvance = () => setGameCalendar(current => advanceToNextMorning(current))
+    const onSleepAdvance = () => { setGameCalendar(current => advanceToNextMorning(current)); setIsGameSleeping(true) }
+    const onSleepEnd = () => setIsGameSleeping(false)
     window.addEventListener('family-life-sleep-advance', onSleepAdvance)
-    return () => window.removeEventListener('family-life-sleep-advance', onSleepAdvance)
+    window.addEventListener('family-life-sleep-end', onSleepEnd)
+    return () => { window.removeEventListener('family-life-sleep-advance', onSleepAdvance); window.removeEventListener('family-life-sleep-end', onSleepEnd) }
   }, [])
 
   useEffect(() => {
