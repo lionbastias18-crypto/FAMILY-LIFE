@@ -418,7 +418,21 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const saved = JSON.parse(localStorage.getItem(layoutKey) || '[]') as Array<{ index:number; x:number; z:number; rotation:number }>
       for (const entry of saved) { const item=editableGroups[entry.index]; if(item){item.position.x=entry.x;item.position.z=entry.z;item.rotation.y=entry.rotation} }
     } catch { /* Keep the default home layout if saved data is invalid. */ }
-    const saveLayout = () => localStorage.setItem(layoutKey, JSON.stringify(editableGroups.map((item,index)=>({index,x:item.position.x,z:item.position.z,rotation:item.rotation.y}))))
+    const saveLayout = () => {
+      localStorage.setItem(layoutKey, JSON.stringify(editableGroups.filter(item=>!item.userData.homeBuildKind).map((item,index)=>({index,x:item.position.x,z:item.position.z,rotation:item.rotation.y}))))
+      localStorage.setItem('family-life-house-additions-v1', JSON.stringify(editableGroups.filter(item=>item.userData.homeBuildKind).map(item=>({kind:item.userData.homeBuildKind,x:item.position.x,z:item.position.z,rotation:item.rotation.y}))))
+    }
+    const createBuildItem = (kind:string,x:number,z:number,rotation=0) => {
+      const item=new THREE.Group(); item.position.set(x,0,z); item.rotation.y=rotation
+      if(kind==='wall') { box(item,3.2,2.8,0.18,wall,0,1.4,0); item.userData.homeWall=true }
+      else if(kind==='door') { box(item,1.2,2.2,0.12,wood,0,1.1,0); box(item,0.08,0.08,0.08,trim,0.42,1.05,-0.08); item.userData.homeWall=true }
+      else { box(item,0.85,0.12,0.85,lightWood,0,0.55,0); for(const xOffset of [-0.32,0.32])for(const zOffset of [-0.32,0.32])box(item,0.08,0.52,0.08,wood,xOffset,0.26,zOffset) }
+      item.userData.homeBuildKind=kind; scene.add(item); registerEditable(item); return item
+    }
+    try {
+      const extras=JSON.parse(localStorage.getItem('family-life-house-additions-v1')||'[]') as Array<{kind:string;x:number;z:number;rotation:number}>
+      for(const extra of extras) createBuildItem(extra.kind,extra.x,extra.z,extra.rotation)
+    } catch { /* Ignore invalid custom layout entries. */ }
     let buildModeActive = false
     let selectedFurniture: THREE.Group | null = null
     const raycaster = new THREE.Raycaster()
@@ -427,12 +441,9 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const onBuildMode = (event:Event) => { buildModeActive=Boolean((event as CustomEvent<{active:boolean}>).detail?.active); selectedFurniture=null; setMessage(buildModeActive?'Modo construcción: toca un mueble y arrástralo. Usa Girar para rotarlo.':'Modo construcción cerrado. La distribución quedó guardada.') }
     const onBuildRotate = () => { if(selectedFurniture){selectedFurniture.rotation.y += Math.PI/2; saveLayout(); playHomeSound(420)} else setMessage('Primero selecciona un mueble en el modo construcción.') }
     const onBuildAdd = (event:Event) => {
-      const kind=(event as CustomEvent<{kind:string}>).detail?.kind
-      const item=new THREE.Group(); item.position.set(Math.round(camera.position.x),0,Math.round(camera.position.z-2))
-      if(kind==='wall') { box(item,3.2,2.8,0.18,wall,0,1.4,0); item.userData.homeWall=true }
-      else if(kind==='door') { box(item,1.2,2.2,0.12,wood,0,1.1,0); box(item,0.08,0.08,0.08,trim,0.42,1.05,-0.08); item.userData.homeWall=true }
-      else { box(item,0.85,0.12,0.85,lightWood,0,0.55,0); for(const x of [-0.32,0.32])for(const z of [-0.32,0.32])box(item,0.08,0.52,0.08,wood,x,0.26,z) }
-      scene.add(item); registerEditable(item); selectedFurniture=item; saveLayout(); setMessage(kind==='wall'?'Pared añadida. Puedes moverla y girarla.':kind==='door'?'Puerta decorativa añadida.':'Mesa decorativa añadida.')
+      const kind=(event as CustomEvent<{kind:string}>).detail?.kind ?? 'table'
+      const item=createBuildItem(kind,Math.round(camera.position.x),Math.round(camera.position.z-2))
+      selectedFurniture=item; saveLayout(); setMessage(kind==='wall'?'Pared añadida. Puedes moverla y girarla.':kind==='door'?'Puerta decorativa añadida.':'Mesa decorativa añadida.')
       playHomeSound(560)
     }
     const onHomeSound = (event:Event) => { const name=event.type; const tones:Record<string,number>={'family-life-toggle-seat':390,'family-life-toggle-bed':330,'family-life-toggle-sleep':280,'family-life-toggle-crouch':440,'family-life-toggle-baby':580,'family-life-shopping-bag':520}; playHomeSound(tones[name] ?? 460) }
