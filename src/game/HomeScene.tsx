@@ -476,6 +476,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       box(crib,0.045,0.62,0.045,trim,-0.6+i*0.2,1.16,-0.57)
       box(crib,0.045,0.62,0.045,trim,-0.6+i*0.2,1.16,0.57)
     }
+    let babyCarried=false
     const cribBaby = new THREE.Group()
     crib.add(cribBaby)
     // Bebé recostado sobre el colchón: cabeza, torso y manta con proporciones separadas.
@@ -739,7 +740,6 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     let lying=false
     let sleeping=false
     let crouching=false
-    let babyCarried=false
     const standingPosition = new THREE.Vector3(0,1.62,5.5)
     const movementKeys=new Set<string>()
     let physicsPlayer: RapierPlayer | null = null
