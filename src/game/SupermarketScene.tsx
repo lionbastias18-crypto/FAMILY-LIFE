@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 import { buyHouseholdItem, HOUSEHOLD_CATALOG, INITIAL_HOUSEHOLD, type HouseholdSave, type HouseholdItem } from './householdSystem'
 
 type SupermarketSceneProps = { onGoHome: () => void; onExit: () => void }
@@ -176,33 +177,51 @@ export default function SupermarketScene({ onGoHome, onExit }: SupermarketSceneP
     resize()
     const observer=new ResizeObserver(resize); observer.observe(mount)
     let yaw=0,pitch=0,dragging=false,lastX=0,lastY=0
-    const move=(forward:number,sideways:number)=>{
-      const speed=0.27
-      camera.position.x=THREE.MathUtils.clamp(camera.position.x+(Math.sin(yaw)*forward+Math.cos(yaw)*sideways)*speed,-9.7,9.7)
-      camera.position.z=THREE.MathUtils.clamp(camera.position.z+(Math.cos(yaw)*forward-Math.sin(yaw)*sideways)*speed,-10.6,10.6)
-    }
-    const onMove=(event:Event)=>{const d=(event as CustomEvent<{forward:number;sideways:number}>).detail;if(d)move(d.forward,d.sideways)}
-    const onKey=(event:KeyboardEvent)=>{
-      if(event.key==='w'||event.key==='ArrowUp')move(1,0)
-      if(event.key==='s'||event.key==='ArrowDown')move(-1,0)
-      if(event.key==='a'||event.key==='ArrowLeft')move(0,-1)
-      if(event.key==='d'||event.key==='ArrowRight')move(0,1)
-    }
+    let inputForward=0,inputSideways=0
+    let rapierPlayer: RapierPlayer | null = null
+    let previousTime=0
+    let keys: Record<string,boolean> = {}
+    let playerReady=false
+    createRapierPlayer(scene,camera,{minX:-9.7,maxX:9.7,minZ:-10.6,maxZ:10.6}).then(player=>{
+      if(!active){player.dispose();return}
+      rapierPlayer=player;playerReady=true
+    }).catch(error=>console.error('No se pudo iniciar la colisión del supermercado:',error))
+    const onMove=(event:Event)=>{const d=(event as CustomEvent<{forward:number;sideways:number}>).detail;if(d){inputForward=THREE.MathUtils.clamp(d.forward,-1,1);inputSideways=THREE.MathUtils.clamp(d.sideways,-1,1)}}
+    const onKeyDown=(event:KeyboardEvent)=>{keys[event.key.toLowerCase()]=true}
+    const onKeyUp=(event:KeyboardEvent)=>{keys[event.key.toLowerCase()]=false}
+
     const down=(event:PointerEvent)=>{dragging=true;lastX=event.clientX;lastY=event.clientY;renderer.domElement.setPointerCapture(event.pointerId)}
     const drag=(event:PointerEvent)=>{if(!dragging)return;yaw-=(event.clientX-lastX)*0.003;pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastY)*0.003,-0.58,0.58);lastX=event.clientX;lastY=event.clientY}
     const up=()=>{dragging=false}
     window.addEventListener('family-life-market-move',onMove)
-    window.addEventListener('keydown',onKey)
+    window.addEventListener('keydown',onKeyDown)
+    window.addEventListener('keyup',onKeyUp)
     renderer.domElement.addEventListener('pointerdown',down)
     renderer.domElement.addEventListener('pointermove',drag)
     renderer.domElement.addEventListener('pointerup',up)
     renderer.domElement.addEventListener('pointercancel',up)
     let active=true,frame=0
-    const animate=()=>{if(!active)return;frame=requestAnimationFrame(animate);camera.rotation.y=yaw;camera.rotation.x=pitch;renderer.render(scene,camera)}
-    animate()
+    const animate=(time:number)=>{
+      if(!active)return
+      frame=requestAnimationFrame(animate)
+      const dt=previousTime?Math.min((time-previousTime)/1000,0.05):0
+      previousTime=time
+      const forward=inputForward + ((keys.w||keys.arrowup)?1:0) - ((keys.s||keys.arrowdown)?1:0)
+      const sideways=inputSideways + ((keys.d||keys.arrowright)?1:0) - ((keys.a||keys.arrowleft)?1:0)
+      const length=Math.hypot(forward,sideways)
+      if(playerReady&&rapierPlayer&&length>0.001){
+        const f=forward/Math.max(1,length),s=sideways/Math.max(1,length)
+        const speed=2.0
+        const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt
+        const dz=(Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt
+        rapierPlayer.move(dx,dz)
+      }
+      camera.rotation.y=yaw;camera.rotation.x=pitch;renderer.render(scene,camera)
+    }
+    animate(0)
     return ()=>{
-      active=false;cancelAnimationFrame(frame);observer.disconnect()
-      window.removeEventListener('family-life-market-move',onMove);window.removeEventListener('family-life-shopping-bag',onBagChange);window.removeEventListener('keydown',onKey)
+      active=false;cancelAnimationFrame(frame);observer.disconnect();rapierPlayer?.dispose()
+      window.removeEventListener('family-life-market-move',onMove);window.removeEventListener('family-life-shopping-bag',onBagChange);window.removeEventListener('keydown',onKeyDown);window.removeEventListener('keyup',onKeyUp)
       renderer.domElement.removeEventListener('pointerdown',down);renderer.domElement.removeEventListener('pointermove',drag);renderer.domElement.removeEventListener('pointerup',up);renderer.domElement.removeEventListener('pointercancel',up)
       scene.traverse(object=>{if(object instanceof THREE.Mesh){object.geometry.dispose();const materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(entry=>entry.dispose())}})
       renderer.dispose();renderer.domElement.remove()
