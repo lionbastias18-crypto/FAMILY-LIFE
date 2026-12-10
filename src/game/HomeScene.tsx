@@ -403,19 +403,22 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       if(physicsPlayer) physicsPlayer.teleport(x,y,z)
       else camera.position.set(x,y,z)
     }
+    // Los puntos de postura quedan junto al mueble, no dentro de sus colisionadores.
     const seatSpots=[
-      {label:'sillón',x:-5.3,y:1.12,z:0.25,yaw:Math.PI},
-      {label:'banco de la sala',x:-5.3,y:1.12,z:2.35,yaw:0},
-      {label:'silla del comedor',x:2.2,y:1.12,z:0.45,yaw:0},
-      {label:'silla del comedor',x:2.2,y:1.12,z:2.95,yaw:Math.PI},
-      {label:'silla del comedor',x:0.4,y:1.12,z:1.7,yaw:Math.PI/2},
-      {label:'silla del comedor',x:4.0,y:1.12,z:1.7,yaw:-Math.PI/2}
+      {label:'sillón',x:-5.3,y:1.12,z:-0.98,yaw:0},
+      {label:'banco de la sala',x:-5.3,y:1.12,z:2.98,yaw:Math.PI},
+      {label:'silla del comedor',x:2.2,y:1.12,z:0.02,yaw:0},
+      {label:'silla del comedor',x:2.2,y:1.12,z:3.58,yaw:Math.PI},
+      {label:'silla del comedor',x:-0.02,y:1.12,z:1.7,yaw:Math.PI/2},
+      {label:'silla del comedor',x:4.62,y:1.12,z:1.7,yaw:-Math.PI/2}
     ]
     const onSeatToggle=()=>{
       if(lying || crouching) return
       if(sitting){
+        sitting=null
+        physicsPlayer?.setCrouching(false)
         teleportPlayer(standingPosition.x,standingPosition.y,standingPosition.z)
-        pitch=0; sitting=null
+        pitch=0
         setMessage('Te levantaste. Ya puedes caminar por la casa.')
         return
       }
@@ -427,6 +430,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         return
       }
       standingPosition.copy(camera.position)
+      physicsPlayer?.setCrouching(true)
       teleportPlayer(nearest.x,nearest.y,nearest.z)
       yaw=nearest.yaw; pitch=0; sitting=nearest.label
       setMessage(`Te sentaste en el ${nearest.label}. Pulsa Sentarse / levantarse para continuar.`)
@@ -435,8 +439,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       if(sitting || crouching) return
       if(lying){
         sleeping=false
+        lying=false
+        physicsPlayer?.setCrouching(false)
         teleportPlayer(standingPosition.x,standingPosition.y,standingPosition.z)
-        camera.rotation.z=0; pitch=0; lying=false
+        camera.rotation.z=0; pitch=0
         setMessage('Te levantaste de la cama. Ya puedes caminar.')
         return
       }
@@ -446,8 +452,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         return
       }
       standingPosition.copy(camera.position)
-      teleportPlayer(5.6,1.22,4.9)
-      yaw=0; pitch=0.12; camera.rotation.z=0
+      physicsPlayer?.setCrouching(true)
+      // Posición lateral junto a la cama: evita teletransportar al jugador dentro del colchón.
+      teleportPlayer(3.55,1.02,4.9)
+      yaw=-Math.PI/2; pitch=0.12; camera.rotation.z=0
       lying=true; sleeping=false
       setMessage('Te acostaste en la cama. Puedes dormir o levantarte.')
     }
@@ -486,6 +494,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const onCrouchToggle=()=>{
       if(lying || sitting) return
       crouching=!crouching
+      physicsPlayer?.setCrouching(crouching)
       teleportPlayer(camera.position.x,crouching?1.08:1.62,camera.position.z)
       setMessage(crouching?'Te agachaste. Puedes acercarte a la bebé y a objetos bajos.':'Te pusiste de pie.')
     }
@@ -520,8 +529,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     renderer.domElement.addEventListener('pointerup',onUp)
     renderer.domElement.addEventListener('pointercancel',onUp)
     void createRapierPlayer(scene,camera,{minX:-8.15,maxX:8.15,minZ:-6.15,maxZ:6.15}).then(player=>{
-      if(active) physicsPlayer=player
-      else player.dispose()
+      if(active) {
+        physicsPlayer=player
+        player.setCrouching(crouching || sitting !== null || lying)
+      } else player.dispose()
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
