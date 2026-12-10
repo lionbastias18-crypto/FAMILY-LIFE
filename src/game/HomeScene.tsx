@@ -41,7 +41,11 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [gameCalendar, setGameCalendar] = useState<GameCalendar>(readGameCalendar)
   const calendarRef = useRef(gameCalendar)
   const announcedBirthdayRef = useRef<number | null>(null)
-  useEffect(() => { calendarRef.current = gameCalendar; saveGameCalendar(gameCalendar) }, [gameCalendar])
+  useEffect(() => {
+    calendarRef.current = gameCalendar
+    if (gameCalendar.minuteOfDay % 5 === 0) saveGameCalendar(gameCalendar)
+  }, [gameCalendar])
+  useEffect(() => () => saveGameCalendar(calendarRef.current), [])
   useEffect(() => {
     const timer = window.setInterval(() => setGameCalendar(current => advanceGameMinutes(current, GAME_MINUTES_PER_REAL_SECOND)), 1000)
     return () => window.clearInterval(timer)
@@ -850,7 +854,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const celebrateDaughterBirthday = () => {
     const age = gameCalendar.pendingBirthdayAge
     if (age === null) return
-    setGameCalendar(current => ({ ...current, pendingBirthdayAge: null }))
+    const celebrated = { ...calendarRef.current, pendingBirthdayAge: null }
+    calendarRef.current = celebrated
+    setGameCalendar(celebrated)
+    saveGameCalendar(celebrated)
     setMessage(`🎉 ¡Feliz cumpleaños, ${babyName}! Ahora tiene ${age} ${age === 1 ? 'año' : 'años'}. La familia está de celebración.`)
     playHomeSound(760)
   }
