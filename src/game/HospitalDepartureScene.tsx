@@ -6,11 +6,15 @@ type Props = { babyName: string; onArriveHome: () => void }
 export default function HospitalDepartureScene({ babyName, onArriveHome }: Props) {
   const mountRef = useRef<HTMLDivElement>(null)
   const [caption, setCaption] = useState('Papá prepara el auto que compró para la familia.')
+  const onArriveHomeRef = useRef(onArriveHome)
+  onArriveHomeRef.current = onArriveHome
   useEffect(() => {
     const mount = mountRef.current
     if (!mount) return
     let active = true
     let frame = 0
+    let captionStage = -1
+    const updateCaption = (stage: number, message: string) => { if (stage !== captionStage) { captionStage = stage; setCaption(message) } }
     const scene = new THREE.Scene()
     scene.background = new THREE.Color('#b8cbd2')
     scene.fog = new THREE.Fog('#b8cbd2', 18, 62)
@@ -117,7 +121,7 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
       if(t<4) {
         camera.position.set(0,1.65,5- t*2.0)
         camera.lookAt(0,1.55,-8)
-        if(t>1.3) setCaption('Sales de la habitación y recorres el pasillo del hospital.')
+        if(t>1.3) updateCaption(1,'Sales de la habitación y recorres el pasillo del hospital.')
       } else if(t<8) {
         const p=(t-4)/4
         camera.position.set(0,1.65,-3-p*22)
@@ -125,13 +129,13 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
         liftDoors.position.x=0
         liftDoorL.position.x=-.5-p*.5
         liftDoorR.position.x=.5+p*.5
-        if(t>5) setCaption('Las puertas se cierran y el ascensor baja al estacionamiento.')
+        if(t>5) updateCaption(2,'Las puertas se cierran y el ascensor baja al estacionamiento.')
       } else if(t<11) {
         const p=(t-8)/3
         elevator.position.y=-p*3.3
         camera.position.set(0,1.65-p*3.3,-28)
         camera.lookAt(0,1.55-p*3.3,-35)
-        if(t>9) setCaption('Llegan al estacionamiento. Papá abre el auto familiar.')
+        if(t>9) updateCaption(3,'Llegan al estacionamiento. Papá abre el auto familiar.')
       } else if(t<14) {
         const p=(t-11)/3
         camera.position.set(-2.8+p*2.8,-1.65,-34-p*14/3)
@@ -142,15 +146,15 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
         car.position.z=-48-p*24
         camera.position.set(0,-1.1,-39-p*24)
         camera.lookAt(0,-2.2,-48-p*24)
-        if(t>15) setCaption('Papá conduce de regreso a casa. ¡Comienza una nueva etapa!')
+        if(t>15) updateCaption(5,'Papá conduce de regreso a casa. ¡Comienza una nueva etapa!')
       } else {
-        setCaption('¡Llegaron a casa! La familia está lista para comenzar.')
-        if(active){active=false; onArriveHome()}
+        updateCaption(6,'¡Llegaron a casa! La familia está lista para comenzar.')
+        if(active){active=false; onArriveHomeRef.current()}
       }
       renderer.render(scene,camera)
     }
     animate()
     return ()=>{active=false;cancelAnimationFrame(frame);observer.disconnect();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose())}});renderer.dispose();renderer.domElement.remove()}
-  }, [babyName, onArriveHome])
+  }, [babyName])
   return <main className="hospital-game departure-game"><div className="hospital-view" ref={mountRef}/><div className="departure-caption">{caption}</div><div className="departure-title">RUMBO A CASA <span>· VIAJE EN FAMILIA</span></div></main>
 }
