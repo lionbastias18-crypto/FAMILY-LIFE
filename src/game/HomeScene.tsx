@@ -604,7 +604,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         legPivot.position.set(side*0.105,0.43,0)
         const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.25,3,6),pants)
         leg.position.y=-0.13; legPivot.add(leg)
-        const shoe=box(legPivot,0.13,0.07,0.22,material('#f3eee4'),0,-0.34,0.045)
+        box(legPivot,0.13,0.07,0.22,material('#f3eee4'),0,-0.34,0.045)
         model.add(legPivot); legPivots.push(legPivot)
         const armPivot=new THREE.Group()
         armPivot.position.set(side*0.245,0.98,0.015)
