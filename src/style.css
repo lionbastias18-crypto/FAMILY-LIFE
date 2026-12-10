@@ -336,3 +336,12 @@ h1 span { color: #f4bd7e; }
  .game-save-button { top:max(64px,calc(env(safe-area-inset-top) + 64px)); right:8px; min-height:36px; padding:7px 10px; font-size:11px; }
  .skip-scene-button { top:max(62px,calc(env(safe-area-inset-top) + 62px)); right:8px; padding:8px 10px; font-size:10px; }
 }
+
+.family-care-panel{position:absolute;top:max(112px,calc(env(safe-area-inset-top) + 112px));left:14px;width:min(290px,calc(100vw - 28px));max-height:42vh;overflow:auto;padding:11px;border:1px solid #ffffffb0;border-radius:14px;background:#f7faf0ed;color:#34465a;box-shadow:0 5px 18px #26344725;font-size:11px;z-index:3}
+.family-care-panel>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.family-care-panel>header strong{font-size:11px;letter-spacing:.5px}
+.family-care-panel button{border:1px solid #d5ded8;border-radius:9px;padding:8px 9px;background:#fff;color:#34465a;font-weight:750;font-size:10px}
+.family-care-row{display:flex;justify-content:space-between;gap:8px;margin:7px 0 4px}
+.family-care-meter{height:6px;border-radius:8px;background:#d9e0dc;overflow:hidden}.family-care-meter i{display:block;height:100%;border-radius:inherit;background:#82b99b}
+.family-care-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.family-care-panel small{display:block;color:#687789;line-height:1.35}
+@media(max-width:420px){.family-care-panel{top:max(108px,calc(env(safe-area-inset-top) + 108px));left:8px;width:calc(100vw - 16px);max-height:34vh;padding:8px}.family-care-actions button{padding:7px 5px;font-size:9px}}
