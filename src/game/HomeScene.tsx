@@ -283,8 +283,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         box(frame,thick,thick,span+thick,postMat,0,height,0)
       }
       const hinge=new THREE.Group()
-      if(alongZ){hinge.position.set(-span/2,0,0);const leaf=box(hinge,span-0.08,height-0.08,0.07,doorMat,span/2,(height-0.08)/2,0);box(leaf,0.035,0.1,0.025,trim,span*0.36,1.25,-0.05)}
-      else{hinge.position.set(0,0,-span/2);const leaf=box(hinge,0.07,height-0.08,span-0.08,doorMat,0,(height-0.08)/2,span/2);box(leaf,0.025,0.1,0.035,trim,0.05,1.25,span*0.36)}
+      if(alongZ){hinge.position.set(-span/2,0,0);const leaf=box(hinge,span-0.08,height-0.08,0.07,doorMat,span/2,(height-0.08)/2,0);leaf.userData.noCollision=true;box(leaf,0.035,0.1,0.025,trim,span*0.36,1.25,-0.05)}
+      else{hinge.position.set(0,0,-span/2);const leaf=box(hinge,0.07,height-0.08,span-0.08,doorMat,0,(height-0.08)/2,span/2);leaf.userData.noCollision=true;box(leaf,0.025,0.1,0.035,trim,0.05,1.25,span*0.36)}
       frame.add(hinge);houseDoors.push(hinge)
       return frame
     }
