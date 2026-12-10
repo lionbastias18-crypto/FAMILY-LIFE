@@ -468,11 +468,11 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const crib = group(-5.3,0,-4.7)
     // Cama infantil para las etapas en que ya no duerme en la cuna.
     const daughterBed=group(-2.75,0,-5.55)
-    box(daughterBed,1.82,0.24,1.22,wood,0,0.22,0)
-    box(daughterBed,1.76,0.16,1.16,cream,0,0.42,0)
-    box(daughterBed,1.84,0.62,0.12,lightWood,0,0.63,-0.56)
-    box(daughterBed,0.55,0.12,0.42,trim,0.52,0.56,0.22)
-    box(daughterBed,1.9,0.08,1.28,material('#d9a8b5'),0,0.08,0)
+    box(daughterBed,2.5,0.24,1.22,wood,0,0.22,0)
+    box(daughterBed,2.42,0.16,1.16,cream,0,0.42,0)
+    box(daughterBed,0.12,0.62,1.28,lightWood,1.18,0.63,0)
+    box(daughterBed,0.55,0.12,0.42,trim,0.92,0.56,0.22)
+    box(daughterBed,2.5,0.08,1.28,material('#d9a8b5'),0,0.08,0)
     // Base apoyada en cuatro patas que llegan hasta el suelo.
     box(crib,1.55,0.14,1.2,wood,0,0.72,0)
     box(crib,1.48,0.12,1.12,cream,0,0.83,0)
