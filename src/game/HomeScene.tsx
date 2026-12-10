@@ -513,6 +513,61 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     carriedBaby.rotation.x=-0.12
     carriedBaby.visible=false
     camera.add(carriedBaby)
+
+    // Modelos 3D por etapa: la niña deja de ocupar la cuna al crecer.
+    const daughterStageModels: THREE.Group[] = []
+    const daughterStagePalette = [
+      { skin:'#f1d7c3', hair:'#573b32', shirt:'#e6a1b8', pants:'#8aaacb' },
+      { skin:'#f1d7c3', hair:'#573b32', shirt:'#e6a1b8', pants:'#8aaacb' },
+      { skin:'#f1d7c3', hair:'#573b32', shirt:'#e8bd65', pants:'#7798bb' },
+      { skin:'#f1d7c3', hair:'#49352e', shirt:'#82bca8', pants:'#647b9a' },
+      { skin:'#f1d7c3', hair:'#49352e', shirt:'#ad9bd8', pants:'#536985' }
+    ]
+    const createDaughterStage = (stageIndex:number, height:number) => {
+      const model = new THREE.Group()
+      const p = daughterStagePalette[stageIndex]
+      const scale = height / 1.65
+      model.scale.setScalar(scale)
+      const skin = material(p.skin), hairMat = material(p.hair), shirt = material(p.shirt), pants = material(p.pants)
+      // Pies, piernas, torso, brazos y cabeza: geometría low-poly ligera.
+      for (const side of [-1,1]) {
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.25,3,6),pants)
+        leg.position.set(side*0.105,0.31,0); model.add(leg)
+        box(model,0.13,0.07,0.22,material('#f3eee4'),side*0.105,0.075,0.045)
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.25,3,6),shirt)
+        arm.position.set(side*0.245,0.83,0.015); arm.rotation.z=side*0.12; model.add(arm)
+        sphere(model,0.058,skin,side*0.25,0.66,0.02)
+      }
+      box(model,0.34,0.43,0.2,shirt,0,0.82,0)
+      sphere(model,0.205,skin,0,1.18,0.015,0.95,1.08,0.9)
+      // Cabello, flequillo, orejas y ojos para que el rostro sea legible.
+      sphere(model,0.214,hairMat,0,1.27,-0.025,1.02,0.72,0.96)
+      sphere(model,0.12,hairMat,0,1.12,-0.13,1.45,0.9,0.55)
+      for (const side of [-1,1]) {
+        sphere(model,0.035,skin,side*0.2,1.17,0.005)
+        sphere(model,0.018,material('#3d3432'),side*0.075,1.19,0.195,0.8,1,0.6)
+      }
+      // Peinado recogido visible desde atrás y de perfil.
+      sphere(model,0.105,hairMat,0,1.12,-0.17,0.8,1.0,0.8)
+      model.position.set(-3.75,0,-4.45)
+      scene.add(model)
+      model.visible=false
+      daughterStageModels.push(model)
+      return model
+    }
+    createDaughterStage(1,0.86) // 1–2 años: pequeña y de cabeza proporcionalmente grande.
+    createDaughterStage(2,1.08) // 3–5 años: etapa preescolar.
+    createDaughterStage(3,1.34) // 6–12 años: niñez.
+    createDaughterStage(4,1.58) // 13–17 años: adolescencia.
+    createDaughterStage(4,1.66) // 18 años: adulta joven.
+    const updateDaughterAppearance = (age:number) => {
+      const modelIndex = age <= 0 ? -1 : age <= 2 ? 0 : age <= 5 ? 1 : age <= 12 ? 2 : age <= 17 ? 3 : 4
+      cribBaby.visible = age <= 0 && !babyCarried
+      carriedBaby.visible = age <= 0 && babyCarried
+      daughterStageModels.forEach((model,index)=>{ model.visible = index === modelIndex })
+    }
+    updateDaughterAppearance(calendarRef.current.daughterAge)
+
     const eatingProp=new THREE.Group()
     const foodVisual=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),material('#e5a64d'))
     foodVisual.scale.set(1.0,0.72,0.72);eatingProp.add(foodVisual)
@@ -764,6 +819,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       setMessage(sleeping?'Dormiste y amaneció. El calendario avanzó hasta las 8:00 AM.':'Despertaste. Sigues acostado; puedes levantarte.')
     }
     const onBabyToggle=()=>{
+      if(calendarRef.current.daughterAge > 0){
+        setMessage(`${babyName} ya creció. Ahora puede caminar y jugar; ya no necesita que la cargues como bebé.`)
+        return
+      }
       if(!babyCarried){
         const distance=Math.hypot(camera.position.x-crib.position.x,camera.position.z-crib.position.z)
         if(distance>2.6){
@@ -836,7 +895,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; updateDaughterAppearance(calendarRef.current.daughterAge); daughterStageModels.forEach((model,index)=>{ if(model.visible){model.position.y=0.015+Math.sin(t*2.1+index)*0.012; model.rotation.y=Math.sin(t*0.45)*0.08} }); cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
     animate()
 
     return () => {
