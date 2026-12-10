@@ -179,3 +179,20 @@ h1 span { color: #f4bd7e; }
   .market-summary button { padding:7px 8px; font-size:9px; }
   .market-hint { left:58%; max-width:180px; text-align:center; white-space:normal; font-size:8px; }
 }
+
+
+/* Shopping district storefront selector */
+.district-shops { position:absolute; z-index:5; left:12px; right:12px; bottom:max(18px,env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; max-width:900px; margin:auto; }
+.district-shops button { min-width:0; min-height:62px; display:flex; align-items:center; gap:8px; padding:8px; border:1px solid #ffffffb8; border-radius:12px; background:#f7faf2ee; color:#34465a; text-align:left; box-shadow:0 4px 14px #182a3b33; }
+.district-shops button i { width:34px; height:34px; flex-shrink:0; display:grid; place-items:center; border-radius:9px; font-style:normal; font-size:19px; }
+.district-shops button span { min-width:0; flex:1; display:grid; gap:3px; }
+.district-shops button span b { font-size:10px; line-height:1.15; }
+.district-shops button small { color:#66798a; font-size:8px; line-height:1.2; }
+.district-shops button > b { font-size:20px; color:#728579; }
+.district-shop { z-index:20; }
+@media(max-width:620px) {
+ .district-shops { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+ .district-shops button { min-height:54px; }
+ .district-shops button span b { font-size:9px; }
+ .district-shops button small { font-size:7px; }
+}
