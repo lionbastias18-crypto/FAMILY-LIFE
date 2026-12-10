@@ -775,6 +775,7 @@ export default function HomeScene({ babyName, calendar, onBackToHospital, onGoMa
       sleeping=!sleeping
       pitch=sleeping?0.32:0.12
       if (sleeping) window.dispatchEvent(new Event('family-life-sleep-advance'))
+      else window.dispatchEvent(new Event('family-life-sleep-end'))
       setMessage(sleeping?'Dormiste hasta la mañana. El calendario avanzó. Pulsa Dormir / despertar para despertar.':'Despertaste. Sigues acostado; puedes levantarte.')
     }
     const onBabyToggle=()=>{
@@ -855,6 +856,7 @@ export default function HomeScene({ babyName, calendar, onBackToHospital, onGoMa
     animate()
 
     return () => {
+      if (sleeping) window.dispatchEvent(new Event('family-life-sleep-end'))
       active=false; cancelAnimationFrame(frame); observer.disconnect()
       physicsPlayer?.dispose(); physicsPlayer=null
       window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('family-life-toggle-baby',onBabyToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
