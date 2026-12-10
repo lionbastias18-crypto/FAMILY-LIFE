@@ -417,7 +417,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     renderPantry(readHousehold().inventory)
 
     // COMEDOR: mesa y cuatro sillas.
-    const dining = group(2.2, 0, 1.7)
+    const dining = group(3.9, 0, 0.15)
     box(dining, 2.6, 0.16, 1.55, lightWood, 0, 0.88, 0)
     const makeDiningChair = (x:number,z:number,back:'north'|'south'|'east'|'west') => {
       box(dining,0.64,0.13,0.64,teal,x,0.5,z)
@@ -438,6 +438,11 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
 
     // HABITACIÓN DE LA BEBÉ: cuna, móvil y cómoda.
+    // Cerramiento adicional para que la cuna quede dentro de una habitación definida.
+    box(scene,0.16,innerH,3.05,wall,-8.0,innerY,-4.85)
+    box(scene,3.15,innerH,0.16,wall,-6.4,innerY,-3.05)
+    box(scene,1.65,innerH,0.16,wall,-2.25,innerY,-3.05)
+    box(scene,0.16,innerH,1.15,wall,-1.4,innerY,-3.95)
     box(scene, 4.6, 0.035, 3.5, material('#e9d5c9'), -5.4, 0.015, -4.55)
     const crib = group(-5.3,0,-4.7)
     // Base apoyada en cuatro patas que llegan hasta el suelo.
@@ -526,7 +531,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     box(scene,3.7,0.035,0.72,material('#c4b6a0'),5.6,0.015,6.55)
 
     // Papá sentado correctamente en la silla del lado norte, mirando hacia la mesa.
-    const dad = group(2.2,0,0.45)
+    const dad = group(3.9,0,-1.1)
     dad.rotation.y = Math.PI
     const dadBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.27,0.48,3,7),material('#6f91a0'))
     dadBody.position.set(0,0.91,0.02); dadBody.rotation.x=-0.10; dad.add(dadBody)
@@ -804,7 +809,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
     animate()
 
     return () => {
