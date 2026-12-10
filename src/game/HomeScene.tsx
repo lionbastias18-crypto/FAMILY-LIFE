@@ -132,15 +132,18 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
 
     // Casa abierta de una planta: cada zona se distingue por sus muebles y alfombras.
     box(scene, 18, 0.2, 14, floor, 0, -0.12, 0)
-    box(scene, 18, 4.6, 0.22, wall, 0, 2.2, -7)
-    box(scene, 18, 4.6, 0.22, wall, 0, 2.2, 7)
-    box(scene, 0.22, 4.6, 14, wall, -9, 2.2, 0)
-    box(scene, 0.22, 4.6, 14, wall, 9, 2.2, 0)
-    // Divisiones parciales para mantener circulación entre habitaciones.
-    box(scene, 0.16, 2.8, 4.1, wall, -1.4, 1.4, -4.85)
-    box(scene, 4.0, 2.8, 0.16, wall, -6.9, 1.4, -2.55)
-    box(scene, 0.16, 2.8, 3.2, wall, 2.1, 1.4, 4.9)
-    box(scene, 3.0, 2.8, 0.16, wall, 6.2, 1.4, 1.9)
+    // Muros perimetrales altos: la casa se siente como un interior completo.
+    box(scene, 18, 5.2, 0.22, wall, 0, 2.5, -7)
+    box(scene, 18, 5.2, 0.22, wall, 0, 2.5, 7)
+    box(scene, 0.22, 5.2, 14, wall, -9, 2.5, 0)
+    box(scene, 0.22, 5.2, 14, wall, 9, 2.5, 0)
+    // Divisiones interiores más altas, conservando pasos amplios entre zonas.
+    box(scene, 0.16, 3.55, 4.1, wall, -1.4, 1.775, -4.85)
+    box(scene, 4.0, 3.55, 0.16, wall, -6.9, 1.775, -2.55)
+    box(scene, 0.16, 3.55, 3.2, wall, 2.1, 1.775, 4.9)
+    box(scene, 3.0, 3.55, 0.16, wall, 6.2, 1.775, 1.9)
+    // Cielo interior continuo para cerrar visualmente la vivienda.
+    box(scene, 17.7, 0.16, 13.7, material('#eee9df'), 0, 5.16, 0)
 
     // Ventanas y marcos.
     for (const [x, z, rot] of [[-5,-6.86,0],[4,-6.86,0],[-8.86,1,Math.PI/2],[8.86,-3,Math.PI/2]] as number[][]) {
