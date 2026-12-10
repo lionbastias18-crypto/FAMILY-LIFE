@@ -24,11 +24,11 @@ export async function scheduleBirthdayReminders(requestPermission = true): Promi
   const now = new Date()
   const upcoming = []
   for (let year = now.getFullYear(); upcoming.length < 5 && year <= now.getFullYear() + 7; year++) {
-    const at = new Date(year, 11, 14, 0, 0, 0, 0)
+    const at = new Date(year, 11, 14, 12, 0, 0, 0)
     if (at.getTime() > now.getTime()) {
       upcoming.push({
         id: BIRTHDAY_NOTIFICATION_BASE_ID + year,
-        title: '🎂 🎂 ¡Hoy es tu cumpleaños, Lion!',
+        title: '🎂 ¡Hoy es tu cumpleaños, Lion!',
         body: '¡La celebración de Lion ya comenzó en FAMILY LIFE!',
         schedule: { at },
         extra: { familyLifeBirthday: true, year }
@@ -44,5 +44,5 @@ export async function scheduleBirthdayReminders(requestPermission = true): Promi
   if (upcoming.length) {
     await LocalNotifications.schedule({ notifications: upcoming })
   }
-  return '¡Recordatorio activado! Te avisaremos cada 14 de diciembre a las 00:00.'
+  return '¡Recordatorio activado! Te avisaremos cada 14 de diciembre a las 12:00 PM (mediodía).'
 }
