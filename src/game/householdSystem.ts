@@ -34,6 +34,7 @@ export type HouseholdSave = {
   shoppingBag: Record<string, number>
   vehicleTrunk?: Record<string, number>
   owned: string[]
+  equipped?: Record<string, string>
 }
 
 export const INITIAL_HOUSEHOLD: HouseholdSave = {
@@ -41,7 +42,8 @@ export const INITIAL_HOUSEHOLD: HouseholdSave = {
   inventory: {},
   shoppingBag: {},
   vehicleTrunk: {},
-  owned: []
+  owned: [],
+  equipped: {}
 }
 
 export function buyHouseholdItem(save: HouseholdSave, itemId: string): { ok: true; save: HouseholdSave } | { ok: false; reason: 'item' | 'money' | 'owned' } {
