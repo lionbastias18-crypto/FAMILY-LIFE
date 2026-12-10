@@ -267,25 +267,44 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       box(crib,0.045,0.62,0.045,trim,-0.6+i*0.2,1.16,-0.57)
       box(crib,0.045,0.62,0.045,trim,-0.6+i*0.2,1.16,0.57)
     }
+    const cribBaby = new THREE.Group()
+    crib.add(cribBaby)
     // Bebé recostado sobre el colchón: cabeza, torso y manta con proporciones separadas.
-    sphere(crib,0.19,material('#f1d7c3'),0,1.075,-0.31,0.92,0.9,0.92)
-    sphere(crib,0.205,material('#f1d7c3'),0,1.055,0.08,0.88,0.72,1.42)
+    sphere(cribBaby,0.19,material('#f1d7c3'),0,1.075,-0.31,0.92,0.9,0.92)
+    sphere(cribBaby,0.205,material('#f1d7c3'),0,1.055,0.08,0.88,0.72,1.42)
     // Enterito del bebé: cuerpo, mangas, cuello y detalles cosidos.
     const babyPalette = getBabyOutfitPalette()
-    sphere(crib,0.218,material(babyPalette.main),0,1.13,0.08,0.92,0.62,1.44)
-    for (const side of [-1,1]) sphere(crib,0.105,material(babyPalette.main),side*0.17,1.115,0.035,1.0,0.72,1.15)
-    sphere(crib,0.105,material(babyPalette.accent),0,1.235,-0.105,1.15,0.38,0.62)
-    for (const z of [-0.005,0.09,0.185]) sphere(crib,0.018,material(babyPalette.detail),0,1.247,z,1,1,0.8)
+    sphere(cribBaby,0.218,material(babyPalette.main),0,1.13,0.08,0.92,0.62,1.44)
+    for (const side of [-1,1]) sphere(cribBaby,0.105,material(babyPalette.main),side*0.17,1.115,0.035,1.0,0.72,1.15)
+    sphere(cribBaby,0.105,material(babyPalette.accent),0,1.235,-0.105,1.15,0.38,0.62)
+    for (const z of [-0.005,0.09,0.185]) sphere(cribBaby,0.018,material(babyPalette.detail),0,1.247,z,1,1,0.8)
     // Pequeños detalles decorativos visibles según el conjunto equipado.
     if (babyPalette.main === '#d98eaa') {
       for (const [x,z] of [[-0.095,0.02],[0.095,0.13],[-0.07,0.2]] as number[][]) {
-        sphere(crib,0.025,material(babyPalette.accent),x,1.235,z,1,0.45,1)
+        sphere(cribBaby,0.025,material(babyPalette.accent),x,1.235,z,1,0.45,1)
       }
     } else {
-      box(crib,0.19,0.018,0.035,material(babyPalette.accent),0,1.245,0.22)
+      box(cribBaby,0.19,0.018,0.035,material(babyPalette.accent),0,1.245,0.22)
     }
-    sphere(crib,0.235,material('#a8cbd1'),0,1.29,0.19,0.94,0.16,0.9)
-    for (const x of [-0.065,0.065]) sphere(crib,0.018,material('#46505a'),x,1.14,-0.38,1,1,0.7)
+    sphere(cribBaby,0.235,material('#a8cbd1'),0,1.29,0.19,0.94,0.16,0.9)
+    for (const x of [-0.065,0.065]) sphere(cribBaby,0.018,material('#46505a'),x,1.14,-0.38,1,1,0.7)
+    // Modelo alternativo para cargar a la bebé: torso vertical y brazos rodeando el cuerpo.
+    const carriedBaby = new THREE.Group()
+    const carriedBody = sphere(carriedBaby,0.19,material(babyPalette.main),0,0.02,0,0.88,1.28,0.78)
+    sphere(carriedBaby,0.17,material('#f1d7c3'),0,0.29,-0.015,0.96,1,0.94)
+    for (const side of [-1,1]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.2,3,6),material(babyPalette.main))
+      arm.position.set(side*0.19,0.06,-0.015); arm.rotation.z=side*0.72; carriedBaby.add(arm)
+      sphere(carriedBaby,0.055,material('#f1d7c3'),side*0.25,-0.015,-0.015,1,0.9,0.9)
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.12,3,6),material(babyPalette.main))
+      leg.position.set(side*0.075,-0.19,0.035); leg.rotation.z=side*0.12; carriedBaby.add(leg)
+    }
+    for (const x of [-0.055,0.055]) sphere(carriedBaby,0.014,material('#46505a'),x,0.31,-0.17,1,1,0.7)
+    carriedBaby.position.set(0.36,-0.47,-0.78)
+    carriedBaby.rotation.x=-0.12
+    carriedBaby.visible=false
+    camera.add(carriedBaby)
+
     box(scene,1.25,1.2,0.55,lightWood,-7.65,0.6,-5.9)
     box(scene,1.3,0.08,0.58,trim,-7.65,1.25,-5.9)
     for (let i=0;i<3;i++) box(scene,0.9,0.05,0.04,wood,-7.65,0.42+i*0.28,-5.6)
@@ -372,6 +391,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     let lying=false
     let sleeping=false
     let crouching=false
+    let babyCarried=false
     const standingPosition = new THREE.Vector3(0,1.62,5.5)
     const movementKeys=new Set<string>()
     let physicsPlayer: RapierPlayer | null = null
@@ -432,7 +452,31 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         return
       }
       sleeping=!sleeping
+      pitch=sleeping?0.32:0.12
       setMessage(sleeping?'Estás durmiendo. Pulsa Dormir / despertar para despertar.':'Despertaste. Sigues acostado; puedes levantarte.')
+    }
+    const onBabyToggle=()=>{
+      if(!babyCarried){
+        const distance=Math.hypot(camera.position.x-crib.position.x,camera.position.z-crib.position.z)
+        if(distance>2.6){
+          setMessage(`Acércate a la cuna de ${babyName} para cargarla.`)
+          return
+        }
+        cribBaby.visible=false
+        carriedBaby.visible=true
+        babyCarried=true
+        setMessage(`Estás cargando a ${babyName}. La bebé está apoyada en tus brazos.`)
+      } else {
+        const distance=Math.hypot(camera.position.x-crib.position.x,camera.position.z-crib.position.z)
+        if(distance>2.6){
+          setMessage('Acércate a la cuna para dejar a la bebé en una superficie segura.')
+          return
+        }
+        carriedBaby.visible=false
+        cribBaby.visible=true
+        babyCarried=false
+        setMessage(`Dejaste a ${babyName} en su cuna.`)
+      }
     }
     const onCrouchToggle=()=>{
       if(lying || sitting) return
@@ -463,6 +507,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     window.addEventListener('family-life-toggle-bed',onBedToggle)
     window.addEventListener('family-life-toggle-sleep',onSleepToggle)
     window.addEventListener('family-life-toggle-crouch',onCrouchToggle)
+    window.addEventListener('family-life-toggle-baby',onBabyToggle)
     window.addEventListener('keydown',onKey)
     window.addEventListener('keyup',onKeyUp)
     renderer.domElement.addEventListener('pointerdown',onDown)
@@ -481,7 +526,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     return () => {
       active=false; cancelAnimationFrame(frame); observer.disconnect()
       physicsPlayer?.dispose(); physicsPlayer=null
-      window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
+      window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('family-life-toggle-baby',onBabyToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
       renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
       scene.traverse(object=>{ if(object instanceof THREE.Mesh){object.geometry.dispose(); const mats=Array.isArray(object.material)?object.material:[object.material]; mats.forEach(m=>m.dispose())} })
@@ -516,6 +561,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-bed'))}>🛏️ Acostarse / levantarse</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-sleep'))}>🌙 Dormir / despertar</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-crouch'))}>↘️ Agacharse / ponerse de pie</button>
+        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-baby'))}>👶 Cargar / dejar bebé</button>
       </div>
     </main>
   )
