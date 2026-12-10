@@ -140,7 +140,7 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
         const p=(t-11)/3
         camera.position.set(-2.8+p*2.8,-1.65,-34-p*14/3)
         camera.lookAt(0,1.2,-48)
-        if(t>12) setCaption(`Subes al auto con ${babyName || 'la bebé'}; papá se pone al volante.`)
+        if(t>12) updateCaption(4,`Subes al auto con ${babyName || 'la bebé'}; papá se pone al volante.`)
       } else if(t<20) {
         const p=(t-14)/6
         car.position.z=-48-p*24
