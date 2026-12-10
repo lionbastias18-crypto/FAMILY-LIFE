@@ -28,7 +28,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
 
       - name: Install dependencies
         run: npm install
@@ -82,12 +81,12 @@ jobs:
           """
 
           if "signingConfigs {" not in content:
-              content, count = re.subn(r"(?m)^(\s*)buildTypes\s*\{", signing + r"\1buildTypes {", content, count=1)
+              content, count = re.subn(r"(?m)^(\\s*)buildTypes\\s*\\{", signing + r"\\1buildTypes {", content, count=1)
               if count != 1:
                   raise SystemExit("No se pudo insertar signingConfigs en build.gradle")
 
           content, count = re.subn(
-              r"(?m)^(\s*)versionCode\s+\d+",
+              r"(?m)^(\\s*)versionCode\\s+\\d+",
               lambda m: m.group(1) + "versionCode " + os.environ["BUILD_NUMBER"],
               content,
               count=1,
@@ -96,7 +95,7 @@ jobs:
               raise SystemExit("No se pudo actualizar versionCode")
 
           content, count = re.subn(
-              r"""(?m)^(\s*)versionName\s+["'][^"']*["']""",
+              r"""(?m)^(\\s*)versionName\\s+["'][^"']*["']""",
               lambda m: m.group(1) + 'versionName "' + os.environ["APP_VERSION"] + '"',
               content,
               count=1,
@@ -104,10 +103,10 @@ jobs:
           if count != 1:
               raise SystemExit("No se pudo actualizar versionName")
 
-          pattern = r"(?s)(buildTypes\s*\{.*?\brelease\s*\{)"
+          pattern = r"(?s)(buildTypes\\s*\\{.*?\\brelease\\s*\\{)"
           content, count = re.subn(
               pattern,
-              lambda m: m.group(1) + "\n            signingConfig signingConfigs.release",
+              lambda m: m.group(1) + "\\n            signingConfig signingConfigs.release",
               content,
               count=1,
           )
