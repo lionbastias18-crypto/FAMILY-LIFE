@@ -402,6 +402,64 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       shoe.position.set(x,0.12,-0.62); dad.add(shoe)
     }
 
+    // ABUELITA: personaje 3D permanente de la familia, sentada junto a la sala.
+    const grandma = group(-2.75,0,0.95)
+    grandma.rotation.y = -Math.PI/2
+    const grandmaBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.29,0.48,3,7),material('#8d69a7'))
+    grandmaBody.position.set(0,0.82,0); grandma.add(grandmaBody)
+    const grandmaHead = sphere(grandma,0.22,material('#e2b99e'),0,1.43,-0.02)
+    sphere(grandma,0.235,material('#ded6d0'),0,1.55,0.015,1.08,0.7,1.02)
+    // Moño y mechones plateados.
+    sphere(grandma,0.13,material('#d7d0ca'),0.13,1.68,0.09,1,1,1)
+    for(const side of [-1,1]) sphere(grandma,0.07,material('#d7d0ca'),side*0.19,1.43,0.015,1,1.2,1)
+    // Gafas redondas y ojos visibles.
+    for(const side of [-1,1]) {
+      const lens = new THREE.Mesh(new THREE.TorusGeometry(0.075,0.012,6,14),material('#554b45'))
+      lens.position.set(side*0.085,1.45,-0.205); grandma.add(lens)
+      sphere(grandma,0.014,material('#443b37'),side*0.085,1.45,-0.218,1,1,0.6)
+    }
+    box(grandma,0.11,0.018,0.018,material('#554b45'),0,1.45,-0.205)
+    // Brazos apoyados y piernas sentadas.
+    for(const side of [-1,1]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.3,3,6),material('#8d69a7'))
+      arm.position.set(side*0.29,0.83,-0.12); arm.rotation.z=side*0.55; grandma.add(arm)
+      sphere(grandma,0.07,material('#e2b99e'),side*0.39,0.66,-0.2)
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.25,3,6),material('#514d66'))
+      leg.position.set(side*0.15,0.35,-0.22); leg.rotation.x=Math.PI/2; grandma.add(leg)
+      box(grandma,0.2,0.1,0.28,material('#594b48'),side*0.15,0.12,-0.35)
+    }
+    const grandmaSmile = sphere(grandma,0.035,material('#a85f62'),0,1.365,-0.215,1.4,0.35,0.45)
+
+    // MASCOTA: perrito low-poly con collar, orejas y cola animada.
+    const petDog = group(-7.0,0,2.15)
+    petDog.rotation.y = -0.45
+    const dogBody = sphere(petDog,0.34,material('#d99a55'),0,0.43,0,1.35,0.9,1.65)
+    const dogHead = new THREE.Group(); dogHead.position.set(0,0.65,-0.36); petDog.add(dogHead)
+    sphere(dogHead,0.27,material('#e2ad6c'),0,0.08,-0.06,1.05,1,1)
+    sphere(dogHead,0.14,material('#e9bd82'),0,-0.04,-0.27,1.05,0.72,0.72)
+    sphere(dogHead,0.065,material('#342b29'),0,-0.01,-0.34,1,0.72,0.7)
+    for(const side of [-1,1]) {
+      const ear=sphere(dogHead,0.15,material('#b87942'),side*0.23,0.04,0.02,0.72,1.35,0.62)
+      ear.rotation.z=side*0.32
+      sphere(dogHead,0.025,material('#342b29'),side*0.105,0.13,-0.29,1,1,0.55)
+      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.22,3,6),material('#d99a55'))
+      leg.position.set(side*0.2,0.18,-0.02); petDog.add(leg)
+      const backLeg=new THREE.Mesh(new THREE.CapsuleGeometry(0.08,0.2,3,6),material('#c98a4d'))
+      backLeg.position.set(side*0.2,0.17,0.27); petDog.add(backLeg)
+    }
+    const dogCollar = new THREE.Mesh(new THREE.TorusGeometry(0.18,0.035,6,16),material('#c84f50'))
+    dogCollar.position.set(0,0.58,-0.26); dogCollar.rotation.x=Math.PI/2; petDog.add(dogCollar)
+    const dogTag = sphere(petDog,0.055,material('#f2d16f'),0,0.51,-0.47,0.8,1,0.35)
+    const dogTail = new THREE.Group(); dogTail.position.set(0,0.53,0.43); petDog.add(dogTail)
+    const tailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.065,0.22,3,6),material('#c98a4d'))
+    tailMesh.position.set(0,0.13,0.12); tailMesh.rotation.x=-0.55; dogTail.add(tailMesh)
+    const petMessage = () => {
+      setMessage('¡Guau, guau! Tu perrito está feliz de recibir cariño. 🐶')
+      playHomeSound(720)
+      dogHead.rotation.y = -0.22
+    }
+    window.addEventListener('family-life-pet-pat',petMessage)
+
     // Bolsa que acompaña a la cámara hasta descargarla en la despensa.
     const carriedBag = new THREE.Group()
     const bag = new THREE.Mesh(new THREE.BoxGeometry(0.32,0.36,0.22),material('#c99a63'))
@@ -628,7 +686,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; renderer.render(scene,camera) }
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; renderer.render(scene,camera) }
     animate()
 
     return () => {
@@ -636,7 +694,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       physicsPlayer?.dispose(); physicsPlayer=null
       window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('family-life-toggle-baby',onBabyToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
-      window.removeEventListener('family-life-build-mode',onBuildMode); window.removeEventListener('family-life-build-rotate',onBuildRotate); window.removeEventListener('family-life-build-add',onBuildAdd); soundEvents.forEach(name=>window.removeEventListener(name,onHomeSound))
+      window.removeEventListener('family-life-pet-pat',petMessage); window.removeEventListener('family-life-build-mode',onBuildMode); window.removeEventListener('family-life-build-rotate',onBuildRotate); window.removeEventListener('family-life-build-add',onBuildAdd); soundEvents.forEach(name=>window.removeEventListener(name,onHomeSound))
       renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
       scene.traverse(object=>{ if(object instanceof THREE.Mesh){object.geometry.dispose(); const mats=Array.isArray(object.material)?object.material:[object.material]; mats.forEach(m=>m.dispose())} })
       renderer.dispose(); renderer.domElement.remove()
@@ -676,6 +734,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-sleep'))}>🌙 Dormir / despertar</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-crouch'))}>↘️ Agacharse / ponerse de pie</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-baby'))}>👶 Cargar / dejar bebé</button>
+        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-pet-pat'))}>🐶 Acariciar perrito</button>
       </div>
     </main>
   )
