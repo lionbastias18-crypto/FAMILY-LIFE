@@ -200,7 +200,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       setHousehold(current => ({ ...current, inventory: { ...current.inventory, [foodChoice]: Math.max(0, (current.inventory[foodChoice] ?? 0) - 1) } }))
       const food = HOUSEHOLD_CATALOG.find(item => item.id === foodChoice)
       setMessage(`¡Ñam! Has comido ${food?.name.toLowerCase() ?? 'un alimento'}.`)
-      playHomeSound(720)
+      if (!isApple) playHomeSound(720)
       window.dispatchEvent(new CustomEvent('family-life-food-consumed', { detail: { food: foodChoice } }))
       setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+1)}))
       eatingRef.current=false
