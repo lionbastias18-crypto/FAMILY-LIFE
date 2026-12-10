@@ -56,7 +56,7 @@ export function buyHouseholdItem(save: HouseholdSave, itemId: string): { ok: tru
   const owned = [...save.owned]
   if (item.category === 'food') shoppingBag[item.id] = (shoppingBag[item.id] ?? 0) + 1
   else owned.push(item.id)
-  return { ok: true, save: { money: save.money - item.price, inventory, shoppingBag, owned } }
+  return { ok: true, save: { ...save, money: save.money - item.price, inventory, shoppingBag, owned, equipped: { ...(save.equipped ?? {}) } } }
 }
 
 /** Move purchased groceries from carried shopping bags into the home pantry. Call only at the home entrance. */
