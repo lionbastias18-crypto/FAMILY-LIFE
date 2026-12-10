@@ -532,11 +532,6 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     let babyCarried=false
     const cribBaby = new THREE.Group()
     crib.add(cribBaby)
-    strollerBaby = cribBaby.clone(true)
-    strollerBaby.position.set(0,-0.91,-0.04)
-    strollerBaby.scale.setScalar(0.72)
-    strollerBaby.visible=false
-    babyStroller.add(strollerBaby)
     // Bebé recostado sobre el colchón: cabeza, torso y manta con proporciones separadas.
     sphere(cribBaby,0.19,material('#f1d7c3'),0,1.075,-0.31,0.92,0.9,0.92)
     sphere(cribBaby,0.205,material('#f1d7c3'),0,1.055,0.08,0.88,0.72,1.42)
@@ -556,6 +551,11 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
     sphere(cribBaby,0.235,material('#a8cbd1'),0,1.29,0.19,0.94,0.16,0.9)
     for (const x of [-0.065,0.065]) sphere(cribBaby,0.018,material('#46505a'),x,1.14,-0.38,1,1,0.7)
+    strollerBaby = cribBaby.clone(true)
+    strollerBaby.position.set(0,-0.91,-0.04)
+    strollerBaby.scale.setScalar(0.72)
+    strollerBaby.visible=false
+    babyStroller.add(strollerBaby)
     // Modelo alternativo para cargar a la bebé: torso vertical y brazos rodeando el cuerpo.
     const carriedBaby = new THREE.Group()
     sphere(carriedBaby,0.19,material(babyPalette.main),0,0.02,0,0.88,1.28,0.78)
@@ -898,6 +898,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       }
     }
     const onBabyToggle=()=>{
+      if(strollerPushing){setMessage('Primero estaciona el carrito para cargar a '+babyName+'.');return}
       if(calendarRef.current.daughterAge > 0){
         setMessage(`${babyName} ya creció. Ahora puede caminar y jugar; ya no necesita que la cargues como bebé.`)
         return
