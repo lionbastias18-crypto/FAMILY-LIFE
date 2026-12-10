@@ -316,3 +316,23 @@ h1 span { color: #f4bd7e; }
  .home-builder small { font-size:8px; }
  .home-eating { top:max(164px,calc(env(safe-area-inset-top) + 164px)); gap:5px; padding:8px; }
 }
+
+
+/* Separación de controles táctiles y guardado local */
+.home-stock { top:max(112px,calc(env(safe-area-inset-top) + 112px)); right:12px; left:auto; width:min(190px,calc(45% - 18px)); }
+.home-builder { top:max(112px,calc(env(safe-area-inset-top) + 112px)); left:12px; width:min(390px,calc(53% - 18px)); }
+.home-eating { top:max(330px,calc(env(safe-area-inset-top) + 330px)); right:12px; left:auto; width:min(250px,calc(45% - 18px)); }
+.home-posture-actions { width:min(42vw,300px); }
+.game-save-button { position:fixed; z-index:10001; top:max(68px,calc(env(safe-area-inset-top) + 68px)); right:12px; min-height:40px; border:1px solid #ffffffcc; border-radius:12px; padding:8px 13px; background:#e2f0e5; color:#284b38; font-weight:850; box-shadow:0 4px 14px #26344733; }
+.game-save-status { position:fixed; z-index:10002; top:max(116px,calc(env(safe-area-inset-top) + 116px)); right:12px; max-width:min(260px,80vw); padding:9px 12px; border-radius:11px; background:#f7faf0f2; color:#34465a; font-size:11px; box-shadow:0 4px 14px #26344733; }
+.skip-scene-button { position:absolute; z-index:30; top:max(70px,calc(env(safe-area-inset-top) + 70px)); right:12px; border:1px solid #ffffffbb; border-radius:12px; padding:10px 13px; background:#f7faf0ed; color:#34465a; font-size:12px; font-weight:850; box-shadow:0 4px 14px #26344733; }
+@media(max-width:520px) {
+ .home-stock { top:max(108px,calc(env(safe-area-inset-top) + 108px)); right:8px; width:min(158px,calc(48% - 12px)); padding:8px; }
+ .home-stock button { min-height:34px; font-size:9px; padding:6px 5px; }
+ .home-builder { top:max(108px,calc(env(safe-area-inset-top) + 108px)); left:8px; width:calc(49% - 12px); }
+ .home-builder-tools { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .home-eating { top:auto; right:8px; bottom:max(230px,calc(env(safe-area-inset-bottom) + 230px)); width:min(210px,calc(50% - 12px)); }
+ .home-posture-actions { width:min(48vw,235px); right:8px; bottom:max(10px,env(safe-area-inset-bottom)); }
+ .game-save-button { top:max(64px,calc(env(safe-area-inset-top) + 64px)); right:8px; min-height:36px; padding:7px 10px; font-size:11px; }
+ .skip-scene-button { top:max(62px,calc(env(safe-area-inset-top) + 62px)); right:8px; padding:8px 10px; font-size:10px; }
+}
