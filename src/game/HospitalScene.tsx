@@ -305,26 +305,48 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     window.addEventListener('family-life-care-baby', onBabyCare)
     window.addEventListener('family-life-feed-baby', onFeedBaby)
     window.addEventListener('family-life-talk-dad', onDadTalk)
-    const movePlayer = (forward: number, sideways: number) => {
-      const speed = 0.38
-      // Three.js cameras look toward local -Z: positive forward must move into the scene.
-      const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * speed
-      const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * speed
-      camera.position.x = THREE.MathUtils.clamp(camera.position.x + dx, -5.2, 5.2)
-      camera.position.z = THREE.MathUtils.clamp(camera.position.z + dz, -2.45, 5.2)
+    // Colisiones sencillas de bajo coste: usa las cajas de los muebles y paredes.
+    const cameraObjects = new Set<THREE.Object3D>()
+    camera.traverse(object => cameraObjects.add(object))
+    const colliders: THREE.Box3[] = []
+    scene.traverse(object => {
+      if (!(object instanceof THREE.Mesh) || cameraObjects.has(object) || !(object.geometry instanceof THREE.BoxGeometry)) return
+      const bounds = new THREE.Box3().setFromObject(object)
+      if (bounds.max.y < 0.35 || bounds.min.y > 1.85) return
+      colliders.push(bounds)
+    })
+    let joystickForward = 0
+    let joystickSideways = 0
+    const movementKeys = new Set<string>()
+    const blocked = (x: number, z: number) => colliders.some(bounds =>
+      x >= bounds.min.x - 0.24 && x <= bounds.max.x + 0.24 &&
+      z >= bounds.min.z - 0.24 && z <= bounds.max.z + 0.24
+    )
+    const movePlayer = (delta: number) => {
+      let forward = joystickForward + (movementKeys.has('w') || movementKeys.has('arrowup') ? 1 : 0) - (movementKeys.has('s') || movementKeys.has('arrowdown') ? 1 : 0)
+      let sideways = joystickSideways + (movementKeys.has('d') || movementKeys.has('arrowright') ? 1 : 0) - (movementKeys.has('a') || movementKeys.has('arrowleft') ? 1 : 0)
+      const length = Math.hypot(forward, sideways)
+      if (length > 1) { forward /= length; sideways /= length }
+      const distance = 2.0 * delta
+      const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * distance
+      const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * distance
+      const nextX = THREE.MathUtils.clamp(camera.position.x + dx, -5.2, 5.2)
+      const nextZ = THREE.MathUtils.clamp(camera.position.z + dz, -2.45, 5.2)
+      if (!blocked(nextX, camera.position.z)) camera.position.x = nextX
+      if (!blocked(camera.position.x, nextZ)) camera.position.z = nextZ
     }
     const onMoveRequest = (event: Event) => {
       const detail = (event as CustomEvent<{ forward: number; sideways: number }>).detail
-      if (detail) movePlayer(detail.forward, detail.sideways)
+      if (detail) { joystickForward = detail.forward; joystickSideways = detail.sideways }
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'w' || event.key === 'ArrowUp') movePlayer(1, 0)
-      if (event.key === 's' || event.key === 'ArrowDown') movePlayer(-1, 0)
-      if (event.key === 'a' || event.key === 'ArrowLeft') movePlayer(0, -1)
-      if (event.key === 'd' || event.key === 'ArrowRight') movePlayer(0, 1)
+      const key = event.key.toLowerCase()
+      if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)) { movementKeys.add(key); event.preventDefault() }
     }
+    const onKeyUp = (event: KeyboardEvent) => movementKeys.delete(event.key.toLowerCase())
     window.addEventListener('family-life-move', onMoveRequest)
     window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
     let dragging = false
     let lastX = 0
     let lastY = 0
@@ -350,9 +372,11 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     let frame = 0
     let active = true
     let lastNeedsTick = 0
+    const movementClock = new THREE.Clock()
     const animate = () => {
       if (!active) return
       frame = requestAnimationFrame(animate)
+      movePlayer(Math.min(movementClock.getDelta(), 0.05))
       camera.rotation.y = yaw
       camera.rotation.x = pitch
       const elapsed = performance.now() * 0.001
@@ -395,6 +419,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
       window.removeEventListener('family-life-feed-baby', onFeedBaby)
       window.removeEventListener('family-life-talk-dad', onDadTalk)
       window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
       renderer.domElement.removeEventListener('pointerdown', onPointerDown)
       renderer.domElement.removeEventListener('pointermove', onPointerMove)
       renderer.domElement.removeEventListener('pointerup', onPointerUp)
