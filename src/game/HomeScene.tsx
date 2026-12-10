@@ -72,6 +72,27 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
 
   const soundEnabledRef = useRef(true)
   useEffect(() => { soundEnabledRef.current = soundEnabled }, [soundEnabled])
+  const appleEatingAudioRef = useRef<HTMLAudioElement | null>(null)
+  useEffect(() => {
+    const audio = new Audio('/audio/yum_crunch_sequence.wav')
+    audio.preload = 'auto'
+    audio.volume = 0.58
+    appleEatingAudioRef.current = audio
+    return () => {
+      audio.pause()
+      audio.currentTime = 0
+      appleEatingAudioRef.current = null
+    }
+  }, [])
+  useEffect(() => {
+    if (!soundEnabled) {
+      const audio = appleEatingAudioRef.current
+      if (audio) {
+        audio.pause()
+        audio.currentTime = 0
+      }
+    }
+  }, [soundEnabled])
   useEffect(() => { localStorage.setItem('family-life-pet-care-v1', JSON.stringify(petCare)) }, [petCare])
   useEffect(() => { localStorage.setItem('family-life-baby-care-v1', JSON.stringify(babyCare)) }, [babyCare])
   useEffect(() => { localStorage.removeItem('family-life-house-layout-v1'); localStorage.removeItem('family-life-house-additions-v1') }, [])
@@ -161,9 +182,21 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     if(quantity <= 0) { setMessage('No queda ese alimento en la despensa.'); return }
     eatingRef.current=true
     setIsEating(true)
-    setMessage('Preparando un bocado…')
-    playHomeSound(560)
+    const isApple = foodChoice === 'apple'
+    setMessage(isApple ? '🍎 ¡Ñom, ñom!' : 'Preparando un bocado…')
+    const appleAudio = appleEatingAudioRef.current
+    if (isApple && soundEnabledRef.current && appleAudio) {
+      appleAudio.pause()
+      appleAudio.currentTime = 0
+      void appleAudio.play().catch(() => playHomeSound(560))
+    } else {
+      playHomeSound(560)
+    }
     window.setTimeout(() => {
+      if (isApple && appleAudio) {
+        appleAudio.pause()
+        appleAudio.currentTime = 0
+      }
       setHousehold(current => ({ ...current, inventory: { ...current.inventory, [foodChoice]: Math.max(0, (current.inventory[foodChoice] ?? 0) - 1) } }))
       const food = HOUSEHOLD_CATALOG.find(item => item.id === foodChoice)
       setMessage(`¡Ñam! Has comido ${food?.name.toLowerCase() ?? 'un alimento'}.`)
@@ -172,7 +205,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+1)}))
       eatingRef.current=false
       setIsEating(false)
-    },1450)
+    }, isApple ? 2800 : 1450)
   }
 
 
