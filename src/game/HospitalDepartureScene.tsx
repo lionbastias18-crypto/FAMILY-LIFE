@@ -26,7 +26,7 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
     scene.add(sun)
     const material = (color: string, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness })
     const floor = material('#c7c9c4'), wall = material('#e7ece8'), trim = material('#9cb4bc')
-    const dark = material('#34434c'), metal = material('#aab8bd'), warm = material('#d8b68e')
+    const dark = material('#34434c'), metal = material('#aab8bd')
     const pink = material('#d98eaa'), white = material('#fff0f4')
     const addBox = (parent: THREE.Object3D, w:number,h:number,d:number, color:THREE.Material, x:number,y:number,z:number) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), color)
@@ -134,14 +134,14 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
         if(t>9) setCaption('Llegan al estacionamiento. Papá abre el auto familiar.')
       } else if(t<14) {
         const p=(t-11)/3
-        camera.position.set(-2.8+p*2.8,1.65,-34-p*14/3)
+        camera.position.set(-2.8+p*2.8,-1.65,-34-p*14/3)
         camera.lookAt(0,1.2,-48)
         if(t>12) setCaption(`Subes al auto con ${babyName || 'la bebé'}; papá se pone al volante.`)
       } else if(t<20) {
         const p=(t-14)/6
         car.position.z=-48-p*24
-        camera.position.set(0,2.2,-39-p*24)
-        camera.lookAt(0,1.1,-48-p*24)
+        camera.position.set(0,-1.1,-39-p*24)
+        camera.lookAt(0,-2.2,-48-p*24)
         if(t>15) setCaption('Papá conduce de regreso a casa. ¡Comienza una nueva etapa!')
       } else {
         setCaption('¡Llegaron a casa! La familia está lista para comenzar.')
