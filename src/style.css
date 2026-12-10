@@ -434,3 +434,9 @@ h1 span { color: #f4bd7e; }
  .home-game .baby-care-panel,.home-game .kitchen-panel{gap:7px}
  .home-game .baby-action-grid button,.home-game .kitchen-panel button,.home-game .kitchen-panel select{min-height:35px;font-size:9px}
 }
+
+
+/* Clearer house layout and timed eating feedback. */
+.home-eating button:disabled{opacity:.55;cursor:default}
+.home-eating button{transition:transform .15s ease,filter .15s ease}
+.home-eating button:not(:disabled):active{transform:scale(.96);filter:brightness(.96)}
