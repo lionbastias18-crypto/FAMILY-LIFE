@@ -345,3 +345,41 @@ h1 span { color: #f4bd7e; }
 .family-care-meter{height:6px;border-radius:8px;background:#d9e0dc;overflow:hidden}.family-care-meter i{display:block;height:100%;border-radius:inherit;background:#82b99b}
 .family-care-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}.family-care-panel small{display:block;color:#687789;line-height:1.35}
 @media(max-width:420px){.family-care-panel{top:max(108px,calc(env(safe-area-inset-top) + 108px));left:8px;width:calc(100vw - 16px);max-height:34vh;padding:8px}.family-care-actions button{padding:7px 5px;font-size:9px}}
+
+/* Tablet portrait: HUD compacto para conservar visible la escena 3D. */
+@media (orientation: portrait) and (max-width: 1100px) {
+  .home-game { min-height:100dvh; overflow:hidden; }
+  .home-game .game-hud { min-height:48px; padding:6px 9px; gap:6px; }
+  .home-game .game-hud > div strong { font-size:11px; }
+  .home-game .game-hud > div span { display:none; }
+  .home-game .hud-back { min-height:34px; padding:6px 8px; font-size:10px; }
+  .home-game .game-message { top:58px; left:50%; width:min(76vw,420px); max-height:48px; overflow:auto; padding:7px 10px; font-size:10px; }
+  .home-game .home-room-label { top:106px; left:50%; max-width:75vw; font-size:8px; }
+  .home-game .home-stock { top:120px; left:8px; right:auto; width:min(180px,39vw); max-height:24dvh; overflow:auto; padding:7px; gap:5px; }
+  .home-game .home-stock button { min-height:31px; padding:5px 6px; font-size:9px; }
+  .home-game .family-care-panel { top:120px; right:8px; left:auto; width:min(190px,41vw); max-height:27dvh; overflow:auto; padding:8px; font-size:9px; }
+  .home-game .family-care-panel>header strong { font-size:9px; }
+  .home-game .family-care-panel button { min-height:30px; padding:5px 6px; font-size:8px; }
+  .home-game .family-care-actions { gap:4px; margin:6px 0; }
+  .home-game .family-care-panel small { font-size:8px; }
+  .home-game .home-builder { top:auto; left:8px; right:8px; bottom:calc(env(safe-area-inset-bottom) + 112px); width:auto; max-height:22dvh; overflow:auto; padding:7px; }
+  .home-game .home-builder-tools { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+  .home-game .home-builder-tools button { min-height:32px; padding:5px 3px; font-size:8px; }
+  .home-game .home-builder small { font-size:8px; }
+  .home-game .home-eating { top:auto; left:8px; right:8px; bottom:calc(env(safe-area-inset-bottom) + 112px); width:auto; max-height:15dvh; overflow:auto; padding:7px; gap:5px; }
+  .home-game .home-eating strong { font-size:9px; }
+  .home-game .home-eating select { min-height:31px; min-width:90px; font-size:9px; }
+  .home-game .home-eating button { min-height:31px; padding:5px 8px; font-size:9px; }
+  .home-game .home-posture-actions { right:8px; bottom:calc(env(safe-area-inset-bottom) + 8px); width:min(48vw,300px); max-height:25dvh; overflow:auto; gap:4px; padding:6px; }
+  .home-game .home-posture-actions button { min-height:32px; padding:5px; font-size:8px; }
+  .home-game .movement-joystick { left:12px; bottom:calc(env(safe-area-inset-bottom) + 12px); width:94px; height:94px; }
+  .home-game .home-hint { left:50%; bottom:calc(env(safe-area-inset-bottom) + 105px); width:44vw; font-size:8px; text-align:center; }
+  .home-game .home-pantry { top:120px; left:8px; right:8px; width:auto; max-height:48dvh; overflow:auto; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .home-game .home-stock { width:38vw; max-height:20dvh; }
+  .home-game .family-care-panel { width:40vw; max-height:23dvh; }
+  .home-game .home-posture-actions { width:52vw; }
+  .home-game .movement-joystick { width:78px; height:78px; }
+  .home-game .home-hint { display:none; }
+}
