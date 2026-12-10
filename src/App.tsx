@@ -31,8 +31,8 @@ function BirthdayCelebration({ onClose }: { onClose: () => void }) {
 }
 
 function isBirthdayEventActive(date = new Date()): boolean {
-  const start = new Date(date.getFullYear(), 11, 14, 0, 0, 0, 0)
-  const end = new Date(date.getFullYear(), 11, 15, 0, 0, 0, 0)
+  const start = new Date(date.getFullYear(), 11, 14, 12, 0, 0, 0)
+  const end = new Date(date.getFullYear(), 11, 15, 12, 0, 0, 0)
   return date.getTime() >= start.getTime() && date.getTime() < end.getTime()
 }
 
