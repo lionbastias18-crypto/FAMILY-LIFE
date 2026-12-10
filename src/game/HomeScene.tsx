@@ -476,6 +476,55 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       box(crib,0.045,0.62,0.045,trim,-0.6+i*0.2,1.16,-0.57)
       box(crib,0.045,0.62,0.045,trim,-0.6+i*0.2,1.16,0.57)
     }
+    // Carrito de bebé low-poly estacionado junto a la cuna.
+    const babyStroller = new THREE.Group()
+    babyStroller.position.set(-3.55,0,-4.75)
+    const strollerFrame = material('#647f87')
+    const strollerFabric = material('#d98eaa')
+    const strollerCanopy = material('#f1d7df')
+    const strollerMetal = material('#aeb8ba')
+    // Chasis inferior y cesta.
+    box(babyStroller,0.82,0.12,0.82,strollerFrame,0,0.48,0.02)
+    box(babyStroller,0.68,0.2,0.5,material('#879ca0'),0,0.57,0.04)
+    // Asiento acolchado con respaldo inclinado hacia el manillar.
+    const strollerSeat = box(babyStroller,0.68,0.18,0.58,strollerFabric,0,0.92,-0.12)
+    strollerSeat.rotation.x=-0.18
+    const strollerBack = box(babyStroller,0.68,0.72,0.14,strollerFabric,0,1.18,-0.38)
+    strollerBack.rotation.x=-0.16
+    box(babyStroller,0.76,0.12,0.14,strollerCanopy,0,0.94,0.22)
+    // Capota arqueada y visera.
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.48,10,7,0,Math.PI*2,0,Math.PI/2),strollerCanopy)
+    canopy.scale.set(0.9,0.72,0.82)
+    canopy.position.set(0,1.67,-0.28)
+    babyStroller.add(canopy)
+    box(babyStroller,0.72,0.08,0.24,strollerCanopy,0,1.43,0.05)
+    // Manillar y tubos laterales del chasis.
+    for(const side of [-1,1]){
+      const rail = new THREE.Mesh(new THREE.CapsuleGeometry(0.035,0.72,3,6),strollerFrame)
+      rail.position.set(side*0.39,0.91,0.24)
+      rail.rotation.x=-0.38
+      babyStroller.add(rail)
+      const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.5,3,6),strollerFrame)
+      handle.position.set(side*0.39,1.17,0.62)
+      handle.rotation.x=Math.PI/2
+      babyStroller.add(handle)
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.19,0.09,12),strollerMetal)
+      wheel.position.set(side*0.47,0.2,0.29)
+      wheel.rotation.z=Math.PI/2
+      babyStroller.add(wheel)
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.1,10),strollerFrame)
+      hub.position.copy(wheel.position)
+      hub.rotation.copy(wheel.rotation)
+      babyStroller.add(hub)
+      const frontWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.075,10),strollerMetal)
+      frontWheel.position.set(side*0.43,0.14,-0.39)
+      frontWheel.rotation.z=Math.PI/2
+      babyStroller.add(frontWheel)
+    }
+    // Evita que el objeto decorativo altere los límites de movimiento del jugador.
+    babyStroller.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
+    scene.add(babyStroller)
+
     let babyCarried=false
     const cribBaby = new THREE.Group()
     crib.add(cribBaby)
@@ -564,6 +613,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const updateDaughterAppearance = (age:number) => {
       const modelIndex = age <= 0 ? -1 : age <= 2 ? 0 : age <= 5 ? 1 : age <= 12 ? 2 : age <= 17 ? 3 : 4
       cribBaby.visible = age <= 0 && !babyCarried
+      babyStroller.visible = age <= 0
       carriedBaby.visible = age <= 0 && babyCarried
       daughterStageModels.forEach((model,index)=>{ model.visible = index === modelIndex })
     }
