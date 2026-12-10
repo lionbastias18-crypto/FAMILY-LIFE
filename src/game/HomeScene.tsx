@@ -473,8 +473,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       </div>
       <div className="home-hint">Desliza la pantalla para mirar · Joystick para caminar</div>
       <div className="home-posture-actions">
-        <button className="hud-back" disabled={lying} onClick={() => window.dispatchEvent(new Event('family-life-toggle-seat'))}>{'🍽️ '}{'Sentarse / levantarse'}</button>
-        <button className="hud-back" disabled={sitting} onClick={() => window.dispatchEvent(new Event('family-life-toggle-bed'))}>{'🛏️ '}{'Acostarse / despertar'}</button>
+        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-seat'))}>{'🍽️ '}{'Sentarse / levantarse'}</button>
+        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-bed'))}>{'🛏️ '}{'Acostarse / despertar'}</button>
       </div>
     </main>
   )
