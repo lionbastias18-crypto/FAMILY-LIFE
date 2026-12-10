@@ -5,6 +5,7 @@ import SupermarketScene from './game/SupermarketScene'
 import ShoppingDistrictScene from './game/ShoppingDistrictScene'
 import HospitalDepartureScene from './game/HospitalDepartureScene'
 import { scheduleBirthdayReminders } from './birthdayNotifications'
+import { advanceGameMinutes, advanceToNextMorning, readGameCalendar, saveGameCalendar, GAME_MINUTES_PER_REAL_SECOND, type GameCalendar } from './game/gameCalendar'
 
 type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district'
 
@@ -25,6 +26,27 @@ function BirthdayCelebration({ onClose }: { onClose: () => void }) {
         <div className="birthday-cake" aria-label="Torta de cumpleaños"><span>🎂</span><b>¡Felicidades!</b></div>
         <p className="birthday-message">Un día lleno de cariño, alegría y recuerdos en familia.</p>
         <button className="primary-button birthday-thanks" onClick={onClose}>¡Gracias, familia!</button>
+      </section>
+    </div>
+  )
+}
+
+function DaughterBirthdayCelebration({ name, age, onClose }: { name: string; age: number; onClose: () => void }) {
+  return (
+    <div className="birthday-overlay">
+      <section className="birthday-scene daughter-birthday-scene" role="dialog" aria-modal="true" aria-labelledby="daughter-birthday-title">
+        <div className="birthday-confetti" aria-hidden="true">🎈 ✨ 🎉 🎊 ✨ 🎈</div>
+        <h2 id="daughter-birthday-title">¡Feliz cumpleaños, {name}!</h2>
+        <p>¡Hoy cumples {age} {age === 1 ? 'año' : 'años'}! 💗</p>
+        <div className="birthday-family" aria-label="La familia celebra el cumpleaños">
+          <div className="birthday-person"><span className="birthday-avatar">👶🏻</span><b>{name}</b></div>
+          <div className="birthday-person"><span className="birthday-avatar">👩🏻</span><b>Mamá</b></div>
+          <div className="birthday-person"><span className="birthday-avatar">👨🏻</span><b>Papá</b></div>
+          <div className="birthday-person"><span className="birthday-avatar">👵🏻</span><b>Abuela</b></div>
+        </div>
+        <div className="birthday-cake" aria-label="Torta de cumpleaños"><span>🎂</span><b>¡A celebrar en familia!</b></div>
+        <p className="birthday-message">Un nuevo año, nuevas aventuras y muchos recuerdos juntos.</p>
+        <button className="primary-button birthday-thanks" onClick={onClose}>¡A celebrar!</button>
       </section>
     </div>
   )
@@ -56,6 +78,41 @@ export default function App() {
   const [showBirthday, setShowBirthday] = useState(false)
   const [birthdayStatus, setBirthdayStatus] = useState('')
   const [birthdayEventActive, setBirthdayEventActive] = useState(() => isBirthdayEventActive())
+  const [gameCalendar, setGameCalendar] = useState<GameCalendar>(() => readGameCalendar())
+  const [showDaughterBirthday, setShowDaughterBirthday] = useState(() => readGameCalendar().pendingBirthdayAge !== null)
+  const [isGameSleeping, setIsGameSleeping] = useState(false)
+
+  useEffect(() => {
+    if (scene === 'menu') return
+    let previous = performance.now()
+    const tick = () => {
+      if (document.visibilityState !== 'visible' || isGameSleeping) { previous = performance.now(); return }
+      const now = performance.now()
+      const elapsedSeconds = Math.floor((now - previous) / 1000)
+      if (elapsedSeconds > 0) {
+        previous += elapsedSeconds * 1000
+        setGameCalendar(current => advanceGameMinutes(current, elapsedSeconds * GAME_MINUTES_PER_REAL_SECOND))
+      }
+    }
+    const timer = window.setInterval(tick, 250)
+    const resetClock = () => { previous = performance.now() }
+    document.addEventListener('visibilitychange', resetClock)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', resetClock) }
+  }, [scene, isGameSleeping])
+
+  useEffect(() => { saveGameCalendar(gameCalendar) }, [gameCalendar])
+
+  useEffect(() => {
+    const onSleepAdvance = () => { setGameCalendar(current => advanceToNextMorning(current)); setIsGameSleeping(true) }
+    const onSleepEnd = () => setIsGameSleeping(false)
+    window.addEventListener('family-life-sleep-advance', onSleepAdvance)
+    window.addEventListener('family-life-sleep-end', onSleepEnd)
+    return () => { window.removeEventListener('family-life-sleep-advance', onSleepAdvance); window.removeEventListener('family-life-sleep-end', onSleepEnd) }
+  }, [])
+
+  useEffect(() => {
+    if (gameCalendar.pendingBirthdayAge !== null) setShowDaughterBirthday(true)
+  }, [gameCalendar.pendingBirthdayAge])
 
   useEffect(() => {
     if (scene !== 'menu') {
@@ -99,6 +156,13 @@ export default function App() {
 
   const closeBirthday = () => setShowBirthday(false)
   const birthdayLayer = showBirthday ? <BirthdayCelebration onClose={closeBirthday} /> : null
+  const closeDaughterBirthday = () => {
+    setShowDaughterBirthday(false)
+    setGameCalendar(current => ({ ...current, pendingBirthdayAge: null }))
+  }
+  const daughterBirthdayLayer = showDaughterBirthday && gameCalendar.pendingBirthdayAge !== null
+    ? <DaughterBirthdayCelebration name={babyName || 'tu hija'} age={gameCalendar.pendingBirthdayAge} onClose={closeDaughterBirthday} />
+    : null
   const birthdayButton = birthdayEventActive ? <button className="birthday-floating-button" onClick={() => setShowBirthday(true)}>🎂 Evento de cumpleaños: Lion</button> : null
 
   const startFamily = () => {
@@ -111,11 +175,11 @@ export default function App() {
 
   const saveControl = scene !== 'menu' ? <><button className="game-save-button" onClick={saveGame}>💾 Guardar</button>{saveStatus && <div className="game-save-status" role="status">{saveStatus}</div>}</> : null
 
-  if (scene === 'hospital') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
-  if (scene === 'departure') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} /></>
-  if (scene === 'home') return <>{saveControl}{birthdayButton}{birthdayLayer}<HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} /></>
-  if (scene === 'market') return <>{saveControl}{birthdayButton}{birthdayLayer}<SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} /></>
-  if (scene === 'district') return <>{saveControl}{birthdayButton}{birthdayLayer}<ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} /></>
+  if (scene === 'hospital') return <>{saveControl}{birthdayButton}{birthdayLayer}{daughterBirthdayLayer}<HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
+  if (scene === 'departure') return <>{saveControl}{birthdayButton}{birthdayLayer}{daughterBirthdayLayer}<HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} /></>
+  if (scene === 'home') return <>{saveControl}{birthdayButton}{birthdayLayer}{daughterBirthdayLayer}<HomeScene babyName={babyName} calendar={gameCalendar} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} /></>
+  if (scene === 'market') return <>{saveControl}{birthdayButton}{birthdayLayer}{daughterBirthdayLayer}<SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} /></>
+  if (scene === 'district') return <>{saveControl}{birthdayButton}{birthdayLayer}{daughterBirthdayLayer}<ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} /></>
 
   return (
     <>
@@ -149,6 +213,7 @@ export default function App() {
       </main>
       {birthdayButton}
       {birthdayLayer}
+      {daughterBirthdayLayer}
     </>
   )
 }

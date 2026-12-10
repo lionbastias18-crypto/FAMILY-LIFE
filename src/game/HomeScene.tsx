@@ -2,6 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
+import { formatGameDate, formatGameTime, getDaughterAgeStage, GAME_DAYS_PER_YEAR, type GameCalendar } from './gameCalendar'
+
+function calendarScale(age: number): number {
+  if (age <= 0) return 1
+  if (age <= 2) return 1.08 + age * 0.04
+  if (age <= 5) return 1.2 + (age - 2) * 0.035
+  if (age <= 12) return 1.31 + (age - 5) * 0.018
+  return 1.44 + (age - 12) * 0.012
+}
 
 function getBabyOutfitPalette(): { main: string; accent: string; detail: string } {
   try {
@@ -19,7 +28,7 @@ function getBabyOutfitPalette(): { main: string; accent: string; detail: string 
   return { main: '#d98eaa', accent: '#fff0f4', detail: '#a94e79' }
 }
 
-type HomeSceneProps = { babyName: string; onBackToHospital: () => void; onGoMarket: () => void; onGoDistrict: () => void }
+type HomeSceneProps = { babyName: string; calendar: GameCalendar; onBackToHospital: () => void; onGoMarket: () => void; onGoDistrict: () => void }
 
 function readHousehold(): HouseholdSave {
   try {
@@ -30,8 +39,10 @@ function readHousehold(): HouseholdSave {
   } catch { return INITIAL_HOUSEHOLD }
 }
 
-export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGoDistrict }: HomeSceneProps) {
+export default function HomeScene({ babyName, calendar, onBackToHospital, onGoMarket, onGoDistrict }: HomeSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
+  const daughterAgeRef = useRef(calendar.daughterAge)
+  useEffect(() => { daughterAgeRef.current = calendar.daughterAge }, [calendar.daughterAge])
   const joystickRef = useRef<HTMLDivElement>(null)
   const joystickPointer = useRef<number | null>(null)
   const [stick, setStick] = useState({ x: 0, y: 0 })
@@ -493,6 +504,34 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     carriedBaby.rotation.x=-0.12
     carriedBaby.visible=false
     camera.add(carriedBaby)
+    // Desde los 2 años, la niña sale de la cuna y usa un modelo de pie de bajo poligonaje.
+    const grownDaughter = group(-4.05,0,-4.15)
+    const daughterSkin = material('#f1d7c3')
+    const daughterClothes = material(babyPalette.main)
+    const daughterHair = material('#76513f')
+    const daughterLegs = material('#6c7895')
+    const daughterHead = sphere(grownDaughter,0.205,daughterSkin,0,1.43,0.035)
+    daughterHead.userData.noCollision=true
+    const daughterHairCap = sphere(grownDaughter,0.22,daughterHair,0,1.55,-0.025,1.04,0.62,1.02)
+    daughterHairCap.userData.noCollision=true
+    const daughterTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.145,0.32,3,7),daughterClothes)
+    daughterTorso.position.set(0,0.98,0)
+    daughterTorso.userData.noCollision=true
+    grownDaughter.add(daughterTorso)
+    for (const side of [-1,1]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052,0.27,3,6),daughterClothes)
+      arm.position.set(side*0.205,1.0,0)
+      arm.rotation.z=side*0.12
+      arm.userData.noCollision=true
+      grownDaughter.add(arm)
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.065,0.3,3,6),daughterLegs)
+      leg.position.set(side*0.085,0.39,0)
+      leg.userData.noCollision=true
+      grownDaughter.add(leg)
+      const eye = sphere(grownDaughter,0.018,material('#46505a'),side*0.072,1.46,0.22)
+      eye.userData.noCollision=true
+    }
+    grownDaughter.visible=false
     const eatingProp=new THREE.Group()
     const foodVisual=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),material('#e5a64d'))
     foodVisual.scale.set(1.0,0.72,0.72);eatingProp.add(foodVisual)
@@ -735,10 +774,13 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       }
       sleeping=!sleeping
       pitch=sleeping?0.32:0.12
-      setMessage(sleeping?'Estás durmiendo. Pulsa Dormir / despertar para despertar.':'Despertaste. Sigues acostado; puedes levantarte.')
+      if (sleeping) window.dispatchEvent(new Event('family-life-sleep-advance'))
+      else window.dispatchEvent(new Event('family-life-sleep-end'))
+      setMessage(sleeping?'Dormiste hasta la mañana. El calendario avanzó. Pulsa Dormir / despertar para despertar.':'Despertaste. Sigues acostado; puedes levantarte.')
     }
     const onBabyToggle=()=>{
       if(!babyCarried){
+        if (daughterAgeRef.current >= 2) { setMessage(`${babyName} ya está más grande y puede caminar por la casa.`); return }
         const distance=Math.hypot(camera.position.x-crib.position.x,camera.position.z-crib.position.z)
         if(distance>2.6){
           setMessage(`Acércate a la cuna de ${babyName} para cargarla.`)
@@ -810,10 +852,11 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; const daughterAge=daughterAgeRef.current; const ageScale=calendarScale(daughterAge); cribBaby.visible=daughterAge<2&&!babyCarried; cribBaby.scale.setScalar(Math.min(ageScale,1.16)); cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.visible=babyCarried&&daughterAge<2; carriedBaby.scale.setScalar(ageScale); carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; grownDaughter.visible=daughterAge>=2; grownDaughter.scale.setScalar(0.66+daughterAge*0.025); grownDaughter.rotation.y=Math.sin(t*0.55)*0.045; eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
     animate()
 
     return () => {
+      if (sleeping) window.dispatchEvent(new Event('family-life-sleep-end'))
       active=false; cancelAnimationFrame(frame); observer.disconnect()
       physicsPlayer?.dispose(); physicsPlayer=null
       window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('family-life-toggle-baby',onBabyToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
@@ -834,6 +877,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button className="hud-back" onClick={onGoMarket}>🛒 Supermercado</button>
       </header>
       <div className="game-message">{message}</div>
+      <aside className="home-calendar-chip" aria-label="Calendario interno de FAMILY LIFE"><strong>🕒 {formatGameTime(calendar.minuteOfDay)}</strong><span>{formatGameDate(calendar)}</span><small>🎂 {babyName}: {calendar.daughterAge} {calendar.daughterAge === 1 ? 'año' : 'años'} · {getDaughterAgeStage(calendar.daughterAge)}</small><small>{calendar.daughterAge < 18 ? `Faltan ${GAME_DAYS_PER_YEAR - calendar.daysTowardBirthday} días de juego para su cumpleaños` : 'Etapa adulta'}</small></aside>
       <div className="home-crosshair" aria-hidden="true"><span /></div>
       <div className="home-room-label">SALA · COCINA · COMEDOR · DORMITORIOS · 👶 {babyName}</div>
       <div className={`home-stock portrait-panel ${mobilePanel==='inventory'?'portrait-panel-open':''}`}>
