@@ -122,6 +122,11 @@ h1 span { color: #f4bd7e; }
 /* Explorable low-poly family home */
 .home-game { background:#b9d0d1; }
 .home-room-label { position:absolute; top:max(70px,calc(env(safe-area-inset-top) + 70px)); left:50%; transform:translateX(-50%); padding:8px 12px; border:1px solid #ffffffa8; border-radius:20px; background:#f7faf0dd; color:#455668; font-size:9px; font-weight:800; letter-spacing:1px; white-space:nowrap; pointer-events:none; }
+.home-calendar-chip { position:absolute; z-index:16; top:max(108px,calc(env(safe-area-inset-top) + 108px)); left:50%; transform:translateX(-50%); display:grid; gap:3px; width:min(54vw,360px); padding:8px 12px; border:1px solid #ffffffc9; border-radius:13px; background:#f7faf0ed; color:#34465a; text-align:center; box-shadow:0 5px 18px #23354a22; pointer-events:none; }
+.home-calendar-chip strong { font-size:13px; }
+.home-calendar-chip span { font-size:10px; font-weight:800; }
+.home-calendar-chip small { font-size:9px; line-height:1.25; }
+.daughter-birthday-scene { border-color:#f3b4d0; background:linear-gradient(160deg,#fff8f4,#ffe2ef 58%,#e8e2ff); }
 .home-stock { position:absolute; top:max(112px,calc(env(safe-area-inset-top) + 112px)); left:14px; display:grid; gap:7px; padding:10px; border:1px solid #ffffffaa; border-radius:14px; background:#f7faf0e8; color:#34465a; box-shadow:0 5px 18px #26344722; font-size:11px; }
 .home-stock span { display:flex; justify-content:space-between; gap:14px; }
 .home-stock b { color:#28734d; }
@@ -355,6 +360,9 @@ h1 span { color: #f4bd7e; }
   .home-game .hud-back { min-height:34px; padding:6px 8px; font-size:10px; }
   .home-game .game-message { top:58px; left:50%; width:min(76vw,420px); max-height:48px; overflow:auto; padding:7px 10px; font-size:10px; }
   .home-game .home-room-label { top:106px; left:50%; max-width:75vw; font-size:8px; }
+  .home-game .home-calendar-chip { top:132px; width:min(58vw,330px); padding:6px 8px; gap:2px; }
+  .home-game .home-calendar-chip strong { font-size:11px; }
+  .home-game .home-calendar-chip small { font-size:8px; }
   .home-game .home-stock { top:120px; left:8px; right:auto; width:min(180px,39vw); max-height:24dvh; overflow:auto; padding:7px; gap:5px; }
   .home-game .home-stock button { min-height:31px; padding:5px 6px; font-size:9px; }
   .home-game .family-care-panel { top:120px; right:8px; left:auto; width:min(190px,41vw); max-height:27dvh; overflow:auto; padding:8px; font-size:9px; }
