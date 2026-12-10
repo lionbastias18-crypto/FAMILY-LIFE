@@ -30,13 +30,16 @@ export default function App() {
   const [birthdayStatus, setBirthdayStatus] = useState('')
 
   useEffect(() => {
-    if (!isBirthdayToday()) return
-    const year = new Date().getFullYear()
-    const seenKey = `family-life-birthday-celebrated-${year}`
-    if (localStorage.getItem(seenKey) !== 'yes') {
-      localStorage.setItem(seenKey, 'yes')
-      setShowBirthday(true)
+    if (isBirthdayToday()) {
+      const year = new Date().getFullYear()
+      const seenKey = `family-life-birthday-celebrated-${year}`
+      if (localStorage.getItem(seenKey) !== 'yes') {
+        localStorage.setItem(seenKey, 'yes')
+        setShowBirthday(true)
+      }
     }
+    // Si ya se concedió el permiso, renueva silenciosamente los próximos cinco cumpleaños.
+    void scheduleBirthdayReminders(false).catch(error => console.error('Birthday reminder refresh failed:', error))
   }, [])
 
   const activateBirthdayReminder = async () => {
