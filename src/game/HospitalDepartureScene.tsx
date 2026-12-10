@@ -38,9 +38,15 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
     }
     // Pasillo de salida con iluminación, señalética y puertas automáticas.
     addBox(scene, 12, .2, 44, floor, 0, -.1, -12)
+    // Pasillo cerrado: pared de fondo, muros laterales y cielo raso.
     addBox(scene, 12, 4, .2, wall, 0, 1.9, -34)
     addBox(scene, .2, 4, 44, wall, -6, 1.9, -12)
     addBox(scene, .2, 4, 44, wall, 6, 1.9, -12)
+    addBox(scene, 11.8, .16, 43.8, material('#edf0eb'), 0, 4.0, -12)
+    // Pared transversal real con hueco de puerta centrado.
+    addBox(scene, 4.95, 4, .22, wall, -3.525, 1.9, -3)
+    addBox(scene, 4.95, 4, .22, wall, 3.525, 1.9, -3)
+    addBox(scene, 2.0, 1.15, .22, wall, 0, 3.425, -3)
     for (let z=-3; z>-29; z-=5) {
       addBox(scene, .08, 3.2, .08, trim, -5.7, 1.7, z)
       addBox(scene, .08, 3.2, .08, trim, 5.7, 1.7, z)
@@ -73,18 +79,52 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
     elevator.add(liftDoors)
     const liftDoorL = addBox(liftDoors, 1, 2.8, .12, material('#8dabb3'), -.5, 1.5, 2.05)
     const liftDoorR = addBox(liftDoors, 1, 2.8, .12, material('#8dabb3'), .5, 1.5, 2.05)
-    // Estacionamiento inferior y vial de salida conectado (sin borde de mapa).
+    // Estacionamiento subterráneo amplio, iluminado y conectado a la salida.
     const parking = material('#727c80')
     const road = material('#59666b')
     const lane = material('#e9dfb4')
-    addBox(scene, 34, .2, 28, parking, 0, -3.42, -48)
-    addBox(scene, 10, .2, 42, road, 0, -3.42, -81)
-    for (let i=0;i<5;i++) addBox(scene, .12, .04, 8, lane, -12+i*6, -3.29, -48)
-    for (let z=-62; z>=-96; z-=7) addBox(scene, .1, .035, 3.2, lane, 0, -3.29, z)
-    addBox(scene, .28, .28, 28, material('#aeb8b5'), -5.2, -3.25, -48)
-    addBox(scene, .28, .28, 28, material('#aeb8b5'), 5.2, -3.25, -48)
-    addBox(scene, .28, .28, 42, material('#aeb8b5'), -5.2, -3.25, -81)
-    addBox(scene, .28, .28, 42, material('#aeb8b5'), 5.2, -3.25, -81)
+    const parkingWall = material('#aeb9ba')
+    addBox(scene, 76, .2, 62, parking, 0, -3.42, -53)
+    addBox(scene, 12, .2, 48, road, 0, -3.42, -106)
+    // Muros perimetrales y pilares estructurales visibles.
+    addBox(scene, 76, 4.2, .35, parkingWall, 0, -1.35, -84)
+    addBox(scene, .35, 4.2, 62, parkingWall, -38, -1.35, -53)
+    addBox(scene, .35, 4.2, 62, parkingWall, 38, -1.35, -53)
+    for (const x of [-30,-18,18,30]) for (const z of [-31,-49,-67]) {
+      addBox(scene, 1.0, 4.0, 1.0, material('#c6ceca'), x, -1.42, z)
+      addBox(scene, 1.16, .16, 1.16, material('#8b9999'), x, .58, z)
+    }
+    // Líneas de circulación y plazas de estacionamiento.
+    for (let x=-30;x<=30;x+=6) addBox(scene,.11,.035,12,lane,x,-3.29,-52)
+    for (const z of [-33,-43,-55,-65,-75]) {
+      for (const x of [-27,-21,-15,-9,9,15,21,27]) {
+        addBox(scene,.09,.035,5.0,lane,x,-3.29,z)
+      }
+    }
+    // Carretera de salida unida físicamente al estacionamiento.
+    for (let z=-87;z>=-126;z-=8) addBox(scene,.12,.035,3.6,lane,0,-3.29,z)
+    addBox(scene,.28,.28,62,parkingWall,-37.5,-3.25,-53)
+    addBox(scene,.28,.28,62,parkingWall,37.5,-3.25,-53)
+    // Autos estacionados de otros visitantes, con carrocerías variadas.
+    const parkedColors = ['#b96f61','#d3d5d0','#5e819d','#c3a36b','#728b78','#8b7d9d','#d2d1c8','#6c8790']
+    const makeParkedCar = (x:number,z:number,index:number) => {
+      const g = new THREE.Group()
+      g.position.set(x,-3.32,z)
+      g.rotation.y = index%2===0 ? Math.PI : 0
+      scene.add(g)
+      const paint=material(parkedColors[index%parkedColors.length],.62)
+      addBox(g,1.85,.58,3.75,paint,0,.68,0)
+      addBox(g,1.48,.78,1.95,paint,0,1.28,-.12)
+      addBox(g,1.36,.58,1.78,glass,0,1.31,-.12)
+      for(const wx of [-.98,.98]) for(const wz of [-1.18,1.18]) {
+        const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.2,9),tire)
+        wheel.rotation.z=Math.PI/2; wheel.position.set(wx,.38,wz); g.add(wheel)
+      }
+      addBox(g,1.55,.12,.08,material('#fff0c4'),0,.78,-1.9)
+      addBox(g,1.55,.12,.08,material('#d96e69'),0,.78,1.9)
+      return g
+    }
+    ;[[-27,-31],[-15,-31],[15,-31],[27,-31],[-27,-57],[-15,-57],[15,-57],[27,-57]].forEach(([x,z],i)=>makeParkedCar(x,z,i))
     // Auto familiar gratuito comprado por papá: modelo low-poly completo.
     const car = new THREE.Group()
     scene.add(car)
@@ -111,12 +151,24 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
     // Papá al volante, visible a través del parabrisas.
     const dad = new THREE.Group()
     dad.position.set(-.42,.98,-.92); car.add(dad)
-    const dadBody = new THREE.Mesh(new THREE.CapsuleGeometry(.25,.48,3,7), material('#52788b'))
+    const driverClothes = material('#527f91')
+    const driverSkin = material('#dba78b')
+    const dadBody = new THREE.Mesh(new THREE.CapsuleGeometry(.25,.48,4,9), driverClothes)
     dadBody.position.y=.25; dad.add(dadBody)
-    const dadHead = new THREE.Mesh(new THREE.SphereGeometry(.2,10,8), material('#dba78b'))
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(.07,.085,.13,8),driverSkin)
+    neck.position.y=.57; dad.add(neck)
+    const dadHead = new THREE.Mesh(new THREE.SphereGeometry(.2,12,10), driverSkin)
     dadHead.position.y=.72; dad.add(dadHead)
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(.205,10,7,0,Math.PI*2,0,Math.PI*.55), dark)
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(.205,12,8,0,Math.PI*2,0,Math.PI*.55), dark)
     hair.position.y=.78; dad.add(hair)
+    for(const side of [-1,1]) {
+      const eye=new THREE.Mesh(new THREE.SphereGeometry(.015,7,6),dark)
+      eye.position.set(side*.065,.735,-.184); dad.add(eye)
+      const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.27,3,7),driverClothes)
+      arm.position.set(side*.22,.34,-.10); arm.rotation.z=side*.55; dad.add(arm)
+      const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,8,7),driverSkin)
+      hand.position.set(side*.28,.22,-.28); dad.add(hand)
+    }
     // Bebé envuelta en mantita rosada, acompañando el viaje.
     const babyBundle = new THREE.Group()
     babyBundle.position.set(.48,1.02,-.18); car.add(babyBundle)
@@ -165,13 +217,13 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
         if(t>9) updateCaption(3,'Llegan al estacionamiento. Papá abre el auto familiar.')
       } else if(t<14) {
         const p=(t-11)/3
-        camera.position.set(-3.2+p*3.2,-1.65,-34-p*14/3)
-        camera.lookAt(0,-2.05,-48)
+        camera.position.set(-3.2+p*3.2,-1.72,-34-p*14/3)
+        camera.lookAt(0,-2.25,-53)
         if(t>12) updateCaption(4,`Subes al auto con ${babyName || 'la bebé'}; papá se pone al volante.`)
       } else if(t<20) {
         const p=(t-14)/6
         car.position.z=-48-p*24
-        camera.position.set(0,-.85,-40-p*24)
+        camera.position.set(0,-1.72,-40-p*24)
         camera.lookAt(0,-2.05,-48-p*24)
         if(t>15) updateCaption(5,'Papá conduce de regreso a casa. ¡Comienza una nueva etapa!')
       } else {
