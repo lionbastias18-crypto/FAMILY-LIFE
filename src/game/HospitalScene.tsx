@@ -107,6 +107,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 60)
     camera.position.set(-2.45, 1.04, 0.98)
     camera.rotation.order = 'YXZ'
+    scene.add(camera)
 
     const carriedBag = new THREE.Group()
     const bagMaterial = new THREE.MeshStandardMaterial({ color: '#c99a63', roughness: 1 })
@@ -193,8 +194,10 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     block(1.12, 0.18, 0.82, mat('#f3eee5'), 2.15, 0.88, -1.0)
     // Bebé acostada en la cuna: cabeza, carita y cuerpo envuelto con proporciones naturales.
     const babyGroup = new THREE.Group()
-    babyGroup.position.set(-1.55, 0.98, 0.12)
-    scene.add(babyGroup)
+    // La mamá comienza sosteniendo a su bebé; el modelo queda unido a la cámara y acompaña cada movimiento.
+    babyGroup.position.set(0.12, -0.38, -0.82)
+    babyGroup.scale.setScalar(0.82)
+    camera.add(babyGroup)
     const skinMat = mat('#f1c7ad')
     const babyClothMat = mat('#f1d7c3')
     const babyHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), skinMat)
@@ -262,12 +265,13 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     let yaw = -0.82
     let pitch = 0.12
     let lyingInBed = true
+    let babyHeld = true
     let dadGreeting = false
     let babyCareUntil = 0
     const babyPosition = new THREE.Vector3(-1.55, 1.13, 0.12)
     const dadPosition = new THREE.Vector3(-0.35, 1.63, -0.15)
     const onBabyCare = () => {
-      if (camera.position.distanceTo(babyPosition) > 2.7) {
+      if (!babyHeld && camera.position.distanceTo(babyPosition) > 2.7) {
         setMessage('Acércate a la cuna para revisar a tu bebé.')
         return
       }
@@ -297,7 +301,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
       setMessage('Papá: «Lo estamos haciendo juntos. Nuestra pequeña está muy bien acompañada».')
     }
     const onFeedBaby = () => {
-      if (camera.position.distanceTo(babyPosition) > 2.7) {
+      if (!babyHeld && camera.position.distanceTo(babyPosition) > 2.7) {
         setMessage('Acércate a la cuna para darle su toma.')
         return
       }
@@ -308,6 +312,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     const onGetOutOfBed = () => {
       if (!lyingInBed) return
       lyingInBed = false
+      babyHeld = true
       physicsPlayer?.teleport(-0.55, 1.62, 1.95)
       camera.rotation.z = 0
       setMessage('Te has levantado de la cama. Puedes moverte por la habitación.')
@@ -387,7 +392,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
           hunger: Math.max(20, previous.hunger - 1.1)
         }))
       }
-      babyGroup.position.y = 0.98 + Math.sin(elapsed * 1.7) * 0.018
+      babyGroup.position.y = -0.38 + Math.sin(elapsed * 1.7) * 0.012
       blanket.position.y = 0.115 + Math.sin(elapsed * 1.7) * 0.018
       // Rutina local de papá: cambia suavemente su posición y mira a la bebé.
       dadGroup.position.x = -0.35 + Math.sin(elapsed * 0.32) * 0.08
