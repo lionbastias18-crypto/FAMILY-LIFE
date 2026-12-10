@@ -259,41 +259,49 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     // Cocina/comedor: entrada ancha y alineada con el pasillo.
     box(scene,1.9,innerH,0.16,wall,-7.95,innerY,-2.55)
     box(scene,0.9,innerH,0.16,wall,-5.35,innerY,-2.55)
-    // Dormitorios: paso central de 1.2 m.
-    box(scene,0.16,innerH,0.9,wall,2.1,innerY,3.75)
-    box(scene,0.16,innerH,1.1,wall,2.1,innerY,5.95)
-    // División lateral derecha con puerta centrada.
-    box(scene,0.9,innerH,0.16,wall,5.15,innerY,1.9)
-    box(scene,0.9,innerH,0.16,wall,7.25,innerY,1.9)
+    // Dormitorios: tabique completo de lado a lado, dejando solo el hueco de la puerta.
+    box(scene,0.16,innerH,2.3,wall,2.1,innerY,3.05)
+    box(scene,0.16,innerH,1.6,wall,2.1,innerY,6.2)
+    // Pared transversal del dormitorio, con hueco exacto para la puerta.
+    box(scene,3.5,innerH,0.16,wall,3.85,innerY,1.9)
+    box(scene,2.2,innerH,0.16,wall,7.9,innerY,1.9)
     // Cielo interior un poco más alto que los tabiques.
     box(scene,17.7,0.16,13.7,material('#eee9df'),0,4.32,0)
-    // Puertas con marco y hoja abatible automática al acercarse.
-    const houseDoors:THREE.Group[]=[]
+    // Puertas orientadas en el mismo eje que el tabique donde están instaladas.
+    const houseDoors:{hinge:THREE.Group;axis:'z'|'x';x:number;z:number}[]=[]
     const addDoor=(x:number,z:number,axis:'z'|'x')=>{
       const frame=new THREE.Group();frame.position.set(x,0,z);scene.add(frame)
-      const alongZ=axis==='z', span=1.18, thick=0.12, height=2.72
-      const postMat=trim, doorMat=material('#a97550')
-      if(alongZ){
-        box(frame,thick,height,thick,postMat,-span/2, height/2,0)
-        box(frame,thick,height,thick,postMat, span/2, height/2,0)
-        box(frame,span+thick,thick,thick,postMat,0,height,0)
-      }else{
+      const span=1.18,thick=0.12,height=2.72
+      const postMat=trim,doorMat=material('#a97550')
+      if(axis==='z'){
         box(frame,thick,height,thick,postMat,0,height/2,-span/2)
-        box(frame,thick,height,thick,postMat,0,height/2, span/2)
+        box(frame,thick,height,thick,postMat,0,height/2,span/2)
         box(frame,thick,thick,span+thick,postMat,0,height,0)
+      }else{
+        box(frame,thick,height,thick,postMat,-span/2,height/2,0)
+        box(frame,thick,height,thick,postMat,span/2,height/2,0)
+        box(frame,span+thick,thick,thick,postMat,0,height,0)
       }
       const hinge=new THREE.Group()
-      if(alongZ){hinge.position.set(-span/2,0,0);const leaf=box(hinge,span-0.08,height-0.08,0.07,doorMat,span/2,(height-0.08)/2,0);leaf.userData.noCollision=true;box(leaf,0.035,0.1,0.025,trim,span*0.36,1.25,-0.05)}
-      else{hinge.position.set(0,0,-span/2);const leaf=box(hinge,0.07,height-0.08,span-0.08,doorMat,0,(height-0.08)/2,span/2);leaf.userData.noCollision=true;box(leaf,0.025,0.1,0.035,trim,0.05,1.25,span*0.36)}
-      frame.add(hinge);houseDoors.push(hinge)
-      return frame
+      if(axis==='z'){
+        hinge.position.set(0,0,-span/2)
+        const leaf=box(hinge,0.07,height-0.08,span-0.08,doorMat,0,(height-0.08)/2,span/2)
+        leaf.userData.noCollision=true
+        box(leaf,0.025,0.1,0.035,trim,0.05,1.25,span*0.36)
+      }else{
+        hinge.position.set(-span/2,0,0)
+        const leaf=box(hinge,span-0.08,height-0.08,0.07,doorMat,span/2,(height-0.08)/2,0)
+        leaf.userData.noCollision=true
+        box(leaf,0.035,0.1,0.025,trim,span*0.36,1.25,-0.05)
+      }
+      frame.add(hinge);houseDoors.push({hinge,axis,x,z})
     }
     addDoor(-1.4,-4.0,'z')
     addDoor(-6.4,-2.55,'x')
     addDoor(2.1,4.8,'z')
     addDoor(6.2,1.9,'x')
 
-    // Ventanas y marcos.
+        // Ventanas y marcos.
     for (const [x, z, rot] of [[-5,-6.86,0],[4,-6.86,0],[-8.86,1,Math.PI/2],[8.86,-3,Math.PI/2]] as number[][]) {
       const vertical = Math.abs(rot) > 0.1
       const pane = box(scene, vertical ? 0.12 : 2.0, 1.35, vertical ? 1.8 : 0.12, glass, x, 2.65, z)
@@ -796,7 +804,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; houseDoors.forEach(door=>{const world=new THREE.Vector3();door.getWorldPosition(world);const near=Math.hypot(camera.position.x-world.x,camera.position.z-world.z)<1.75;door.rotation.y=THREE.MathUtils.lerp(door.rotation.y,near?-Math.PI/2:0,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
     animate()
 
     return () => {
