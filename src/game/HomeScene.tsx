@@ -482,7 +482,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const eatingProp=new THREE.Group()
     const foodVisual=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),material('#e5a64d'))
     foodVisual.scale.set(1.0,0.72,0.72);eatingProp.add(foodVisual)
-    const foodLeaf=new THREE.Mesh(new THREE.SphereGeometry(0.045,6,5),material('#6c9b63))
+    const foodLeaf=new THREE.Mesh(new THREE.SphereGeometry(0.045,6,5),material('#6c9b63'))
     foodLeaf.position.set(0.02,0.11,0);foodLeaf.scale.set(0.7,0.45,0.35);eatingProp.add(foodLeaf)
     eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.visible=false;camera.add(eatingProp)
 
