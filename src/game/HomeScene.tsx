@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
+import { advanceGameMinutes, advanceToNextMorning, formatGameDate, formatGameTime, GAME_MINUTES_PER_REAL_SECOND, getDaughterAgeStage, readGameCalendar, saveGameCalendar, type GameCalendar } from './gameCalendar'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
 
 function getBabyOutfitPalette(): { main: string; accent: string; detail: string } {
@@ -37,6 +38,21 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [stick, setStick] = useState({ x: 0, y: 0 })
   const [household, setHousehold] = useState<HouseholdSave>(readHousehold)
   const [message, setMessage] = useState('¡Bienvenida a casa! Explora las habitaciones con el joystick.')
+  const [gameCalendar, setGameCalendar] = useState<GameCalendar>(readGameCalendar)
+  const calendarRef = useRef(gameCalendar)
+  const announcedBirthdayRef = useRef<number | null>(null)
+  useEffect(() => { calendarRef.current = gameCalendar; saveGameCalendar(gameCalendar) }, [gameCalendar])
+  useEffect(() => {
+    const timer = window.setInterval(() => setGameCalendar(current => advanceGameMinutes(current, GAME_MINUTES_PER_REAL_SECOND)), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    const birthdayAge = gameCalendar.pendingBirthdayAge
+    if (birthdayAge !== null && announcedBirthdayRef.current !== birthdayAge) {
+      announcedBirthdayRef.current = birthdayAge
+      setMessage(`🎂 ¡Hoy ${babyName} cumple ${birthdayAge} ${birthdayAge === 1 ? 'año' : 'años'}! Puedes iniciar su celebración.`)
+    }
+  }, [gameCalendar.pendingBirthdayAge, babyName])
   const [pantryOpen, setPantryOpen] = useState(false)
   const [foodChoice, setFoodChoice] = useState('banana')
   const [soundEnabled, setSoundEnabled] = useState(true)
@@ -733,9 +749,15 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         setMessage('Primero acuéstate en la cama para poder dormir.')
         return
       }
-      sleeping=!sleeping
+      const startingSleep = !sleeping
+      sleeping=startingSleep
       pitch=sleeping?0.32:0.12
-      setMessage(sleeping?'Estás durmiendo. Pulsa Dormir / despertar para despertar.':'Despertaste. Sigues acostado; puedes levantarte.')
+      if (startingSleep) {
+        const nextMorning = advanceToNextMorning(calendarRef.current)
+        calendarRef.current = nextMorning
+        setGameCalendar(nextMorning)
+      }
+      setMessage(sleeping?'Dormiste y amaneció. El calendario avanzó hasta las 8:00 AM.':'Despertaste. Sigues acostado; puedes levantarte.')
     }
     const onBabyToggle=()=>{
       if(!babyCarried){
@@ -825,6 +847,14 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
   }, [])
 
+  const celebrateDaughterBirthday = () => {
+    const age = gameCalendar.pendingBirthdayAge
+    if (age === null) return
+    setGameCalendar(current => ({ ...current, pendingBirthdayAge: null }))
+    setMessage(`🎉 ¡Feliz cumpleaños, ${babyName}! Ahora tiene ${age} ${age === 1 ? 'año' : 'años'}. La familia está de celebración.`)
+    playHomeSound(760)
+  }
+
   return (
     <main className="hospital-game home-game">
       <div className="hospital-view" ref={mountRef} />
@@ -834,6 +864,12 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button className="hud-back" onClick={onGoMarket}>🛒 Supermercado</button>
       </header>
       <div className="game-message">{message}</div>
+      <section className="home-calendar-panel" style={{position:'absolute',top:76,left:12,zIndex:20,padding:'8px 10px',borderRadius:10,background:'rgba(20,29,38,0.82)',color:'#fff',fontSize:12,lineHeight:1.45,maxWidth:230}}>
+        <strong>📅 {formatGameDate(gameCalendar)}</strong>
+        <div>🕒 {formatGameTime(gameCalendar.minuteOfDay)}</div>
+        <div>👧 {babyName} · {gameCalendar.daughterAge} {gameCalendar.daughterAge === 1 ? 'año' : 'años'} · {getDaughterAgeStage(gameCalendar.daughterAge)}</div>
+        {gameCalendar.pendingBirthdayAge !== null && <button onClick={celebrateDaughterBirthday} style={{marginTop:6,width:'100%'}}>🎂 Celebrar cumpleaños</button>}
+      </section>
       <div className="home-crosshair" aria-hidden="true"><span /></div>
       <div className="home-room-label">SALA · COCINA · COMEDOR · DORMITORIOS · 👶 {babyName}</div>
       <div className={`home-stock portrait-panel ${mobilePanel==='inventory'?'portrait-panel-open':''}`}>
