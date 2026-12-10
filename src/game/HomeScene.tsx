@@ -141,17 +141,33 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     }
 
     // SALA: alfombra, sofá, mesa de centro, televisor y plantas.
-    box(scene, 5.8, 0.035, 4.2, material('#d9c4a2'), -5.2, 0.015, 2.2)
+    box(scene, 5.8, 0.035, 4.2, material('#d9c4a2'), -5.2, 0.015, -0.65)
     const sofa = group(-5.3, 0, 0.25)
+    sofa.rotation.y = Math.PI
     box(sofa, 3.2, 0.55, 1.0, teal, 0, 0.55, 0)
     box(sofa, 3.35, 1.0, 0.28, teal, 0, 0.95, -0.42)
     for (const x of [-1.42, 1.42]) box(sofa, 0.35, 0.82, 1.05, teal, x, 0.78, 0)
     for (const x of [-0.85, 0, 0.85]) box(sofa, 0.58, 0.42, 0.12, cream, x, 0.95, -0.22)
-    const coffee = group(-5.1, 0, 2.2)
+    const coffee = group(-5.1, 0, -1.25)
     box(coffee, 2.0, 0.13, 0.95, lightWood, 0, 0.55, 0)
     for (const x of [-0.82,0.82]) for (const z of [-0.34,0.34]) box(coffee, 0.09, 0.55, 0.09, wood, x, 0.27, z)
-    box(scene, 2.5, 1.25, 0.16, dark, -5.2, 1.65, -6.72)
-    box(scene, 2.35, 0.09, 0.12, material('#26343e'), -5.2, 0.95, -6.58)
+    // Televisor montado en la pared divisoria, justo frente al sofá.
+    box(scene, 2.55, 1.42, 0.14, dark, -5.2, 1.72, -2.39)
+    box(scene, 2.38, 1.25, 0.035, material('#17232c'), -5.2, 1.73, -2.29)
+    box(scene, 2.45, 0.12, 0.42, wood, -5.2, 0.58, -2.12)
+    for (const x of [-6.2, -4.2]) box(scene, 0.08, 0.42, 0.08, wood, x, 0.28, -2.12)
+    // Decoración baja y lámpara de pie para dar escala a la sala.
+    const floorLamp = group(-2.25, 0, 1.1)
+    box(floorLamp, 0.38, 0.06, 0.38, dark, 0, 0.05, 0)
+    box(floorLamp, 0.055, 1.55, 0.055, wood, 0, 0.82, 0)
+    const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 0.38, 8), material('#f2d9a8'))
+    lampShade.position.y = 1.72
+    floorLamp.add(lampShade)
+    // Cuadros decorativos en la pared de la sala.
+    for (const [x, color] of [[-7.8, '#d98d70'], [-6.7, '#8eafaa']] as [number, string][]) {
+      box(scene, 0.82, 0.92, 0.08, wood, x, 2.25, -2.43)
+      box(scene, 0.68, 0.76, 0.035, material(color), x, 2.25, -2.37)
+    }
     const plant = group(-8, 0, 4.8)
     box(plant, 0.62, 0.58, 0.62, wood, 0, 0.3, 0)
     const plantTop = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.2, 7), green)
@@ -230,11 +246,29 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     // DORMITORIO DE LOS PADRES.
     box(scene,4.4,0.035,3.1,material('#d5d4c4'),5.45,0.015,4.85)
     const bed = group(5.6,0,4.9)
-    box(bed,2.8,0.45,2.0,wood,0,0.45,0)
-    box(bed,2.75,0.22,1.92,cream,0,0.8,0)
-    box(bed,2.85,1.05,0.16,wood,0,1.0,-0.98)
-    for (const x of [-0.75,0.75]) box(bed,0.85,0.18,0.62,trim,x,0.98,-0.5)
-    box(scene,1.15,1.3,0.55,wood,7.9,0.65,2.5)
+    // Cama matrimonial más larga, con patas visibles, colchón, edredón y cabecera.
+    box(bed,3.02,0.4,2.72,wood,0,0.3,0)
+    for (const x of [-1.32,1.32]) for (const z of [-1.16,1.16]) box(bed,0.13,0.24,0.13,dark,x,0.12,z)
+    box(bed,2.96,0.2,2.66,cream,0,0.6,0)
+    box(bed,2.9,0.13,1.55,material('#9bb8b0'),0,0.75,0.48)
+    box(bed,3.08,1.12,0.16,wood,0,0.94,-1.34)
+    for (const x of [-0.78,0.78]) {
+      box(bed,0.9,0.17,0.58,trim,x,0.76,-0.83)
+      box(bed,0.94,0.06,0.62,material('#d8e4df'),x,0.86,-0.83)
+    }
+    // Dos mesas de noche con lámparas a ambos lados.
+    for (const x of [-2.0,2.0]) {
+      box(bed,0.58,0.58,0.62,lightWood,x,0.34,-0.15)
+      box(bed,0.62,0.07,0.66,wood,x,0.66,-0.15)
+      const bedsideLamp = group(x,0,-0.15)
+      box(bedsideLamp,0.08,0.42,0.08,dark,0,0.91,0)
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.2,0.22,8),material('#f4dfb4'))
+      shade.position.y=1.23; bedsideLamp.add(shade); bed.add(bedsideLamp)
+    }
+    box(scene,1.15,1.3,0.55,wood,7.65,0.65,4.0)
+    box(scene,1.2,0.08,0.6,trim,7.65,1.34,4.0)
+    // Alfombra suave a los pies de la cama.
+    box(scene,3.7,0.035,0.72,material('#c4b6a0'),5.6,0.015,6.55)
 
     // Papá espera en casa, con una figura low-poly sencilla.
     const dad = group(0.2,0,-1.0)
