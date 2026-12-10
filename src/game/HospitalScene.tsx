@@ -4,14 +4,20 @@ import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 import { buyHouseholdItem, HOUSEHOLD_CATALOG, INITIAL_HOUSEHOLD, type HouseholdSave } from './householdSystem'
 import VehiclePanel from './VehiclePanel'
 
-function getBabyOutfitColor(): string {
+function getBabyOutfitPalette(): { main: string; accent: string; detail: string } {
   try {
     const save = JSON.parse(localStorage.getItem('family-life-household-v1') || '{}')
     const outfit = save.equipped?.babyOutfit
-    if (outfit === 'clothes-baby-floral') return '#d98eaa'
-    if (outfit === 'clothes-baby-yellow') return '#e8c65d'
+    const palettes: Record<string, { main: string; accent: string; detail: string }> = {
+      'clothes-baby-floral': { main: '#d98eaa', accent: '#fff0f4', detail: '#a94e79' },
+      'clothes-baby-yellow': { main: '#e8c65d', accent: '#fff1bd', detail: '#b27a35' },
+      'clothes-baby-blue': { main: '#79b9d5', accent: '#e8f7ff', detail: '#477eaa' },
+      'clothes-baby-mint': { main: '#83c5a8', accent: '#eaffef', detail: '#438c70' },
+      'clothes-baby-lilac': { main: '#ad9bd8', accent: '#f4efff', detail: '#7561a8' }
+    }
+    if (outfit && palettes[outfit]) return palettes[outfit]
   } catch { /* Use the default outfit when no save is available. */ }
-  return '#86b8c7'
+  return { main: '#86b8c7', accent: '#e6f4f6', detail: '#527f91' }
 }
 
 type HospitalSceneProps = { onExit: () => void; onGoHome: () => void }
@@ -216,12 +222,30 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     babyBody.rotation.x = Math.PI / 2
     babyBody.position.set(0, 0.075, 0.035)
     babyGroup.add(babyBody)
-    // Ropa unida al mismo grupo y colocada por encima del torso, nunca debajo.
-    const outfitMat = mat(getBabyOutfitColor())
+    // Enterito unido al bebé: mangas, cuello y botones siguen el mismo grupo.
+    const babyPalette = getBabyOutfitPalette()
+    const outfitMat = mat(babyPalette.main)
     const babyOutfit = new THREE.Mesh(new THREE.CapsuleGeometry(0.158, 0.30, 4, 10), outfitMat)
     babyOutfit.rotation.x = Math.PI / 2
     babyOutfit.position.set(0, 0.112, 0.035)
     babyGroup.add(babyOutfit)
+    const outfitAccentMat = mat(babyPalette.accent)
+    const outfitDetailMat = mat(babyPalette.detail)
+    const collar = new THREE.Mesh(new THREE.SphereGeometry(0.075, 9, 7), outfitAccentMat)
+    collar.scale.set(1.35, 0.34, 0.72)
+    collar.position.set(0, 0.225, -0.105)
+    babyGroup.add(collar)
+    for (const side of [-1, 1]) {
+      const cuff = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 6), outfitAccentMat)
+      cuff.scale.set(1, 0.85, 1.2)
+      cuff.position.set(side * 0.17, 0.105, 0.025)
+      babyGroup.add(cuff)
+    }
+    for (const z of [-0.005, 0.075, 0.155]) {
+      const button = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), outfitDetailMat)
+      button.position.set(0, 0.252, z)
+      babyGroup.add(button)
+    }
     const babyArmMat = mat('#edc0a7')
     for (const side of [-1, 1]) {
       const arm = new THREE.Mesh(new THREE.SphereGeometry(0.075, 9, 7), babyArmMat)
