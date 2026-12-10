@@ -38,12 +38,11 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [household, setHousehold] = useState<HouseholdSave>(readHousehold)
   const [message, setMessage] = useState('¡Bienvenida a casa! Explora las habitaciones con el joystick.')
   const [pantryOpen, setPantryOpen] = useState(false)
-  const [buildMode, setBuildMode] = useState(false)
   const [foodChoice, setFoodChoice] = useState('banana')
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [petCare, setPetCare] = useState(() => { try { return JSON.parse(localStorage.getItem('family-life-pet-care-v1') || '{"food":6,"dogMood":78,"catMood":74,"grandmaVisits":0}') as {food:number;dogMood:number;catMood:number;grandmaVisits:number} } catch { return {food:6,dogMood:78,catMood:74,grandmaVisits:0} } })
   const [familyPanel, setFamilyPanel] = useState(true)
-  const [mobilePanel, setMobilePanel] = useState<'inventory'|'family'|'eat'|'baby'|'kitchen'|'posture'|'build'|null>(null)
+  const [mobilePanel, setMobilePanel] = useState<'inventory'|'family'|'eat'|'baby'|'kitchen'|'posture'|null>(null)
   const [babyCare, setBabyCare] = useState(() => { try { return JSON.parse(localStorage.getItem('family-life-baby-care-v1') || '{"hunger":58,"happiness":76,"energy":82,"preparedBottle":false,"mealsPrepared":0}') as {hunger:number;happiness:number;energy:number;preparedBottle:boolean;mealsPrepared:number} } catch { return {hunger:58,happiness:76,energy:82,preparedBottle:false,mealsPrepared:0} } })
   const [kitchenAction, setKitchenAction] = useState<'idle'|'bottle'|'meal'>('idle')
   const [mealChoice, setMealChoice] = useState<'chickenRice'|'vegetableSoup'>('chickenRice')
@@ -55,6 +54,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   useEffect(() => { soundEnabledRef.current = soundEnabled }, [soundEnabled])
   useEffect(() => { localStorage.setItem('family-life-pet-care-v1', JSON.stringify(petCare)) }, [petCare])
   useEffect(() => { localStorage.setItem('family-life-baby-care-v1', JSON.stringify(babyCare)) }, [babyCare])
+  useEffect(() => { localStorage.removeItem('family-life-house-layout-v1'); localStorage.removeItem('family-life-house-additions-v1') }, [])
   const babySound = (kind:'coo'|'giggle'|'cry'|'feed'|'lullaby') => {
     if (!soundEnabledRef.current) return
     const notes:Record<string,number[]> = {coo:[540,680],giggle:[720,880,760],cry:[430,390,450],feed:[520,650],lullaby:[440,392,349]}
@@ -576,48 +576,9 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     handle.position.y=0.18; handle.rotation.z=Math.PI; carriedBag.add(handle)
     carriedBag.position.set(0.46,-0.42,-0.78)
     camera.add(carriedBag); scene.add(camera)
-    const editableGroups: THREE.Group[] = []
-    const registerEditable = (item: THREE.Group) => { item.userData.homeEditable = true; editableGroups.push(item); return item }
-    ;[sofa, livingBench, coffee, floorLamp, plant, dining, crib, bed].forEach(registerEditable)
-    const layoutKey = 'family-life-house-layout-v1'
-    try {
-      const saved = JSON.parse(localStorage.getItem(layoutKey) || '[]') as Array<{ index:number; x:number; z:number; rotation:number }>
-      for (const entry of saved) { const item=editableGroups[entry.index]; if(item){item.position.x=entry.x;item.position.z=entry.z;item.rotation.y=entry.rotation} }
-    } catch { /* Keep the default home layout if saved data is invalid. */ }
-    const saveLayout = () => {
-      localStorage.setItem(layoutKey, JSON.stringify(editableGroups.filter(item=>!item.userData.homeBuildKind).map((item,index)=>({index,x:item.position.x,z:item.position.z,rotation:item.rotation.y}))))
-      localStorage.setItem('family-life-house-additions-v1', JSON.stringify(editableGroups.filter(item=>item.userData.homeBuildKind).map(item=>({kind:item.userData.homeBuildKind,x:item.position.x,z:item.position.z,rotation:item.rotation.y}))))
-    }
-    const createBuildItem = (kind:string,x:number,z:number,rotation=0) => {
-      const item=new THREE.Group(); item.position.set(x,0,z); item.rotation.y=rotation
-      if(kind==='wall') { box(item,3.2,2.8,0.18,wall,0,1.4,0); item.userData.homeWall=true }
-      else if(kind==='door') { box(item,1.2,2.2,0.12,wood,0,1.1,0); box(item,0.08,0.08,0.08,trim,0.42,1.05,-0.08); item.userData.homeWall=true }
-      else { box(item,0.85,0.12,0.85,lightWood,0,0.55,0); for(const xOffset of [-0.32,0.32])for(const zOffset of [-0.32,0.32])box(item,0.08,0.52,0.08,wood,xOffset,0.26,zOffset) }
-      item.userData.homeBuildKind=kind; scene.add(item); registerEditable(item); return item
-    }
-    try {
-      const extras=JSON.parse(localStorage.getItem('family-life-house-additions-v1')||'[]') as Array<{kind:string;x:number;z:number;rotation:number}>
-      for(const extra of extras) createBuildItem(extra.kind,extra.x,extra.z,extra.rotation)
-    } catch { /* Ignore invalid custom layout entries. */ }
-    let buildModeActive = false
-    let selectedFurniture: THREE.Group | null = null
-    const raycaster = new THREE.Raycaster()
-    const pointer = new THREE.Vector2()
-    const ground = new THREE.Plane(new THREE.Vector3(0,1,0),0)
-    const onBuildMode = (event:Event) => { buildModeActive=Boolean((event as CustomEvent<{active:boolean}>).detail?.active); selectedFurniture=null; setMessage(buildModeActive?'Modo construcción: toca un mueble y arrástralo. Usa Girar para rotarlo.':'Modo construcción cerrado. La distribución quedó guardada.') }
-    const onBuildRotate = () => { if(selectedFurniture){selectedFurniture.rotation.y += Math.PI/2; saveLayout(); playHomeSound(420)} else setMessage('Primero selecciona un mueble en el modo construcción.') }
-    const onBuildAdd = (event:Event) => {
-      const kind=(event as CustomEvent<{kind:string}>).detail?.kind ?? 'table'
-      const item=createBuildItem(kind,Math.round(camera.position.x),Math.round(camera.position.z-2))
-      selectedFurniture=item; saveLayout(); setMessage(kind==='wall'?'Pared añadida. Puedes moverla y girarla.':kind==='door'?'Puerta decorativa añadida.':'Mesa decorativa añadida.')
-      playHomeSound(560)
-    }
     const onHomeSound = (event:Event) => { const name=event.type; const tones:Record<string,number>={'family-life-toggle-seat':390,'family-life-toggle-bed':330,'family-life-toggle-sleep':280,'family-life-toggle-crouch':440,'family-life-toggle-baby':580,'family-life-shopping-bag':520}; playHomeSound(tones[name] ?? 460) }
     const soundEvents=['family-life-toggle-seat','family-life-toggle-bed','family-life-toggle-sleep','family-life-toggle-crouch','family-life-toggle-baby','family-life-shopping-bag']
     soundEvents.forEach(name=>window.addEventListener(name,onHomeSound))
-    window.addEventListener('family-life-build-mode',onBuildMode)
-    window.addEventListener('family-life-build-rotate',onBuildRotate)
-    window.addEventListener('family-life-build-add',onBuildAdd)
     const setBagCount = (count:number) => { carriedBag.visible=count>0; carriedBag.scale.setScalar(Math.min(1.25,0.82+count*0.035)) }
     setBagCount(Object.values(readHousehold().shoppingBag).reduce((sum,value)=>sum+value,0))
     const onBagChange = (event:Event) => setBagCount((event as CustomEvent<{count:number}>).detail?.count ?? 0)
@@ -757,23 +718,13 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
     const onKeyUp=(event:KeyboardEvent)=>movementKeys.delete(event.key.toLowerCase())
     const onDown=(event:PointerEvent) => {
-      if(buildModeActive){
-        const rect=renderer.domElement.getBoundingClientRect(); pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1); raycaster.setFromCamera(pointer,camera)
-        const hit=raycaster.intersectObjects(editableGroups,true)[0]
-        selectedFurniture=hit ? (editableGroups.find(item=>item===hit.object||item.children.some(child=>child===hit.object)) ?? hit.object.parent as THREE.Group) : null
-        dragging=Boolean(selectedFurniture); if(dragging) renderer.domElement.setPointerCapture(event.pointerId); return
-      }
       dragging=true; lastX=event.clientX; lastY=event.clientY; renderer.domElement.setPointerCapture(event.pointerId)
     }
     const onDrag=(event:PointerEvent) => {
       if(!dragging)return
-      if(buildModeActive && selectedFurniture){
-        const rect=renderer.domElement.getBoundingClientRect(); pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1); raycaster.setFromCamera(pointer,camera)
-        const point=new THREE.Vector3(); if(raycaster.ray.intersectPlane(ground,point)){selectedFurniture.position.x=Math.round(point.x*2)/2;selectedFurniture.position.z=Math.round(point.z*2)/2} return
-      }
       yaw-=(event.clientX-lastX)*0.003; pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastY)*0.003,-0.62,0.62); lastX=event.clientX; lastY=event.clientY
     }
-    const onUp=()=>{if(buildModeActive && selectedFurniture)saveLayout();dragging=false}
+    const onUp=()=>{dragging=false}
     window.addEventListener('family-life-move',onMove)
     window.addEventListener('family-life-toggle-seat',onSeatToggle)
     window.addEventListener('family-life-toggle-bed',onBedToggle)
@@ -802,7 +753,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       physicsPlayer?.dispose(); physicsPlayer=null
       window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('family-life-toggle-baby',onBabyToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
-      window.removeEventListener('family-life-pet-pat',petMessage); window.removeEventListener('family-life-build-mode',onBuildMode); window.removeEventListener('family-life-build-rotate',onBuildRotate); window.removeEventListener('family-life-build-add',onBuildAdd); soundEvents.forEach(name=>window.removeEventListener(name,onHomeSound))
+      window.removeEventListener('family-life-pet-pat',petMessage); soundEvents.forEach(name=>window.removeEventListener(name,onHomeSound))
       renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
       scene.traverse(object=>{ if(object instanceof THREE.Mesh){object.geometry.dispose(); const mats=Array.isArray(object.material)?object.material:[object.material]; mats.forEach(m=>m.dispose())} })
       renderer.dispose(); renderer.domElement.remove()
@@ -827,7 +778,6 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button onClick={unloadGroceries} disabled={!bagCount}>Guardar compras</button>
         <button onClick={onGoMarket}>Ir al supermercado</button><button onClick={onGoDistrict}>🏬 Centro comercial</button>
         <button onClick={() => setPantryOpen(value => !value)}>Ver despensa</button>
-        <button onClick={() => { const next=!buildMode; setBuildMode(next); window.dispatchEvent(new CustomEvent('family-life-build-mode',{detail:{active:next}})); playHomeSound(500) }}> {buildMode?'Cerrar construcción':'🏗️ Construir'} </button>
         <button onClick={() => setSoundEnabled(value=>!value)}>{soundEnabled?'🔊 Sonidos ON':'🔇 Sonidos OFF'}</button>
       </div>
       {pantryOpen && <section className="home-pantry"><header><strong>DESPENSA FAMILIAR</strong><button onClick={() => setPantryOpen(false)}>×</button></header>{HOUSEHOLD_CATALOG.filter(item=>item.category==='food'&&(household.inventory[item.id]??0)>0).map(item=><div key={item.id}><span>{item.name}</span><b>x{household.inventory[item.id]}</b></div>)}{pantryCount===0&&<p>La despensa está vacía. Lleva compras desde la tienda para guardarlas aquí.</p>}</section>}
@@ -835,8 +785,6 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <div className="joystick-thumb" style={{transform:`translate(calc(-50% + ${stick.x}px), calc(-50% + ${stick.y}px))`}} />
       </div>
       <div className="home-hint">Desliza la pantalla para mirar · Joystick para caminar</div>
-      {buildMode && <section className={`home-builder portrait-panel ${mobilePanel==='build'?'portrait-panel-open':''}`}>
-        <header className="portrait-panel-title"><strong>🏗️ CONSTRUCCIÓN</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header><header><strong>🏗️ CONSTRUCCIÓN</strong><span>Selecciona y arrastra muebles</span></header><div className="home-builder-tools"><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'wall'}}))}>＋ Pared</button><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'door'}}))}>＋ Puerta</button><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'table'}}))}>＋ Mesa</button><button onClick={()=>window.dispatchEvent(new Event('family-life-build-rotate'))}>↻ Girar</button></div><small>Arrastra el mueble sobre el suelo para recolocarlo. Los cambios se guardan automáticamente.</small></section>}
       <section className={`family-care-panel portrait-panel ${mobilePanel==='family'?'portrait-panel-open':''}`}>
         <header className="portrait-panel-title"><strong>🐾 FAMILIA Y MASCOTAS</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
         <header><strong>🐾 FAMILIA Y MASCOTAS</strong><button onClick={()=>setFamilyPanel(v=>!v)}>{familyPanel?"Ocultar":"Mostrar"}</button></header>
@@ -856,7 +804,6 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button onClick={()=>setMobilePanel(v=>v==='kitchen'?null:'kitchen')}>🍲 Cocina</button>
         <button onClick={()=>setMobilePanel(v=>v==='family'?null:'family')}>🐾 Familia</button>
         <button onClick={()=>setMobilePanel(v=>v==='posture'?null:'posture')}>🎮 Acciones</button>
-        <button onClick={()=>{const next=!buildMode;setBuildMode(next);setMobilePanel(next?'build':null);window.dispatchEvent(new CustomEvent('family-life-build-mode',{detail:{active:next}}));playHomeSound(500)}}>🏗️ Construir</button>
       </nav>      <section className={`home-eating portrait-panel ${mobilePanel==='eat'?'portrait-panel-open':''}`}>
         <header className="portrait-panel-title"><strong>🍽️ COMER</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
         <select value={foodChoice} onChange={event=>setFoodChoice(event.target.value)}><option value="">Elige alimento</option>{availableFoods.map(item=><option key={item.id} value={item.id}>{item.name} · x{household.inventory[item.id]}</option>)}</select><button onClick={eatFood} disabled={!availableFoods.some(item=>item.id===foodChoice)}>Comer</button>
