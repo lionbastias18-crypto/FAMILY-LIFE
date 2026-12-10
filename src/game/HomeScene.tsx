@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
 
 type HomeSceneProps = { onBackToHospital: () => void; onGoMarket: () => void }
@@ -270,33 +271,16 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     const observer = new ResizeObserver(resize)
     observer.observe(mount)
     let yaw=0, pitch=0, dragging=false, lastX=0, lastY=0
-    // Colisiones ligeras basadas en cajas de paredes y muebles.
-    const cameraObjects=new Set<THREE.Object3D>()
-    camera.traverse(object=>cameraObjects.add(object))
-    const colliders:THREE.Box3[]=[]
-    scene.traverse(object=>{
-      if(!(object instanceof THREE.Mesh)||cameraObjects.has(object)||!(object.geometry instanceof THREE.BoxGeometry)) return
-      const bounds=new THREE.Box3().setFromObject(object)
-      if(bounds.max.y<0.35||bounds.min.y>1.85) return
-      colliders.push(bounds)
-    })
     let joystickForward=0, joystickSideways=0
     const movementKeys=new Set<string>()
-    const blocked=(x:number,z:number)=>colliders.some(bounds=>
-      x>=bounds.min.x-0.24&&x<=bounds.max.x+0.24&&z>=bounds.min.z-0.24&&z<=bounds.max.z+0.24
-    )
+    let physicsPlayer: RapierPlayer | null = null
     const movePlayer=(delta:number)=>{
       let forward=joystickForward+(movementKeys.has('w')||movementKeys.has('arrowup')?1:0)-(movementKeys.has('s')||movementKeys.has('arrowdown')?1:0)
       let sideways=joystickSideways+(movementKeys.has('d')||movementKeys.has('arrowright')?1:0)-(movementKeys.has('a')||movementKeys.has('arrowleft')?1:0)
       const length=Math.hypot(forward,sideways)
       if(length>1){forward/=length;sideways/=length}
       const distance=2.0*delta
-      const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*sideways)*distance
-      const dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*sideways)*distance
-      const nextX=THREE.MathUtils.clamp(camera.position.x+dx,-8.15,8.15)
-      const nextZ=THREE.MathUtils.clamp(camera.position.z+dz,-6.15,6.15)
-      if(!blocked(nextX,camera.position.z)) camera.position.x=nextX
-      if(!blocked(camera.position.x,nextZ)) camera.position.z=nextZ
+      physicsPlayer?.move((-Math.sin(yaw)*forward+Math.cos(yaw)*sideways)*distance,(-Math.cos(yaw)*forward-Math.sin(yaw)*sideways)*distance)
     }
     const onMove=(event:Event)=>{const d=(event as CustomEvent<{forward:number;sideways:number}>).detail;if(d){joystickForward=d.forward;joystickSideways=d.sideways}}
     const onKey=(event:KeyboardEvent)=>{
@@ -314,6 +298,10 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     renderer.domElement.addEventListener('pointermove',onDrag)
     renderer.domElement.addEventListener('pointerup',onUp)
     renderer.domElement.addEventListener('pointercancel',onUp)
+    void createRapierPlayer(scene,camera,{minX:-8.15,maxX:8.15,minZ:-6.15,maxZ:6.15}).then(player=>{
+      if(active) physicsPlayer=player
+      else player.dispose()
+    }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
     const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=0.2+Math.sin(t*0.35)*0.08; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; renderer.render(scene,camera) }
@@ -321,6 +309,7 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
 
     return () => {
       active=false; cancelAnimationFrame(frame); observer.disconnect()
+      physicsPlayer?.dispose(); physicsPlayer=null
       window.removeEventListener('family-life-move',onMove); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
       renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
