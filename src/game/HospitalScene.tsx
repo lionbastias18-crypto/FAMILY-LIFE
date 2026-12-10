@@ -164,7 +164,6 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
     const woodMat = mat('#b88f70')
     const whiteMat = mat('#f7f6ef')
     const darkMat = mat('#46515a')
-    const peachMat = mat('#dba78b')
 
     function block(w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material)
@@ -486,7 +485,7 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
       // Rutina local de papá: cambia suavemente su posición y mira a la bebé.
       dadGroup.position.x = -0.35 + Math.sin(elapsed * 0.32) * 0.08
       dadGroup.position.z = -0.15 + Math.sin(elapsed * 0.22) * 0.05
-      body.rotation.y = Math.sin(elapsed * 0.5) * 0.06
+      dadTorso.rotation.y = Math.sin(elapsed * 0.5) * 0.06
       head.rotation.z = dadGreeting ? Math.sin(elapsed * 3.2) * 0.08 : Math.sin(elapsed * 0.7) * 0.025
       head.rotation.y = Math.sin(elapsed * 0.32 + 0.8) * 0.12
       hair.rotation.y = head.rotation.y
