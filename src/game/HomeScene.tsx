@@ -286,21 +286,31 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     // Alfombra suave a los pies de la cama.
     box(scene,3.7,0.035,0.72,material('#c4b6a0'),5.6,0.015,6.55)
 
-    // Papá espera en casa, con una figura low-poly sencilla.
+    // Papá sentado correctamente en la silla del lado norte, mirando hacia la mesa.
     const dad = group(2.2,0,0.45)
     dad.rotation.y = Math.PI
-    const dadBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.27,0.5,3,7),material('#6f91a0'))
-    dadBody.position.y = 0.82; dad.add(dadBody)
-    const dadHead = sphere(dad,0.22,material('#dba78b'),0,1.34,0)
-    const hair = sphere(dad,0.225,dark,0,1.45,0,1,0.52,1)
-    const dadArms = new THREE.Group(); dadArms.position.y=1.02; dad.add(dadArms)
-    for (const x of [-0.38,0.38]) {
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09,0.34,3,6),material('#6f91a0'))
-      arm.position.set(x,-0.08,-0.08); arm.rotation.z=x>0?-0.18:0.18; dadArms.add(arm)
+    const dadBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.27,0.48,3,7),material('#6f91a0'))
+    dadBody.position.set(0,0.91,0.02); dadBody.rotation.x=-0.10; dad.add(dadBody)
+    const dadHead = sphere(dad,0.22,material('#dba78b'),0,1.48,-0.015)
+    const hair = sphere(dad,0.225,dark,0,1.59,-0.015,1,0.52,1)
+    // Ojos al frente para que la orientación de la cara sea visible.
+    for (const x of [-0.075,0.075]) sphere(dad,0.025,material('#3f3430'),x,1.49,-0.205,1,1,0.55)
+    sphere(dad,0.025,material('#c98570'),0,1.43,-0.22,1,0.8,0.8)
+    // Brazos apoyados hacia delante sobre el borde de la mesa.
+    const dadArms = new THREE.Group(); dadArms.position.y=1.12; dad.add(dadArms)
+    for (const x of [-0.29,0.29]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.27,3,6),material('#6f91a0'))
+      arm.position.set(x,-0.12,-0.28); arm.rotation.x=Math.PI/2; arm.rotation.z=x>0?-0.10:0.10; dadArms.add(arm)
+      const hand = sphere(dadArms,0.075,material('#dba78b'),x,-0.12,-0.51,1,0.8,0.9)
     }
+    // Muslos hacia la mesa; piernas inferiores bajan desde las rodillas.
     for (const x of [-0.15,0.15]) {
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.095,0.34,3,6),material('#43515b'))
-      leg.position.set(x,0.32,0.22); leg.rotation.x=Math.PI/2; dad.add(leg)
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.28,3,6),material('#43515b'))
+      thigh.position.set(x,0.53,-0.31); thigh.rotation.x=Math.PI/2; dad.add(thigh)
+      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.085,0.27,3,6),material('#43515b'))
+      shin.position.set(x,0.29,-0.57); shin.rotation.x=0.12; dad.add(shin)
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.10,0.28),material('#343b42'))
+      shoe.position.set(x,0.12,-0.62); dad.add(shoe)
     }
 
     // Bolsa que acompaña a la cámara hasta descargarla en la despensa.
