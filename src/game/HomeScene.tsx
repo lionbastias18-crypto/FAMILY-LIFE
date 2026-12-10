@@ -857,7 +857,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button onClick={()=>setMobilePanel(v=>v==='posture'?null:'posture')}>🎮 Acciones</button>
       </nav>      <section className={`home-eating portrait-panel ${mobilePanel==='eat'?'portrait-panel-open':''}`}>
         <header className="portrait-panel-title"><strong>🍽️ COMER</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
-        <select value={foodChoice} onChange={event=>setFoodChoice(event.target.value)}><option value="">Elige alimento</option>{availableFoods.map(item=><option key={item.id} value={item.id}>{item.name} · x{household.inventory[item.id]}</option>)}</select><button onClick={eatFood} disabled={!availableFoods.some(item=>item.id===foodChoice)}>Comer</button>
+        <select value={foodChoice} onChange={event=>setFoodChoice(event.target.value)}><option value="">Elige alimento</option>{availableFoods.map(item=><option key={item.id} value={item.id}>{item.name} · x{household.inventory[item.id]}</option>)}</select><button onClick={eatFood} disabled={isEating||!availableFoods.some(item=>item.id===foodChoice)}>{isEating ? "Comiendo…" : "Comer"}</button>
       </section>
       <section className={`baby-care-panel portrait-panel ${mobilePanel==='baby'?'portrait-panel-open':''}`}>
         <header className="portrait-panel-title"><strong>👶 CUIDADOS DE {babyName.toUpperCase()}</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
