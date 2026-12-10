@@ -3,8 +3,9 @@ import HospitalScene from './game/HospitalScene'
 import HomeScene from './game/HomeScene'
 import SupermarketScene from './game/SupermarketScene'
 import ShoppingDistrictScene from './game/ShoppingDistrictScene'
+import HospitalDepartureScene from './game/HospitalDepartureScene'
 
-type GameScene = 'menu' | 'hospital' | 'home' | 'market' | 'district'
+type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district'
 
 export default function App() {
   const [showInfo, setShowInfo] = useState(false)
@@ -19,7 +20,8 @@ export default function App() {
     setScene('hospital')
   }
 
-  if (scene === 'hospital') return <HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('home')} />
+  if (scene === 'hospital') return <HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} />
+  if (scene === 'departure') return <HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} />
   if (scene === 'home') return <HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} />
   if (scene === 'market') return <SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} />
   if (scene === 'district') return <ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} />
