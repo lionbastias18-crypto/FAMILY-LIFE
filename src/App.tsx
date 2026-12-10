@@ -4,7 +4,7 @@ import HomeScene from './game/HomeScene'
 import SupermarketScene from './game/SupermarketScene'
 import ShoppingDistrictScene from './game/ShoppingDistrictScene'
 import HospitalDepartureScene from './game/HospitalDepartureScene'
-import { isBirthdayToday, scheduleBirthdayReminders } from './birthdayNotifications'
+import { scheduleBirthdayReminders } from './birthdayNotifications'
 
 type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district'
 
@@ -69,6 +69,7 @@ export default function App() {
 
   const closeBirthday = () => setShowBirthday(false)
   const birthdayLayer = showBirthday ? <BirthdayCelebration onClose={closeBirthday} /> : null
+  const birthdayButton = birthdayEventActive ? <button className="birthday-floating-button" onClick={() => setShowBirthday(true)}>🎂 Evento de cumpleaños: Lion</button> : null
 
   const startFamily = () => {
     const cleanName = nameDraft.trim().slice(0, 18)
@@ -78,11 +79,11 @@ export default function App() {
     setScene('hospital')
   }
 
-  if (scene === 'hospital') return <>{birthdayLayer}<HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
-  if (scene === 'departure') return <>{birthdayLayer}<HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} /></>
-  if (scene === 'home') return <>{birthdayLayer}<HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} /></>
-  if (scene === 'market') return <>{birthdayLayer}<SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} /></>
-  if (scene === 'district') return <>{birthdayLayer}<ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} /></>
+  if (scene === 'hospital') return <>{birthdayButton}{birthdayLayer}<HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
+  if (scene === 'departure') return <>{birthdayButton}{birthdayLayer}<HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} /></>
+  if (scene === 'home') return <>{birthdayButton}{birthdayLayer}<HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} /></>
+  if (scene === 'market') return <>{birthdayButton}{birthdayLayer}<SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} /></>
+  if (scene === 'district') return <>{birthdayButton}{birthdayLayer}<ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} /></>
 
   return (
     <>
@@ -114,7 +115,7 @@ export default function App() {
         <footer className="footer"><span>FAMILY LIFE</span><span>CONSTRUYENDO RECUERDOS</span></footer>
         {showInfo && <div className="modal-backdrop" role="presentation" onClick={() => setShowInfo(false)}><section className="info-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={event => event.stopPropagation()}><button className="close-button" onClick={() => setShowInfo(false)} aria-label="Cerrar">×</button><span className="modal-kicker">PRIMERAS ESCENAS JUGABLES</span><h2 id="modal-title">La historia comienza en el hospital y continúa en casa.</h2><p>Explora el hospital y una casa familiar 3D en primera persona. La casa incluye sala, cocina, comedor, dormitorios y una despensa donde puedes guardar las compras.</p><div className="status-line"><span className="status-dot" /> Hospital y casa 3D integrados</div><button className="primary-button modal-button" onClick={() => { setShowInfo(false); startFamily() }}>Entrar al hospital</button></section></div>}
       </main>
-      {birthdayEventActive && <button className="birthday-floating-button" onClick={() => setShowBirthday(true)}>🎂 Evento de cumpleaños: Lion</button>}
+      {birthdayButton}
       {birthdayLayer}
     </>
   )
