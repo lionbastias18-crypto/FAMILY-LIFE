@@ -8,22 +8,22 @@ export function isBirthdayToday(): boolean {
   return now.getMonth() === 11 && now.getDate() === 14
 }
 
-export async function scheduleBirthdayReminders(): Promise<string> {
+export async function scheduleBirthdayReminders(requestPermission = true): Promise<string> {
   if (!Capacitor.isNativePlatform()) {
     return 'El recordatorio programado está disponible en la aplicación Android.'
   }
 
   let permission = await LocalNotifications.checkPermissions()
-  if (permission.display !== 'granted') {
+  if (permission.display !== 'granted' && requestPermission) {
     permission = await LocalNotifications.requestPermissions()
   }
   if (permission.display !== 'granted') {
-    return 'No se concedió el permiso. Puedes activarlo en los ajustes de Android.'
+    return 'Activa el permiso de notificaciones de FAMILY LIFE para recibir el aviso.'
   }
 
   const now = new Date()
   const upcoming = []
-  for (let year = now.getFullYear(); upcoming.length < 2 && year <= now.getFullYear() + 4; year++) {
+  for (let year = now.getFullYear(); upcoming.length < 5 && year <= now.getFullYear() + 7; year++) {
     const at = new Date(year, 11, 14, 9, 0, 0, 0)
     if (at.getTime() > now.getTime()) {
       upcoming.push({
@@ -37,7 +37,7 @@ export async function scheduleBirthdayReminders(): Promise<string> {
   }
 
   const idsToReplace = []
-  for (let year = now.getFullYear() - 1; year <= now.getFullYear() + 4; year++) {
+  for (let year = now.getFullYear() - 1; year <= now.getFullYear() + 7; year++) {
     idsToReplace.push({ id: BIRTHDAY_NOTIFICATION_BASE_ID + year })
   }
   await LocalNotifications.cancel({ notifications: idsToReplace })
