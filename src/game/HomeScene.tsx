@@ -369,10 +369,12 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     let yaw=0, pitch=0, dragging=false, lastX=0, lastY=0
     let joystickForward=0, joystickSideways=0
     let sitting=false
+    let lying=false
     const standingPosition = new THREE.Vector3(0,1.62,5.5)
     const movementKeys=new Set<string>()
     let physicsPlayer: RapierPlayer | null = null
     const onSeatToggle=()=>{
+      if(lying) return
       if(!sitting){
         standingPosition.copy(camera.position)
         physicsPlayer?.teleport(2.2,1.22,3.0)
@@ -384,6 +386,22 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         if(!physicsPlayer) camera.position.copy(standingPosition)
         pitch=0; sitting=false
         setMessage('Te levantaste de la mesa. Puedes seguir explorando la casa.')
+      }
+    }
+    const onBedToggle=()=>{
+      if(sitting || lying) return
+      if(!lying){
+        standingPosition.copy(camera.position)
+        physicsPlayer?.teleport(5.6,1.02,4.9)
+        if(!physicsPlayer) camera.position.set(5.6,1.02,4.9)
+        yaw=0; pitch=0; camera.rotation.z=-Math.PI/2
+        lying=true
+        setMessage('Te acostaste en la cama. Pulsa Despertar para levantarte.')
+      } else {
+        physicsPlayer?.teleport(standingPosition.x,standingPosition.y,standingPosition.z)
+        if(!physicsPlayer) camera.position.copy(standingPosition)
+        camera.rotation.z=0; pitch=0; lying=false
+        setMessage('Te levantaste de la cama. Ya puedes caminar.')
       }
     }
     const movePlayer=(delta:number)=>{
@@ -424,7 +442,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     return () => {
       active=false; cancelAnimationFrame(frame); observer.disconnect()
       physicsPlayer?.dispose(); physicsPlayer=null
-      window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
+      window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
       renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
       scene.traverse(object=>{ if(object instanceof THREE.Mesh){object.geometry.dispose(); const mats=Array.isArray(object.material)?object.material:[object.material]; mats.forEach(m=>m.dispose())} })
@@ -454,7 +472,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <div className="joystick-thumb" style={{transform:`translate(calc(-50% + ${stick.x}px), calc(-50% + ${stick.y}px))`}} />
       </div>
       <div className="home-hint">Desliza la pantalla para mirar · Joystick para caminar</div>
-      <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-seat'))}>🍽️ Sentarse / levantarse</button>
+      <div className="home-posture-actions">
+        <button className="hud-back" disabled={lying} onClick={() => window.dispatchEvent(new Event('family-life-toggle-seat'))}>{'🍽️ '}{'Sentarse / levantarse'}</button>
+        <button className="hud-back" disabled={sitting} onClick={() => window.dispatchEvent(new Event('family-life-toggle-bed'))}>{'🛏️ '}{'Acostarse / despertar'}</button>
+      </div>
     </main>
   )
 }
