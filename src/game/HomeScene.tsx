@@ -269,35 +269,58 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     const observer = new ResizeObserver(resize)
     observer.observe(mount)
     let yaw=0, pitch=0, dragging=false, lastX=0, lastY=0
-    const movePlayer=(forward:number,sideways:number) => {
-      const speed=0.34
-      // Three.js cameras look toward local -Z: positive forward moves into the scene.
-      camera.position.x=THREE.MathUtils.clamp(camera.position.x+(-Math.sin(yaw)*forward+Math.cos(yaw)*sideways)*speed,-8.15,8.15)
-      camera.position.z=THREE.MathUtils.clamp(camera.position.z+(-Math.cos(yaw)*forward-Math.sin(yaw)*sideways)*speed,-6.15,6.15)
+    // Colisiones ligeras basadas en cajas de paredes y muebles.
+    const cameraObjects=new Set<THREE.Object3D>()
+    camera.traverse(object=>cameraObjects.add(object))
+    const colliders:THREE.Box3[]=[]
+    scene.traverse(object=>{
+      if(!(object instanceof THREE.Mesh)||cameraObjects.has(object)||!(object.geometry instanceof THREE.BoxGeometry)) return
+      const bounds=new THREE.Box3().setFromObject(object)
+      if(bounds.max.y<0.35||bounds.min.y>1.85) return
+      colliders.push(bounds)
+    })
+    let joystickForward=0, joystickSideways=0
+    const movementKeys=new Set<string>()
+    const blocked=(x:number,z:number)=>colliders.some(bounds=>
+      x>=bounds.min.x-0.24&&x<=bounds.max.x+0.24&&z>=bounds.min.z-0.24&&z<=bounds.max.z+0.24
+    )
+    const movePlayer=(delta:number)=>{
+      let forward=joystickForward+(movementKeys.has('w')||movementKeys.has('arrowup')?1:0)-(movementKeys.has('s')||movementKeys.has('arrowdown')?1:0)
+      let sideways=joystickSideways+(movementKeys.has('d')||movementKeys.has('arrowright')?1:0)-(movementKeys.has('a')||movementKeys.has('arrowleft')?1:0)
+      const length=Math.hypot(forward,sideways)
+      if(length>1){forward/=length;sideways/=length}
+      const distance=2.0*delta
+      const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*sideways)*distance
+      const dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*sideways)*distance
+      const nextX=THREE.MathUtils.clamp(camera.position.x+dx,-8.15,8.15)
+      const nextZ=THREE.MathUtils.clamp(camera.position.z+dz,-6.15,6.15)
+      if(!blocked(nextX,camera.position.z)) camera.position.x=nextX
+      if(!blocked(camera.position.x,nextZ)) camera.position.z=nextZ
     }
-    const onMove=(event:Event) => { const d=(event as CustomEvent<{forward:number;sideways:number}>).detail; if(d) movePlayer(d.forward,d.sideways) }
-    const onKey=(event:KeyboardEvent) => {
-      if(event.key==='w'||event.key==='ArrowUp') movePlayer(1,0)
-      if(event.key==='s'||event.key==='ArrowDown') movePlayer(-1,0)
-      if(event.key==='a'||event.key==='ArrowLeft') movePlayer(0,-1)
-      if(event.key==='d'||event.key==='ArrowRight') movePlayer(0,1)
+    const onMove=(event:Event)=>{const d=(event as CustomEvent<{forward:number;sideways:number}>).detail;if(d){joystickForward=d.forward;joystickSideways=d.sideways}}
+    const onKey=(event:KeyboardEvent)=>{
+      const key=event.key.toLowerCase()
+      if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)){movementKeys.add(key);event.preventDefault()}
     }
+    const onKeyUp=(event:KeyboardEvent)=>movementKeys.delete(event.key.toLowerCase())
     const onDown=(event:PointerEvent) => { dragging=true; lastX=event.clientX; lastY=event.clientY; renderer.domElement.setPointerCapture(event.pointerId) }
     const onDrag=(event:PointerEvent) => { if(!dragging)return; yaw-=(event.clientX-lastX)*0.003; pitch=THREE.MathUtils.clamp(pitch-(event.clientY-lastY)*0.003,-0.62,0.62); lastX=event.clientX; lastY=event.clientY }
     const onUp=()=>{dragging=false}
     window.addEventListener('family-life-move',onMove)
     window.addEventListener('keydown',onKey)
+    window.addEventListener('keyup',onKeyUp)
     renderer.domElement.addEventListener('pointerdown',onDown)
     renderer.domElement.addEventListener('pointermove',onDrag)
     renderer.domElement.addEventListener('pointerup',onUp)
     renderer.domElement.addEventListener('pointercancel',onUp)
     let active=true, frame=0
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=0.2+Math.sin(t*0.35)*0.08; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; renderer.render(scene,camera) }
+    const movementClock=new THREE.Clock()
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=0.2+Math.sin(t*0.35)*0.08; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; renderer.render(scene,camera) }
     animate()
 
     return () => {
       active=false; cancelAnimationFrame(frame); observer.disconnect()
-      window.removeEventListener('family-life-move',onMove); window.removeEventListener('keydown',onKey)
+      window.removeEventListener('family-life-move',onMove); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
       renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
       scene.traverse(object=>{ if(object instanceof THREE.Mesh){object.geometry.dispose(); const mats=Array.isArray(object.material)?object.material:[object.material]; mats.forEach(m=>m.dispose())} })
