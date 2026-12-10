@@ -4,6 +4,16 @@ import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 import { buyHouseholdItem, HOUSEHOLD_CATALOG, INITIAL_HOUSEHOLD, type HouseholdSave } from './householdSystem'
 import VehiclePanel from './VehiclePanel'
 
+function getBabyOutfitColor(): string {
+  try {
+    const save = JSON.parse(localStorage.getItem('family-life-household-v1') || '{}')
+    const outfit = save.equipped?.babyOutfit
+    if (outfit === 'clothes-baby-floral') return '#d98eaa'
+    if (outfit === 'clothes-baby-yellow') return '#e8c65d'
+  } catch { /* Use the default outfit when no save is available. */ }
+  return '#86b8c7'
+}
+
 type HospitalSceneProps = { onExit: () => void; onGoHome: () => void }
 
 export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) {
@@ -208,7 +218,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     babyBody.position.set(0, 0.075, 0.035)
     babyGroup.add(babyBody)
     // Ropa unida al mismo grupo y colocada por encima del torso, nunca debajo.
-    const outfitMat = mat('#86b8c7')
+    const outfitMat = mat(getBabyOutfitColor())
     const babyOutfit = new THREE.Mesh(new THREE.CapsuleGeometry(0.158, 0.30, 4, 10), outfitMat)
     babyOutfit.rotation.x = Math.PI / 2
     babyOutfit.position.set(0, 0.112, 0.035)
