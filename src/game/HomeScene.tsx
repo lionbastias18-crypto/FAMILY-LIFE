@@ -164,6 +164,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     box(sofa, 3.35, 1.0, 0.28, teal, 0, 0.95, -0.42)
     for (const x of [-1.42, 1.42]) box(sofa, 0.35, 0.82, 1.05, teal, x, 0.78, 0)
     for (const x of [-0.85, 0, 0.85]) box(sofa, 0.58, 0.42, 0.12, cream, x, 0.95, -0.22)
+    // Banco bajo de madera junto a la sala, con asiento y cuatro patas.
+    const livingBench = group(-5.3,0,2.35)
+    box(livingBench,1.9,0.16,0.58,lightWood,0,0.56,0)
+    for(const x of [-0.78,0.78]) for(const z of [-0.2,0.2]) box(livingBench,0.11,0.52,0.11,wood,x,0.27,z)
     const coffee = group(-5.1, 0, -1.25)
     box(coffee, 2.0, 0.13, 0.95, lightWood, 0, 0.55, 0)
     for (const x of [-0.82,0.82]) for (const z of [-0.34,0.34]) box(coffee, 0.09, 0.55, 0.09, wood, x, 0.27, z)
@@ -401,6 +405,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
     const seatSpots=[
       {label:'sillón',x:-5.3,y:1.12,z:0.25,yaw:Math.PI},
+      {label:'banco de la sala',x:-5.3,y:1.12,z:2.35,yaw:0},
       {label:'silla del comedor',x:2.2,y:1.12,z:0.45,yaw:0},
       {label:'silla del comedor',x:2.2,y:1.12,z:2.95,yaw:Math.PI},
       {label:'silla del comedor',x:0.4,y:1.12,z:1.7,yaw:Math.PI/2},
