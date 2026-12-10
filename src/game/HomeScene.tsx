@@ -48,6 +48,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [kitchenAction, setKitchenAction] = useState<'idle'|'bottle'|'meal'>('idle')
   const [mealChoice, setMealChoice] = useState<'chickenRice'|'vegetableSoup'>('chickenRice')
   const kitchenLock = useRef(false)
+  const kitchenActionRef = useRef<'idle'|'bottle'|'meal'>('idle')
+  useEffect(() => { const timer=window.setInterval(()=>setBabyCare(v=>({...v,hunger:Math.max(0,v.hunger-1),happiness:Math.max(0,v.happiness-1)})),120000); return ()=>window.clearInterval(timer) }, [])
 
   const soundEnabledRef = useRef(true)
   useEffect(() => { soundEnabledRef.current = soundEnabled }, [soundEnabled])
@@ -77,10 +79,12 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
     kitchenLock.current=true
     setKitchenAction(kind)
+    kitchenActionRef.current=kind
     babySound(kind==='bottle'?'coo':'feed')
     window.setTimeout(()=>{
       kitchenLock.current=false
       setKitchenAction('idle')
+      kitchenActionRef.current='idle'
       if(kind==='bottle'){
         setBabyCare(v=>({...v,preparedBottle:true}))
         setMessage('🍼 ¡Mamadera lista! Ya puedes alimentar a '+babyName+'.')
@@ -308,6 +312,26 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.035,12), dark)
       burner.position.set(x,1.04,-5.62); scene.add(burner)
     }
+    // Olla y mamadera visibles en la encimera; el vapor se anima durante la preparación.
+    const kitchenPot = new THREE.Group()
+    kitchenPot.position.set(4.2,1.08,-5.62)
+    const potBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.24,0.22,10),material('#9ba6aa'))
+    potBody.position.y=0.12; kitchenPot.add(potBody)
+    const potLid = new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.27,0.045,10),material('#d7dedc'))
+    potLid.position.y=0.255; kitchenPot.add(potLid)
+    for(const side of [-1,1]){const handle=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.055,0.07),dark);handle.position.set(side*0.29,0.15,0);kitchenPot.add(handle)}
+    const steamPuffs:THREE.Mesh[]=[]
+    for(let i=0;i<3;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(0.055,6,5),material('#ffffff'));puff.position.set((i-1)*0.09,0.38+i*0.06,0);puff.visible=false;kitchenPot.add(puff)}
+    scene.add(kitchenPot)
+    const kitchenBottle = new THREE.Group()
+    kitchenBottle.position.set(2.85,1.03,-5.62)
+    const bottleBody = new THREE.Mesh(new THREE.CylinderGeometry(0.095,0.11,0.34,8),material('#fff7e7'))
+    bottleBody.position.y=0.18;kitchenBottle.add(bottleBody)
+    const bottleTop = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.07,8),material('#e7b5a9'))
+    bottleTop.position.y=0.39;kitchenBottle.add(bottleTop)
+    const nipple = new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6),material('#f2d1bd'))
+    nipple.position.y=0.45;kitchenBottle.add(nipple)
+    scene.add(kitchenBottle)
     box(scene, 1.15, 2.15, 0.95, material('#d9e1dc'), 7.65, 1.08, -5.8)
     box(scene, 1.18, 0.08, 0.98, trim, 7.65, 2.18, -5.8)
     box(scene, 0.82, 0.65, 0.08, material('#b9c9c2'), 7.65, 1.55, -5.28)
@@ -770,7 +794,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
     animate()
 
     return () => {
