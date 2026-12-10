@@ -510,7 +510,7 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
       <div className="hospital-view" ref={mountRef} />
       <header className="game-hud">
         <button className="hud-back" onClick={onExit}>← Menú</button>
-        <div><strong>HOSPITAL</strong><span>Un nuevo comienzo</span></div>
+        <div><strong>HOSPITAL</strong><span>👶 {babyName || 'Tu bebé'} · Un nuevo comienzo</span></div>
         <button className="hud-back" onClick={onGoHome}>🏠 Ir a casa</button>
         {<button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-get-out-of-bed'))}>🛏️ Levantarse</button>}
         <span className="hud-time">{String(Math.floor(clockMinutes / 60)).padStart(2, '0')}:{String(clockMinutes % 60).padStart(2, '0')}<small> · DÍA {dayNumber}</small></span>
