@@ -296,3 +296,23 @@ h1 span { color: #f4bd7e; }
 .birthday-message { font-size:13px; line-height:1.5; color:#76586c; }
 .birthday-thanks { margin-top:12px; }
 @media(max-width:420px) { .birthday-floating-button { top:auto; bottom:max(14px,env(safe-area-inset-bottom)); right:10px; padding:11px 13px; font-size:11px; } .birthday-scene { padding:20px 12px; } }
+
+
+/* FAMILY LIFE: construction touch editor and meal controls */
+.home-builder,.home-eating { position:absolute; z-index:16; left:10px; width:min(390px,calc(100% - 20px)); padding:11px; border:1px solid #ffffffc9; border-radius:14px; background:#f7faf0ed; color:#34465a; box-shadow:0 6px 22px #17283b44; }
+.home-builder { top:max(82px,calc(env(safe-area-inset-top) + 82px)); }
+.home-builder header { display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px; margin-bottom:8px; }
+.home-builder header strong,.home-eating strong { font-size:11px; letter-spacing:.8px; }
+.home-builder header span,.home-builder small { color:#667789; font-size:9px; }
+.home-builder-tools { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-bottom:7px; }
+.home-builder-tools button,.home-eating button { min-height:38px; border:0; border-radius:9px; padding:7px; background:#f3bd7f; color:#273249; font-size:10px; font-weight:850; }
+.home-eating { top:max(180px,calc(env(safe-area-inset-top) + 180px)); display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.home-eating select { flex:1; min-width:110px; min-height:36px; border:1px solid #d4ded5; border-radius:8px; padding:5px; background:white; color:#34465a; font-size:10px; }
+.home-eating button:disabled { opacity:.45; }
+@media(max-width:520px) {
+ .home-builder { top:max(76px,calc(env(safe-area-inset-top) + 76px)); padding:8px; }
+ .home-builder-tools { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+ .home-builder-tools button { min-height:35px; font-size:9px; padding:5px 3px; }
+ .home-builder small { font-size:8px; }
+ .home-eating { top:max(164px,calc(env(safe-area-inset-top) + 164px)); gap:5px; padding:8px; }
+}
