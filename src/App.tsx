@@ -9,9 +9,18 @@ type GameScene = 'menu' | 'hospital' | 'home' | 'market' | 'district'
 export default function App() {
   const [showInfo, setShowInfo] = useState(false)
   const [scene, setScene] = useState<GameScene>('menu')
+  const [babyName, setBabyName] = useState(() => localStorage.getItem('family-life-baby-name-v1') ?? '')
+  const [nameDraft, setNameDraft] = useState(() => localStorage.getItem('family-life-baby-name-v1') ?? '')
+  const startFamily = () => {
+    const cleanName = nameDraft.trim().slice(0, 18)
+    if (!cleanName) return
+    localStorage.setItem('family-life-baby-name-v1', cleanName)
+    setBabyName(cleanName)
+    setScene('hospital')
+  }
 
-  if (scene === 'hospital') return <HospitalScene onExit={() => setScene('menu')} onGoHome={() => setScene('home')} />
-  if (scene === 'home') return <HomeScene onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} />
+  if (scene === 'hospital') return <HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('home')} />
+  if (scene === 'home') return <HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} />
   if (scene === 'market') return <SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} />
   if (scene === 'district') return <ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} />
 
@@ -26,6 +35,8 @@ export default function App() {
         <div className="eyebrow"><span className="dot" /> UNA HISTORIA QUE CRECE CONTIGO</div>
         <h1>FAMILY<br /><span>LIFE</span></h1>
         <p className="subtitle">Cada etapa, cada recuerdo,<br />una vida en familia.</p>
+        <label className="baby-name-label" htmlFor="baby-name">Nombre de la bebé</label>
+        <input id="baby-name" className="baby-name-input" value={nameDraft} onChange={event => setNameDraft(event.target.value)} maxLength={18} placeholder="Escribe su nombre" autoComplete="off" />
         <div className="scene-card" role="img" aria-label="Ilustración de una casa familiar al atardecer">
           <div className="sun" /><div className="cloud cloud-one" /><div className="cloud cloud-two" />
           <div className="hill hill-back" /><div className="hill hill-front" />
@@ -33,7 +44,7 @@ export default function App() {
           <div className="tree tree-left"><i /><b /></div><div className="tree tree-right"><i /><b /></div>
           <div className="scene-caption">UN NUEVO COMIENZO</div>
         </div>
-        <button className="primary-button" onClick={() => setScene('hospital')}><span>Comenzar en el hospital</span><span className="arrow">→</span></button>
+        <button className="primary-button" onClick={startFamily} disabled={!nameDraft.trim()}><span>Comenzar en el hospital</span><span className="arrow">→</span></button>
         <button className="secondary-button" onClick={() => setShowInfo(true)}>Conocer el proyecto</button>
       </section>
       <footer className="footer"><span>FAMILY LIFE</span><span>CONSTRUYENDO RECUERDOS</span></footer>
