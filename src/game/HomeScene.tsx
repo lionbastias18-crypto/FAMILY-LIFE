@@ -3,14 +3,20 @@ import * as THREE from 'three'
 import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
 
-function getBabyOutfitColor(): string {
+function getBabyOutfitPalette(): { main: string; accent: string; detail: string } {
   try {
     const save = JSON.parse(localStorage.getItem('family-life-household-v1') || '{}')
     const outfit = save.equipped?.babyOutfit
-    if (outfit === 'clothes-baby-floral') return '#d98eaa'
-    if (outfit === 'clothes-baby-yellow') return '#e8c65d'
+    const palettes: Record<string, { main: string; accent: string; detail: string }> = {
+      'clothes-baby-floral': { main: '#d98eaa', accent: '#fff0f4', detail: '#a94e79' },
+      'clothes-baby-yellow': { main: '#e8c65d', accent: '#fff1bd', detail: '#b27a35' },
+      'clothes-baby-blue': { main: '#79b9d5', accent: '#e8f7ff', detail: '#477eaa' },
+      'clothes-baby-mint': { main: '#83c5a8', accent: '#eaffef', detail: '#438c70' },
+      'clothes-baby-lilac': { main: '#ad9bd8', accent: '#f4efff', detail: '#7561a8' }
+    }
+    if (outfit && palettes[outfit]) return palettes[outfit]
   } catch { /* Use the default outfit when no save is available. */ }
-  return '#86b8c7'
+  return { main: '#86b8c7', accent: '#e6f4f6', detail: '#527f91' }
 }
 
 type HomeSceneProps = { onBackToHospital: () => void; onGoMarket: () => void; onGoDistrict: () => void }
@@ -264,9 +270,21 @@ export default function HomeScene({ onBackToHospital, onGoMarket, onGoDistrict }
     // Bebé recostado sobre el colchón: cabeza, torso y manta con proporciones separadas.
     sphere(crib,0.19,material('#f1d7c3'),0,1.075,-0.31,0.92,0.9,0.92)
     sphere(crib,0.205,material('#f1d7c3'),0,1.055,0.08,0.88,0.72,1.42)
-    // Prenda superior ajustada al torso del bebé y centrada sobre el colchón.
-    sphere(crib,0.212,material(getBabyOutfitColor()),0,1.13,0.08,0.9,0.55,1.42)
-    sphere(crib,0.235,material('#a8cbd1'),0,1.225,0.19,0.98,0.22,0.95)
+    // Enterito del bebé: cuerpo, mangas, cuello y detalles cosidos.
+    const babyPalette = getBabyOutfitPalette()
+    sphere(crib,0.218,material(babyPalette.main),0,1.13,0.08,0.92,0.62,1.44)
+    for (const side of [-1,1]) sphere(crib,0.105,material(babyPalette.main),side*0.17,1.115,0.035,1.0,0.72,1.15)
+    sphere(crib,0.105,material(babyPalette.accent),0,1.235,-0.105,1.15,0.38,0.62)
+    for (const z of [-0.005,0.09,0.185]) sphere(crib,0.018,material(babyPalette.detail),0,1.247,z,1,1,0.8)
+    // Pequeños detalles decorativos visibles según el conjunto equipado.
+    if (babyPalette.main === '#d98eaa') {
+      for (const [x,z] of [[-0.095,0.02],[0.095,0.13],[-0.07,0.2]] as number[][]) {
+        sphere(crib,0.025,material(babyPalette.accent),x,1.235,z,1,0.45,1)
+      }
+    } else {
+      box(crib,0.19,0.018,0.035,material(babyPalette.accent),0,1.245,0.22)
+    }
+    sphere(crib,0.235,material('#a8cbd1'),0,1.29,0.19,0.94,0.16,0.9)
     for (const x of [-0.065,0.065]) sphere(crib,0.018,material('#46505a'),x,1.14,-0.38,1,1,0.7)
     box(scene,1.25,1.2,0.55,lightWood,-7.65,0.6,-5.9)
     box(scene,1.3,0.08,0.58,trim,-7.65,1.25,-5.9)
