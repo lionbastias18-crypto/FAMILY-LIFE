@@ -105,7 +105,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     scene.fog = new THREE.Fog('#b9cbd0', 9, 24)
 
     const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 60)
-    camera.position.set(-2.65, 1.28, 1.05)
+    camera.position.set(-2.45, 1.04, 0.98)
     camera.rotation.order = 'YXZ'
 
     const carriedBag = new THREE.Group()
@@ -259,8 +259,8 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     const observer = new ResizeObserver(resize)
     observer.observe(mount)
 
-    let yaw = -0.85
-    let pitch = 0.035
+    let yaw = -0.82
+    let pitch = 0.12
     let dadGreeting = false
     let babyCareUntil = 0
     const babyPosition = new THREE.Vector3(-1.55, 1.13, 0.12)
