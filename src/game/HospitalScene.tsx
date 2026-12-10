@@ -214,6 +214,8 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
     babyGroup.position.set(0.12, -0.38, -0.82)
     babyGroup.scale.setScalar(0.82)
     scene.add(babyGroup)
+    babyGroup.position.copy(camera.position)
+    babyGroup.quaternion.copy(camera.quaternion)
     const babyCarryRay = new THREE.Raycaster()
     const babyCarryOrigin = new THREE.Vector3()
     const babyCarryDirection = new THREE.Vector3()
