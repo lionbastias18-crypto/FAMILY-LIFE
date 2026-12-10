@@ -113,11 +113,13 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
       g.rotation.y = index%2===0 ? Math.PI : 0
       scene.add(g)
       const paint=material(parkedColors[index%parkedColors.length],.62)
+      const parkedGlass=material('#b8d9df',.35)
+      const parkedTire=material('#30383d')
       addBox(g,1.85,.58,3.75,paint,0,.68,0)
       addBox(g,1.48,.78,1.95,paint,0,1.28,-.12)
-      addBox(g,1.36,.58,1.78,glass,0,1.31,-.12)
+      addBox(g,1.36,.58,1.78,parkedGlass,0,1.31,-.12)
       for(const wx of [-.98,.98]) for(const wz of [-1.18,1.18]) {
-        const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.2,9),tire)
+        const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.2,9),parkedTire)
         wheel.rotation.z=Math.PI/2; wheel.position.set(wx,.38,wz); g.add(wheel)
       }
       addBox(g,1.55,.12,.08,material('#fff0c4'),0,.78,-1.9)
