@@ -71,6 +71,7 @@ export default function SupermarketScene({ onGoHome, onExit }: SupermarketSceneP
     if (pointerRef.current !== event.pointerId) return
     pointerRef.current = null
     setStick({ x: 0, y: 0 })
+    window.dispatchEvent(new CustomEvent('family-life-market-move', { detail: { forward: 0, sideways: 0 } }))
   }
 
   useEffect(() => {
@@ -212,8 +213,8 @@ export default function SupermarketScene({ onGoHome, onExit }: SupermarketSceneP
       if(playerReady&&rapierPlayer&&length>0.001){
         const f=forward/Math.max(1,length),s=sideways/Math.max(1,length)
         const speed=2.0
-        const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt
-        const dz=(Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt
+        const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt
+        const dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt
         rapierPlayer.move(dx,dz)
       }
       camera.rotation.y=yaw;camera.rotation.x=pitch;renderer.render(scene,camera)
