@@ -47,7 +47,10 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
       const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.6,.08,.45), material('#fff4d8'))
       lamp.position.set(0,3.65,z); scene.add(lamp)
     }
-    addBox(scene, 1.9, 2.8, .18, trim, 0, 1.4, -3)
+    // Marco de puerta abierto: jambas laterales y dintel, sin bloque que tape el paso.
+    addBox(scene, .14, 2.8, .2, trim, -.95, 1.4, -3)
+    addBox(scene, .14, 2.8, .2, trim, .95, 1.4, -3)
+    addBox(scene, 2.04, .16, .2, trim, 0, 2.82, -3)
     const doorLeft = addBox(scene, .92, 2.55, .12, material('#6e9aa5'), -.48, 1.3, -3)
     const doorRight = addBox(scene, .92, 2.55, .12, material('#6e9aa5'), .48, 1.3, -3)
     addBox(scene, 1.5, .18, .08, white, 0, 3, -3)
@@ -61,7 +64,11 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
     addBox(elevator, 4.2, .18, 4.2, metal, 0, 3.15, 0)
     addBox(elevator, .16, 3.2, 4.2, metal, -2.05, 1.6, 0)
     addBox(elevator, .16, 3.2, 4.2, metal, 2.05, 1.6, 0)
-    addBox(elevator, 4.2, 3.2, .16, material('#dce4e4'), 0, 1.6, -2.05)
+    // Ascensor con doble salida: entrada desde el pasillo y salida hacia el estacionamiento.
+    const rearLiftDoors = new THREE.Group()
+    elevator.add(rearLiftDoors)
+    const rearLiftDoorL = addBox(rearLiftDoors, 1, 2.8, .12, material('#8dabb3'), -.5, 1.5, -2.05)
+    const rearLiftDoorR = addBox(rearLiftDoors, 1, 2.8, .12, material('#8dabb3'), .5, 1.5, -2.05)
     const liftDoors = new THREE.Group()
     elevator.add(liftDoors)
     const liftDoorL = addBox(liftDoors, 1, 2.8, .12, material('#8dabb3'), -.5, 1.5, 2.05)
@@ -82,6 +89,8 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
     const car = new THREE.Group()
     scene.add(car)
     car.position.set(0,-3.3,-48)
+    // El frente del vehículo mira hacia la salida de la carretera (-Z).
+    car.rotation.y = Math.PI
     const carPaint = material('#6d9ca8', .55), glass = material('#b8d9df', .35), tire = material('#30383d')
     // Carrocería compacta de auto familiar: ancho y largo proporcionados.
     addBox(car, 1.92, .62, 4.35, carPaint, 0, .72, 0)
@@ -138,12 +147,19 @@ export default function HospitalDepartureScene({ babyName, onArriveHome }: Props
         camera.position.set(0,1.65,-3-p*22)
         camera.lookAt(0,1.55,-28)
         liftDoors.position.x=0
+        // Abrir la puerta de entrada del ascensor al llegar desde el pasillo.
         liftDoorL.position.x=-.5-p*.5
         liftDoorR.position.x=.5+p*.5
         if(t>5) updateCaption(2,'Las puertas se cierran y el ascensor baja al estacionamiento.')
       } else if(t<11) {
         const p=(t-8)/3
         elevator.position.y=-p*3.3
+        // Cerrar la puerta del pasillo mientras baja la cabina.
+        liftDoorL.position.x=-.5*(1-p)
+        liftDoorR.position.x=.5*(1-p)
+        // La puerta trasera se abre al llegar al nivel del estacionamiento.
+        rearLiftDoorL.position.x=-.5-p*.5
+        rearLiftDoorR.position.x=.5+p*.5
         camera.position.set(0,1.65-p*3.3,-28)
         camera.lookAt(0,1.45-p*3.3,-25.7)
         if(t>9) updateCaption(3,'Llegan al estacionamiento. Papá abre el auto familiar.')
