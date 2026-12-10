@@ -2,16 +2,18 @@ import { useState } from 'react'
 import HospitalScene from './game/HospitalScene'
 import HomeScene from './game/HomeScene'
 import SupermarketScene from './game/SupermarketScene'
+import ShoppingDistrictScene from './game/ShoppingDistrictScene'
 
-type GameScene = 'menu' | 'hospital' | 'home' | 'market'
+type GameScene = 'menu' | 'hospital' | 'home' | 'market' | 'district'
 
 export default function App() {
   const [showInfo, setShowInfo] = useState(false)
   const [scene, setScene] = useState<GameScene>('menu')
 
   if (scene === 'hospital') return <HospitalScene onExit={() => setScene('menu')} onGoHome={() => setScene('home')} />
-  if (scene === 'home') return <HomeScene onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} />
+  if (scene === 'home') return <HomeScene onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} />
   if (scene === 'market') return <SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} />
+  if (scene === 'district') return <ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} />
 
   return (
     <main className="screen">
