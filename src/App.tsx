@@ -10,15 +10,30 @@ type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'distri
 
 function BirthdayCelebration({ onClose }: { onClose: () => void }) {
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 10000, display: 'grid', placeItems: 'center', padding: 20, background: 'rgba(24, 27, 39, .78)' }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="birthday-title" style={{ width: 'min(440px, 100%)', padding: 28, borderRadius: 24, textAlign: 'center', color: '#443044', background: 'linear-gradient(145deg, #fff7fb, #ffe2ed)', boxShadow: '0 20px 70px rgba(0,0,0,.35)' }}>
-        <div style={{ fontSize: 54, marginBottom: 8 }}>🎂🎈🎉</div>
-        <h2 id="birthday-title" style={{ margin: '0 0 12px', fontSize: 30 }}>¡Feliz cumpleaños!</h2>
-        <p style={{ margin: '0 0 22px', lineHeight: 1.5 }}>¡Hoy, 14 de diciembre, es un día especial! Que tengas un día increíble. 💖</p>
-        <button className="primary-button" onClick={onClose}>¡Gracias!</button>
+    <div className="birthday-overlay">
+      <section className="birthday-scene" role="dialog" aria-modal="true" aria-labelledby="birthday-title">
+        <button className="birthday-close" onClick={onClose} aria-label="Cerrar">×</button>
+        <div className="birthday-confetti" aria-hidden="true">🎈 ✨ 🎉 🎊 ✨ 🎈</div>
+        <h2 id="birthday-title">¡Feliz cumpleaños, Lion!</h2>
+        <p>¡Hoy celebramos contigo! 💛</p>
+        <div className="birthday-family" aria-label="Lion celebra con su familia">
+          <div className="birthday-person"><span className="birthday-avatar lion-avatar">👦🏻</span><b>Lion</b></div>
+          <div className="birthday-person"><span className="birthday-avatar">👩🏻</span><b>Mamá</b></div>
+          <div className="birthday-person"><span className="birthday-avatar">👨🏻</span><b>Papá</b></div>
+          <div className="birthday-person"><span className="birthday-avatar">👵🏻</span><b>Abuela</b></div>
+        </div>
+        <div className="birthday-cake" aria-label="Torta de cumpleaños"><span>🎂</span><b>¡Felicidades!</b></div>
+        <p className="birthday-message">Un día lleno de cariño, alegría y recuerdos en familia.</p>
+        <button className="primary-button birthday-thanks" onClick={onClose}>¡Gracias, familia!</button>
       </section>
     </div>
   )
+}
+
+function isBirthdayEventActive(date = new Date()): boolean {
+  const start = new Date(date.getFullYear(), 11, 14, 0, 0, 0, 0)
+  const end = new Date(date.getFullYear(), 11, 15, 0, 0, 0, 0)
+  return date.getTime() >= start.getTime() && date.getTime() < end.getTime()
 }
 
 export default function App() {
@@ -28,16 +43,16 @@ export default function App() {
   const [nameDraft, setNameDraft] = useState(() => localStorage.getItem('family-life-baby-name-v1') ?? '')
   const [showBirthday, setShowBirthday] = useState(false)
   const [birthdayStatus, setBirthdayStatus] = useState('')
+  const [birthdayEventActive, setBirthdayEventActive] = useState(() => isBirthdayEventActive())
 
   useEffect(() => {
-    if (isBirthdayToday()) {
-      const year = new Date().getFullYear()
-      const seenKey = `family-life-birthday-celebrated-${year}`
-      if (localStorage.getItem(seenKey) !== 'yes') {
-        localStorage.setItem(seenKey, 'yes')
-        setShowBirthday(true)
-      }
-    }
+    const refreshEvent = () => setBirthdayEventActive(isBirthdayEventActive())
+    const timer = window.setInterval(refreshEvent, 15000)
+    refreshEvent()
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
     // Si ya se concedió el permiso, renueva silenciosamente los próximos cinco cumpleaños.
     void scheduleBirthdayReminders(false).catch(error => console.error('Birthday reminder refresh failed:', error))
   }, [])
@@ -92,12 +107,14 @@ export default function App() {
           </div>
           <button className="primary-button" onClick={startFamily} disabled={!nameDraft.trim()}><span>Comenzar en el hospital</span><span className="arrow">→</span></button>
           <button className="secondary-button" onClick={() => setShowInfo(true)}>Conocer el proyecto</button>
+          {birthdayEventActive && <button className="birthday-event-button" onClick={() => setShowBirthday(true)}>🎂 Celebración de Lion</button>}
           <button className="secondary-button" onClick={activateBirthdayReminder}>🎂 Activar recordatorio de cumpleaños</button>
           {birthdayStatus && <p role="status" style={{ maxWidth: 340, margin: '10px auto 0', fontSize: 13, lineHeight: 1.45 }}>{birthdayStatus}</p>}
         </section>
         <footer className="footer"><span>FAMILY LIFE</span><span>CONSTRUYENDO RECUERDOS</span></footer>
         {showInfo && <div className="modal-backdrop" role="presentation" onClick={() => setShowInfo(false)}><section className="info-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={event => event.stopPropagation()}><button className="close-button" onClick={() => setShowInfo(false)} aria-label="Cerrar">×</button><span className="modal-kicker">PRIMERAS ESCENAS JUGABLES</span><h2 id="modal-title">La historia comienza en el hospital y continúa en casa.</h2><p>Explora el hospital y una casa familiar 3D en primera persona. La casa incluye sala, cocina, comedor, dormitorios y una despensa donde puedes guardar las compras.</p><div className="status-line"><span className="status-dot" /> Hospital y casa 3D integrados</div><button className="primary-button modal-button" onClick={() => { setShowInfo(false); startFamily() }}>Entrar al hospital</button></section></div>}
       </main>
+      {birthdayEventActive && <button className="birthday-floating-button" onClick={() => setShowBirthday(true)}>🎂 Evento de cumpleaños: Lion</button>}
       {birthdayLayer}
     </>
   )
