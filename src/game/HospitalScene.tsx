@@ -174,10 +174,12 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
     }
 
     block(12, 0.18, 12, floorMat, 0, -0.1, 0)
+    // Habitación cerrada con muros completos y cielo raso.
     block(12, 5, 0.18, wallMat, 0, 2.4, -3)
     block(0.18, 5, 12, wallMat, -6, 2.4, 0)
     block(0.18, 5, 12, wallMat, 6, 2.4, 0)
     block(12, 5, 0.18, wallMat, 0, 2.4, 6)
+    block(11.8, 0.16, 11.8, mat('#f2f1e9'), 0, 4.92, 0)
 
     // Ventana amplia y luz suave de mañana.
     block(2.7, 1.8, 0.12, mat('#8bb7c8'), -2.2, 2.65, -2.88)
@@ -271,19 +273,41 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
     blanket.position.set(0, 0.19, 0.16)
     babyGroup.add(blanket)
 
-    // Papá espera al lado de la cuna: figura amable y estilizada.
+    // Papá: modelo low-poly completo y proporcionado, coherente con el personaje de casa.
     const dadGroup = new THREE.Group()
     dadGroup.position.set(-0.35, 0, -0.15)
     scene.add(dadGroup)
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.72, 4, 8), mat('#6e8e9b'))
-    body.position.set(0, 1.0, 0)
-    dadGroup.add(body)
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 12, 10), peachMat)
-    head.position.set(0, 1.63, 0)
+    const dadClothes = mat('#527f91')
+    const dadPants = mat('#3e4d59')
+    const dadSkin = mat('#dba78b')
+    const dadShoe = mat('#303b43')
+    const dadTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.52, 4, 9), dadClothes)
+    dadTorso.position.set(0, 1.02, 0)
+    dadGroup.add(dadTorso)
+    const dadNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.095,0.16,8),dadSkin)
+    dadNeck.position.set(0,1.39,0); dadGroup.add(dadNeck)
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.225, 14, 12), dadSkin)
+    head.position.set(0, 1.62, 0)
     dadGroup.add(head)
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.52), darkMat)
-    hair.position.set(0, 1.7, 0)
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.232, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.55), darkMat)
+    hair.position.set(0, 1.70, 0)
     dadGroup.add(hair)
+    for (const side of [-1,1]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.052,8,7),dadSkin)
+      ear.position.set(side*0.215,1.61,0); dadGroup.add(ear)
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018,8,6),mat('#3d3432'))
+      eye.position.set(side*0.075,1.65,-0.194); dadGroup.add(eye)
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.36,3,7),dadClothes)
+      arm.position.set(side*0.31,0.99,-0.015); arm.rotation.z=side*-0.12; dadGroup.add(arm)
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075,8,7),dadSkin)
+      hand.position.set(side*0.34,0.72,-0.035); dadGroup.add(hand)
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.38,3,7),dadPants)
+      leg.position.set(side*0.14,0.39,0.015); dadGroup.add(leg)
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.12,0.30),dadShoe)
+      shoe.position.set(side*0.14,0.10,-0.055); dadGroup.add(shoe)
+    }
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.045,0.009,5,12,Math.PI),mat('#9e6257'))
+    smile.position.set(0,1.555,-0.205); smile.rotation.z=Math.PI; dadGroup.add(smile)
 
     // Decoración cálida.
     block(1.1, 0.55, 0.08, mat('#f2d7a6'), 0.5, 3.2, -2.82)
