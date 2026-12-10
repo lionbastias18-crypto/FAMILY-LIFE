@@ -301,7 +301,7 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
     for (const x of [-0.29,0.29]) {
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.27,3,6),material('#6f91a0'))
       arm.position.set(x,-0.12,-0.28); arm.rotation.x=-Math.PI/2; arm.rotation.z=x>0?-0.10:0.10; dadArms.add(arm)
-      const hand = sphere(dadArms,0.075,material('#dba78b'),x,-0.12,-0.51,1,0.8,0.9)
+      sphere(dadArms,0.075,material('#dba78b'),x,-0.12,-0.51,1,0.8,0.9)
     }
     // Muslos hacia la mesa; piernas inferiores bajan desde las rodillas.
     for (const x of [-0.15,0.15]) {
