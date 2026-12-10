@@ -38,12 +38,42 @@ function isBirthdayEventActive(date = new Date()): boolean {
 
 export default function App() {
   const [showInfo, setShowInfo] = useState(false)
-  const [scene, setScene] = useState<GameScene>('menu')
-  const [babyName, setBabyName] = useState(() => localStorage.getItem('family-life-baby-name-v1') ?? '')
+  const [scene, setScene] = useState<GameScene>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('family-life-progress-v1') || 'null')
+      if (saved?.scene && ['hospital','departure','home','market','district'].includes(saved.scene)) return saved.scene === 'departure' ? 'home' : saved.scene as GameScene
+    } catch { /* Start at the menu when the save is invalid. */ }
+    return 'menu'
+  })
+  const [babyName, setBabyName] = useState(() => {
+    try {
+      const progress = JSON.parse(localStorage.getItem('family-life-progress-v1') || 'null')
+      return localStorage.getItem('family-life-baby-name-v1') ?? progress?.babyName ?? ''
+    } catch { return localStorage.getItem('family-life-baby-name-v1') ?? '' }
+  })
+  const [saveStatus, setSaveStatus] = useState('')
   const [nameDraft, setNameDraft] = useState(() => localStorage.getItem('family-life-baby-name-v1') ?? '')
   const [showBirthday, setShowBirthday] = useState(false)
   const [birthdayStatus, setBirthdayStatus] = useState('')
   const [birthdayEventActive, setBirthdayEventActive] = useState(() => isBirthdayEventActive())
+
+  useEffect(() => {
+    if (scene !== 'menu') {
+      localStorage.setItem('family-life-progress-v1', JSON.stringify({ scene, babyName, savedAt: new Date().toISOString() }))
+      if (babyName) localStorage.setItem('family-life-baby-name-v1', babyName)
+    }
+  }, [scene, babyName])
+
+  const saveGame = () => {
+    try {
+      localStorage.setItem('family-life-progress-v1', JSON.stringify({ scene: scene === 'departure' ? 'home' : scene, babyName, savedAt: new Date().toISOString() }))
+      if (babyName) localStorage.setItem('family-life-baby-name-v1', babyName)
+      setSaveStatus('Partida guardada en este dispositivo.')
+      window.setTimeout(() => setSaveStatus(''), 2600)
+    } catch {
+      setSaveStatus('No se pudo guardar. Revisa el espacio disponible del dispositivo.')
+    }
+  }
 
   useEffect(() => {
     const refreshEvent = () => setBirthdayEventActive(isBirthdayEventActive())
@@ -79,11 +109,13 @@ export default function App() {
     setScene('hospital')
   }
 
-  if (scene === 'hospital') return <>{birthdayButton}{birthdayLayer}<HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
-  if (scene === 'departure') return <>{birthdayButton}{birthdayLayer}<HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} /></>
-  if (scene === 'home') return <>{birthdayButton}{birthdayLayer}<HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} /></>
-  if (scene === 'market') return <>{birthdayButton}{birthdayLayer}<SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} /></>
-  if (scene === 'district') return <>{birthdayButton}{birthdayLayer}<ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} /></>
+  const saveControl = scene !== 'menu' ? <><button className="game-save-button" onClick={saveGame}>💾 Guardar</button>{saveStatus && <div className="game-save-status" role="status">{saveStatus}</div>}</> : null
+
+  if (scene === 'hospital') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
+  if (scene === 'departure') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} /></>
+  if (scene === 'home') return <>{saveControl}{birthdayButton}{birthdayLayer}<HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} /></>
+  if (scene === 'market') return <>{saveControl}{birthdayButton}{birthdayLayer}<SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} /></>
+  if (scene === 'district') return <>{saveControl}{birthdayButton}{birthdayLayer}<ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} /></>
 
   return (
     <>
