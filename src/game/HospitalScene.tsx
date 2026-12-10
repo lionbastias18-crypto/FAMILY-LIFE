@@ -376,7 +376,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
       if (!lyingInBed) movePlayer(Math.min(movementClock.getDelta(), 0.05))
       camera.rotation.y = yaw
       camera.rotation.x = pitch
-      camera.rotation.z = lyingInBed ? Math.PI / 2 : 0
+      camera.rotation.z = 0
       const elapsed = performance.now() * 0.001
       if (elapsed - lastNeedsTick >= 12) {
         lastNeedsTick = elapsed
