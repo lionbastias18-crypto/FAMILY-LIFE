@@ -559,6 +559,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button className="hud-back" onClick={onGoMarket}>🛒 Supermercado</button>
       </header>
       <div className="game-message">{message}</div>
+      <div className="home-crosshair" aria-hidden="true"><span /></div>
       <div className="home-room-label">SALA · COCINA · COMEDOR · DORMITORIOS · 👶 {babyName}</div>
       <div className="home-stock">
         <span>🛍️ Bolsa: <b>{bagCount}</b></span>
