@@ -368,44 +368,80 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     observer.observe(mount)
     let yaw=0, pitch=0, dragging=false, lastX=0, lastY=0
     let joystickForward=0, joystickSideways=0
-    let sitting=false
+    let sitting: string | null = null
     let lying=false
+    let sleeping=false
+    let crouching=false
     const standingPosition = new THREE.Vector3(0,1.62,5.5)
     const movementKeys=new Set<string>()
     let physicsPlayer: RapierPlayer | null = null
+    const teleportPlayer=(x:number,y:number,z:number)=>{
+      if(physicsPlayer) physicsPlayer.teleport(x,y,z)
+      else camera.position.set(x,y,z)
+    }
+    const seatSpots=[
+      {label:'sillón',x:-5.3,y:1.12,z:0.25,yaw:Math.PI},
+      {label:'silla del comedor',x:2.2,y:1.12,z:0.45,yaw:0},
+      {label:'silla del comedor',x:2.2,y:1.12,z:2.95,yaw:Math.PI},
+      {label:'silla del comedor',x:0.4,y:1.12,z:1.7,yaw:Math.PI/2},
+      {label:'silla del comedor',x:4.0,y:1.12,z:1.7,yaw:-Math.PI/2}
+    ]
     const onSeatToggle=()=>{
-      if(lying) return
-      if(!sitting){
-        standingPosition.copy(camera.position)
-        physicsPlayer?.teleport(2.2,1.22,3.0)
-        if(!physicsPlayer) camera.position.set(2.2,1.22,3.0)
-        yaw=0; pitch=0.04; sitting=true
-        setMessage('Te sentaste a la mesa. Papá está sentado frente a ti.')
-      } else {
-        physicsPlayer?.teleport(standingPosition.x,standingPosition.y,standingPosition.z)
-        if(!physicsPlayer) camera.position.copy(standingPosition)
-        pitch=0; sitting=false
-        setMessage('Te levantaste de la mesa. Puedes seguir explorando la casa.')
+      if(lying || crouching) return
+      if(sitting){
+        teleportPlayer(standingPosition.x,standingPosition.y,standingPosition.z)
+        pitch=0; sitting=null
+        setMessage('Te levantaste. Ya puedes caminar por la casa.')
+        return
       }
+      const nearest=seatSpots
+        .map(spot=>({...spot,distance:Math.hypot(camera.position.x-spot.x,camera.position.z-spot.z)}))
+        .sort((a,b)=>a.distance-b.distance)[0]
+      if(!nearest || nearest.distance>2.4){
+        setMessage('Acércate a una silla o al sillón para sentarte.')
+        return
+      }
+      standingPosition.copy(camera.position)
+      teleportPlayer(nearest.x,nearest.y,nearest.z)
+      yaw=nearest.yaw; pitch=0; sitting=nearest.label
+      setMessage(`Te sentaste en el ${nearest.label}. Pulsa Sentarse / levantarse para continuar.`)
     }
     const onBedToggle=()=>{
-      if(sitting || lying) return
-      if(!lying){
-        standingPosition.copy(camera.position)
-        physicsPlayer?.teleport(5.6,1.02,4.9)
-        if(!physicsPlayer) camera.position.set(5.6,1.02,4.9)
-        yaw=0; pitch=0; camera.rotation.z=-Math.PI/2
-        lying=true
-        setMessage('Te acostaste en la cama. Pulsa Despertar para levantarte.')
-      } else {
-        physicsPlayer?.teleport(standingPosition.x,standingPosition.y,standingPosition.z)
-        if(!physicsPlayer) camera.position.copy(standingPosition)
+      if(sitting || crouching) return
+      if(lying){
+        sleeping=false
+        teleportPlayer(standingPosition.x,standingPosition.y,standingPosition.z)
         camera.rotation.z=0; pitch=0; lying=false
         setMessage('Te levantaste de la cama. Ya puedes caminar.')
+        return
       }
+      const bedDistance=Math.hypot(camera.position.x-5.6,camera.position.z-4.9)
+      if(bedDistance>3.0){
+        setMessage('Acércate a la cama para acostarte.')
+        return
+      }
+      standingPosition.copy(camera.position)
+      teleportPlayer(5.6,1.22,4.9)
+      yaw=0; pitch=0.12; camera.rotation.z=0
+      lying=true; sleeping=false
+      setMessage('Te acostaste en la cama. Puedes dormir o levantarte.')
+    }
+    const onSleepToggle=()=>{
+      if(!lying){
+        setMessage('Primero acuéstate en la cama para poder dormir.')
+        return
+      }
+      sleeping=!sleeping
+      setMessage(sleeping?'Estás durmiendo. Pulsa Dormir / despertar para despertar.':'Despertaste. Sigues acostado; puedes levantarte.')
+    }
+    const onCrouchToggle=()=>{
+      if(lying || sitting) return
+      crouching=!crouching
+      teleportPlayer(camera.position.x,crouching?1.08:1.62,camera.position.z)
+      setMessage(crouching?'Te agachaste. Puedes acercarte a la bebé y a objetos bajos.':'Te pusiste de pie.')
     }
     const movePlayer=(delta:number)=>{
-      if(sitting) return
+      if(sitting || lying) return
       let forward=joystickForward+(movementKeys.has('w')||movementKeys.has('arrowup')?1:0)-(movementKeys.has('s')||movementKeys.has('arrowdown')?1:0)
       let sideways=joystickSideways+(movementKeys.has('d')||movementKeys.has('arrowright')?1:0)-(movementKeys.has('a')||movementKeys.has('arrowleft')?1:0)
       const length=Math.hypot(forward,sideways)
@@ -424,6 +460,9 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const onUp=()=>{dragging=false}
     window.addEventListener('family-life-move',onMove)
     window.addEventListener('family-life-toggle-seat',onSeatToggle)
+    window.addEventListener('family-life-toggle-bed',onBedToggle)
+    window.addEventListener('family-life-toggle-sleep',onSleepToggle)
+    window.addEventListener('family-life-toggle-crouch',onCrouchToggle)
     window.addEventListener('keydown',onKey)
     window.addEventListener('keyup',onKeyUp)
     renderer.domElement.addEventListener('pointerdown',onDown)
@@ -442,7 +481,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     return () => {
       active=false; cancelAnimationFrame(frame); observer.disconnect()
       physicsPlayer?.dispose(); physicsPlayer=null
-      window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
+      window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
       renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
       scene.traverse(object=>{ if(object instanceof THREE.Mesh){object.geometry.dispose(); const mats=Array.isArray(object.material)?object.material:[object.material]; mats.forEach(m=>m.dispose())} })
@@ -473,8 +512,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       </div>
       <div className="home-hint">Desliza la pantalla para mirar · Joystick para caminar</div>
       <div className="home-posture-actions">
-        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-seat'))}>{'🍽️ '}{'Sentarse / levantarse'}</button>
-        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-bed'))}>{'🛏️ '}{'Acostarse / despertar'}</button>
+        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-seat'))}>🪑 Sentarse / levantarse</button>
+        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-bed'))}>🛏️ Acostarse / levantarse</button>
+        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-sleep'))}>🌙 Dormir / despertar</button>
+        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-crouch'))}>↘️ Agacharse / ponerse de pie</button>
       </div>
     </main>
   )
