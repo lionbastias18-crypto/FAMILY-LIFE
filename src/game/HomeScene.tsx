@@ -228,10 +228,11 @@ export default function HomeScene({ onBackToHospital, onGoMarket }: HomeScenePro
       for (const dx of [-0.23,0.23]) for (const dz of [-0.23,0.23]) box(dining,0.08,0.48,0.08,wood,x+dx,0.24,z+dz)
       return backMesh
     }
-    makeDiningChair(2.2,2.95,'south')
-    makeDiningChair(2.2,0.45,'north')
-    makeDiningChair(0.45,1.7,'west')
-    makeDiningChair(3.95,1.7,'east')
+    // Sillas colocadas fuera del perímetro de la mesa, una por cada lado.
+    makeDiningChair(0,-1.25,'north')
+    makeDiningChair(0,1.25,'south')
+    makeDiningChair(-1.8,0,'west')
+    makeDiningChair(1.8,0,'east')
     for (const x of [-0.8,0,0.8]) {
       const fruit = sphere(dining,0.13,material(x < 0 ? '#d96c55' : '#e8bd57'),x,1.08,0,1,0.8,1)
       fruit.rotation.z = x * 0.08
