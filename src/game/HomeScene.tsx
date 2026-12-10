@@ -297,7 +297,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       frame.add(hinge);houseDoors.push({hinge,axis,x,z})
     }
     addDoor(-1.4,-4.0,'z')
-    addDoor(-6.4,-2.55,'x')
+    addDoor(-3.95,-3.05,'x')
     addDoor(2.1,4.8,'z')
     addDoor(6.2,1.9,'x')
 
@@ -440,8 +440,9 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     // HABITACIÓN DE LA BEBÉ: cuna, móvil y cómoda.
     // Cerramiento adicional para que la cuna quede dentro de una habitación definida.
     box(scene,0.16,innerH,3.05,wall,-8.0,innerY,-4.85)
-    box(scene,3.15,innerH,0.16,wall,-6.4,innerY,-3.05)
-    box(scene,1.65,innerH,0.16,wall,-2.25,innerY,-3.05)
+    // Tabique de la habitación: abertura centrada y ajustada al marco de la puerta.
+    box(scene,3.34,innerH,0.16,wall,-6.33,innerY,-3.05)
+    box(scene,1.84,innerH,0.16,wall,-2.32,innerY,-3.05)
     box(scene,0.16,innerH,1.15,wall,-1.4,innerY,-3.95)
     box(scene, 4.6, 0.035, 3.5, material('#e9d5c9'), -5.4, 0.015, -4.55)
     const crib = group(-5.3,0,-4.7)
