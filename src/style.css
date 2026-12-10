@@ -383,3 +383,29 @@ h1 span { color: #f4bd7e; }
   .home-game .movement-joystick { width:78px; height:78px; }
   .home-game .home-hint { display:none; }
 }
+
+
+/* Portrait tablet redesign: one drawer at a time, keep the 3D scene visible. */
+.portrait-dock,.portrait-panel-title{display:none}
+@media (orientation:portrait) and (max-width:1100px){
+  .home-game .portrait-dock{display:flex;position:absolute;z-index:40;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);gap:5px;justify-content:space-between;padding:6px;border:1px solid #ffffffd0;border-radius:15px;background:#f7faf0f2;box-shadow:0 4px 18px #14223835}
+  .home-game .portrait-dock button{flex:1;min-width:0;min-height:42px;padding:5px 3px;border:0;border-radius:10px;background:#f3bd7f;color:#273249;font-size:clamp(8px,1.5vw,11px);font-weight:800;white-space:normal}
+  .home-game .portrait-panel{display:none!important}
+  .home-game .portrait-panel.portrait-panel-open{display:flex!important;position:absolute;z-index:39;left:8px;right:8px;top:auto;bottom:calc(env(safe-area-inset-bottom) + 62px);width:auto;max-width:none;max-height:min(42dvh,390px);overflow:auto;transform:none;flex-direction:column;padding:10px;border-radius:14px;background:#f7faf0f7;box-shadow:0 5px 24px #14223845}
+  .home-game .portrait-panel-title{display:flex;position:sticky;top:0;z-index:2;align-items:center;justify-content:space-between;gap:8px;padding:3px 0 8px;background:#f7faf0}
+  .home-game .portrait-panel-title strong{font-size:11px}
+  .home-game .portrait-panel-title button{min-height:30px;padding:5px 10px;border:0;border-radius:8px;background:#e5eadd;color:#34465a;font-size:10px}
+  .home-game .home-stock{gap:5px}
+  .home-game .home-stock button{min-height:34px}
+  .home-game .family-care-panel{font-size:10px}
+  .home-game .home-posture-actions{grid-template-columns:repeat(2,minmax(0,1fr));width:auto;gap:6px}
+  .home-game .home-posture-actions button{min-height:38px;font-size:10px}
+  .home-game .home-eating{align-items:center;gap:8px}
+  .home-game .home-eating select{min-width:0;width:100%;min-height:38px}
+  .home-game .home-builder-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .home-game .home-room-label{top:calc(env(safe-area-inset-top) + 58px);max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+  .home-game .game-message{top:calc(env(safe-area-inset-top) + 86px);bottom:auto;width:calc(100% - 24px);max-height:54px;overflow:auto;padding:7px 10px;font-size:10px}
+  .home-game .home-hint{display:none}
+  .home-game .movement-joystick{bottom:calc(env(safe-area-inset-bottom) + 68px);width:82px;height:82px}
+  .home-game .home-crosshair{pointer-events:none}
+}
