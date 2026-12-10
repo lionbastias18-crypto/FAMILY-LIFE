@@ -524,10 +524,19 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     // Evita que el objeto decorativo altere los límites de movimiento del jugador.
     babyStroller.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
     scene.add(babyStroller)
+    const strollerWheels: THREE.Mesh[] = []
+    babyStroller.traverse(object=>{if(object instanceof THREE.Mesh && object.geometry instanceof THREE.CylinderGeometry) strollerWheels.push(object)})
+    let strollerPushing=false
+    let strollerBaby: THREE.Group | null = null
 
     let babyCarried=false
     const cribBaby = new THREE.Group()
     crib.add(cribBaby)
+    strollerBaby = cribBaby.clone(true)
+    strollerBaby.position.set(0,-0.91,-0.04)
+    strollerBaby.scale.setScalar(0.72)
+    strollerBaby.visible=false
+    babyStroller.add(strollerBaby)
     // Bebé recostado sobre el colchón: cabeza, torso y manta con proporciones separadas.
     sphere(cribBaby,0.19,material('#f1d7c3'),0,1.075,-0.31,0.92,0.9,0.92)
     sphere(cribBaby,0.205,material('#f1d7c3'),0,1.055,0.08,0.88,0.72,1.42)
@@ -614,6 +623,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const modelIndex = age <= 0 ? -1 : age <= 2 ? 0 : age <= 5 ? 1 : age <= 12 ? 2 : age <= 17 ? 3 : 4
       cribBaby.visible = age <= 0 && !babyCarried
       babyStroller.visible = age <= 0
+      if(strollerBaby) strollerBaby.visible = age <= 0 && !babyCarried && strollerPushing
+      cribBaby.visible = age <= 0 && !babyCarried && !strollerPushing
       carriedBaby.visible = age <= 0 && babyCarried
       daughterStageModels.forEach((model,index)=>{ model.visible = index === modelIndex })
     }
@@ -868,6 +879,24 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       }
       setMessage(sleeping?'Dormiste y amaneció. El calendario avanzó hasta las 8:00 AM.':'Despertaste. Sigues acostado; puedes levantarte.')
     }
+    const onStrollerToggle=()=>{
+      if(calendarRef.current.daughterAge > 0 || babyCarried){setMessage('El carrito es para la etapa de bebé.');return}
+      if(!strollerPushing){
+        const distance=Math.hypot(camera.position.x-babyStroller.position.x,camera.position.z-babyStroller.position.z)
+        if(distance>2.8){setMessage('Acércate al carrito para empezar a empujarlo.');return}
+        strollerPushing=true
+        cribBaby.visible=false
+        if(strollerBaby) strollerBaby.visible=true
+        setMessage('Empujas el carrito de '+babyName+'. Usa el joystick para pasear por la casa.')
+      }else{
+        strollerPushing=false
+        babyStroller.position.set(-3.55,0,-4.75)
+        babyStroller.rotation.set(0,0,0)
+        if(strollerBaby) strollerBaby.visible=false
+        cribBaby.visible=true
+        setMessage('Dejaste el carrito estacionado junto a la cuna.')
+      }
+    }
     const onBabyToggle=()=>{
       if(calendarRef.current.daughterAge > 0){
         setMessage(`${babyName} ya creció. Ahora puede caminar y jugar; ya no necesita que la cargues como bebé.`)
@@ -931,6 +960,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     window.addEventListener('family-life-toggle-sleep',onSleepToggle)
     window.addEventListener('family-life-toggle-crouch',onCrouchToggle)
     window.addEventListener('family-life-toggle-baby',onBabyToggle)
+    window.addEventListener('family-life-toggle-stroller',onStrollerToggle)
     window.addEventListener('keydown',onKey)
     window.addEventListener('keyup',onKeyUp)
     renderer.domElement.addEventListener('pointerdown',onDown)
@@ -945,13 +975,13 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; updateDaughterAppearance(calendarRef.current.daughterAge); daughterStageModels.forEach((model,index)=>{ if(model.visible){model.position.y=0.015+Math.sin(t*2.1+index)*0.012; model.rotation.y=Math.sin(t*0.45)*0.08} }); cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); const delta=Math.min(movementClock.getDelta(),0.05); movePlayer(delta); const moving=Math.abs(joystickForward)+Math.abs(joystickSideways)+movementKeys.size>0; if(strollerPushing){const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw);babyStroller.position.set(camera.position.x+forwardX*1.28,0,camera.position.z+forwardZ*1.28);babyStroller.rotation.y=yaw; if(moving) strollerWheels.forEach(wheel=>wheel.rotation.x+=delta*2.0); babyStroller.position.y=moving?Math.abs(Math.sin(performance.now()*0.018))*0.012:0;} const t=performance.now()*0.001; houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; updateDaughterAppearance(calendarRef.current.daughterAge); daughterStageModels.forEach((model,index)=>{ if(model.visible){model.position.y=0.015+Math.sin(t*2.1+index)*0.012; model.rotation.y=Math.sin(t*0.45)*0.08} }); cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
     animate()
 
     return () => {
       active=false; cancelAnimationFrame(frame); observer.disconnect()
       physicsPlayer?.dispose(); physicsPlayer=null
-      window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('family-life-toggle-baby',onBabyToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
+      window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('family-life-toggle-baby',onBabyToggle); window.removeEventListener('family-life-toggle-stroller',onStrollerToggle); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
       window.removeEventListener('family-life-pet-pat',petMessage); soundEvents.forEach(name=>window.removeEventListener(name,onHomeSound))
       renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
@@ -1054,6 +1084,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-sleep'))}>🌙 Dormir / despertar</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-crouch'))}>↘️ Agacharse / ponerse de pie</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-baby'))}>👶 Cargar / dejar bebé</button>
+        <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-stroller'))}>🛒 Empujar / estacionar carrito</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-pet-pat'))}>🐾 Acariciar mascotas</button>
       </div>
     </main>
