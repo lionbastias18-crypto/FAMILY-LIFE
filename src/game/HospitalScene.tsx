@@ -203,10 +203,16 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
     const babyHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), skinMat)
     babyHead.position.set(0, 0.13, -0.27)
     babyGroup.add(babyHead)
-    const babyBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.30, 4, 10), babyClothMat)
+    const babyBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.145, 0.30, 4, 10), skinMat)
     babyBody.rotation.x = Math.PI / 2
     babyBody.position.set(0, 0.075, 0.035)
     babyGroup.add(babyBody)
+    // Ropa unida al mismo grupo y colocada por encima del torso, nunca debajo.
+    const outfitMat = mat('#86b8c7')
+    const babyOutfit = new THREE.Mesh(new THREE.CapsuleGeometry(0.158, 0.30, 4, 10), outfitMat)
+    babyOutfit.rotation.x = Math.PI / 2
+    babyOutfit.position.set(0, 0.112, 0.035)
+    babyGroup.add(babyOutfit)
     const babyArmMat = mat('#edc0a7')
     for (const side of [-1, 1]) {
       const arm = new THREE.Mesh(new THREE.SphereGeometry(0.075, 9, 7), babyArmMat)
@@ -221,8 +227,8 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
       babyGroup.add(eye)
     }
     const blanket = new THREE.Mesh(new THREE.SphereGeometry(0.205, 12, 10), mat('#a8cbd1'))
-    blanket.scale.set(1.0, 0.62, 1.45)
-    blanket.position.set(0, 0.115, 0.16)
+    blanket.scale.set(1.0, 0.42, 1.45)
+    blanket.position.set(0, 0.19, 0.16)
     babyGroup.add(blanket)
 
     // Papá espera al lado de la cuna: figura amable y estilizada.
@@ -393,7 +399,7 @@ export default function HospitalScene({ onExit, onGoHome }: HospitalSceneProps) 
         }))
       }
       babyGroup.position.y = -0.38 + Math.sin(elapsed * 1.7) * 0.012
-      blanket.position.y = 0.115 + Math.sin(elapsed * 1.7) * 0.018
+      blanket.position.y = 0.19 + Math.sin(elapsed * 1.7) * 0.012
       // Rutina local de papá: cambia suavemente su posición y mira a la bebé.
       dadGroup.position.x = -0.35 + Math.sin(elapsed * 0.32) * 0.08
       dadGroup.position.z = -0.15 + Math.sin(elapsed * 0.22) * 0.05
