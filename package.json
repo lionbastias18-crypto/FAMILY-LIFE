@@ -15,7 +15,8 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "three": "^0.180.0",
-    "@dimforge/rapier3d-compat": "^0.17.3"
+    "@dimforge/rapier3d-compat": "^0.17.3",
+    "@capacitor/local-notifications": "^7.0.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
