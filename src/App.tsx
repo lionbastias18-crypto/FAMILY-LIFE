@@ -1,17 +1,57 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import HospitalScene from './game/HospitalScene'
 import HomeScene from './game/HomeScene'
 import SupermarketScene from './game/SupermarketScene'
 import ShoppingDistrictScene from './game/ShoppingDistrictScene'
 import HospitalDepartureScene from './game/HospitalDepartureScene'
+import { isBirthdayToday, scheduleBirthdayReminders } from './birthdayNotifications'
 
 type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district'
+
+function BirthdayCelebration({ onClose }: { onClose: () => void }) {
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 10000, display: 'grid', placeItems: 'center', padding: 20, background: 'rgba(24, 27, 39, .78)' }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="birthday-title" style={{ width: 'min(440px, 100%)', padding: 28, borderRadius: 24, textAlign: 'center', color: '#443044', background: 'linear-gradient(145deg, #fff7fb, #ffe2ed)', boxShadow: '0 20px 70px rgba(0,0,0,.35)' }}>
+        <div style={{ fontSize: 54, marginBottom: 8 }}>🎂🎈🎉</div>
+        <h2 id="birthday-title" style={{ margin: '0 0 12px', fontSize: 30 }}>¡Feliz cumpleaños!</h2>
+        <p style={{ margin: '0 0 22px', lineHeight: 1.5 }}>¡Hoy, 14 de diciembre, es un día especial! Que tengas un día increíble. 💖</p>
+        <button className="primary-button" onClick={onClose}>¡Gracias!</button>
+      </section>
+    </div>
+  )
+}
 
 export default function App() {
   const [showInfo, setShowInfo] = useState(false)
   const [scene, setScene] = useState<GameScene>('menu')
   const [babyName, setBabyName] = useState(() => localStorage.getItem('family-life-baby-name-v1') ?? '')
   const [nameDraft, setNameDraft] = useState(() => localStorage.getItem('family-life-baby-name-v1') ?? '')
+  const [showBirthday, setShowBirthday] = useState(false)
+  const [birthdayStatus, setBirthdayStatus] = useState('')
+
+  useEffect(() => {
+    if (!isBirthdayToday()) return
+    const year = new Date().getFullYear()
+    const seenKey = `family-life-birthday-celebrated-${year}`
+    if (localStorage.getItem(seenKey) !== 'yes') {
+      localStorage.setItem(seenKey, 'yes')
+      setShowBirthday(true)
+    }
+  }, [])
+
+  const activateBirthdayReminder = async () => {
+    try {
+      const result = await scheduleBirthdayReminders()
+      setBirthdayStatus(result)
+    } catch (error) {
+      console.error('Birthday notification setup failed:', error)
+      setBirthdayStatus('No se pudo activar el recordatorio. Revisa los permisos de notificaciones de Android.')
+    }
+  }
+
+  const closeBirthday = () => setShowBirthday(false)
+  const birthdayLayer = showBirthday ? <BirthdayCelebration onClose={closeBirthday} /> : null
+
   const startFamily = () => {
     const cleanName = nameDraft.trim().slice(0, 18)
     if (!cleanName) return
@@ -20,37 +60,42 @@ export default function App() {
     setScene('hospital')
   }
 
-  if (scene === 'hospital') return <HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} />
-  if (scene === 'departure') return <HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} />
-  if (scene === 'home') return <HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} />
-  if (scene === 'market') return <SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} />
-  if (scene === 'district') return <ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} />
+  if (scene === 'hospital') return <>{birthdayLayer}<HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
+  if (scene === 'departure') return <>{birthdayLayer}<HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} /></>
+  if (scene === 'home') return <>{birthdayLayer}<HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} /></>
+  if (scene === 'market') return <>{birthdayLayer}<SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} /></>
+  if (scene === 'district') return <>{birthdayLayer}<ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} /></>
 
   return (
-    <main className="screen">
-      <div className="sky-glow" aria-hidden="true" />
-      <header className="topbar">
-        <span className="brand-mark">FL</span>
-        <span className="top-label">SIMULADOR DE VIDA FAMILIAR</span>
-      </header>
-      <section className="hero">
-        <div className="eyebrow"><span className="dot" /> UNA HISTORIA QUE CRECE CONTIGO</div>
-        <h1>FAMILY<br /><span>LIFE</span></h1>
-        <p className="subtitle">Cada etapa, cada recuerdo,<br />una vida en familia.</p>
-        <label className="baby-name-label" htmlFor="baby-name">Nombre de la bebé</label>
-        <input id="baby-name" className="baby-name-input" value={nameDraft} onChange={event => setNameDraft(event.target.value)} maxLength={18} placeholder="Escribe su nombre" autoComplete="off" />
-        <div className="scene-card" role="img" aria-label="Ilustración de una casa familiar al atardecer">
-          <div className="sun" /><div className="cloud cloud-one" /><div className="cloud cloud-two" />
-          <div className="hill hill-back" /><div className="hill hill-front" />
-          <div className="house"><div className="roof" /><div className="house-body"><div className="window window-left" /><div className="door" /><div className="window window-right" /></div></div>
-          <div className="tree tree-left"><i /><b /></div><div className="tree tree-right"><i /><b /></div>
-          <div className="scene-caption">UN NUEVO COMIENZO</div>
-        </div>
-        <button className="primary-button" onClick={startFamily} disabled={!nameDraft.trim()}><span>Comenzar en el hospital</span><span className="arrow">→</span></button>
-        <button className="secondary-button" onClick={() => setShowInfo(true)}>Conocer el proyecto</button>
-      </section>
-      <footer className="footer"><span>FAMILY LIFE</span><span>CONSTRUYENDO RECUERDOS</span></footer>
-      {showInfo && <div className="modal-backdrop" role="presentation" onClick={() => setShowInfo(false)}><section className="info-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={event => event.stopPropagation()}><button className="close-button" onClick={() => setShowInfo(false)} aria-label="Cerrar">×</button><span className="modal-kicker">PRIMERAS ESCENAS JUGABLES</span><h2 id="modal-title">La historia comienza en el hospital y continúa en casa.</h2><p>Explora el hospital y una casa familiar 3D en primera persona. La casa incluye sala, cocina, comedor, dormitorios y una despensa donde puedes guardar las compras.</p><div className="status-line"><span className="status-dot" /> Hospital y casa 3D integrados</div><button className="primary-button modal-button" onClick={() => { setShowInfo(false); startFamily() }}>Entrar al hospital</button></section></div>}
-    </main>
+    <>
+      <main className="screen">
+        <div className="sky-glow" aria-hidden="true" />
+        <header className="topbar">
+          <span className="brand-mark">FL</span>
+          <span className="top-label">SIMULADOR DE VIDA FAMILIAR</span>
+        </header>
+        <section className="hero">
+          <div className="eyebrow"><span className="dot" /> UNA HISTORIA QUE CRECE CONTIGO</div>
+          <h1>FAMILY<br /><span>LIFE</span></h1>
+          <p className="subtitle">Cada etapa, cada recuerdo,<br />una vida en familia.</p>
+          <label className="baby-name-label" htmlFor="baby-name">Nombre de la bebé</label>
+          <input id="baby-name" className="baby-name-input" value={nameDraft} onChange={event => setNameDraft(event.target.value)} maxLength={18} placeholder="Escribe su nombre" autoComplete="off" />
+          <div className="scene-card" role="img" aria-label="Ilustración de una casa familiar al atardecer">
+            <div className="sun" /><div className="cloud cloud-one" /><div className="cloud cloud-two" />
+            <div className="hill hill-back" /><div className="hill hill-front" />
+            <div className="house"><div className="roof" /><div className="house-body"><div className="window window-left" /><div className="door" /><div className="window window-right" /></div></div>
+            <div className="tree tree-left"><i /><b /></div><div className="tree tree-right"><i /><b /></div>
+            <div className="scene-caption">UN NUEVO COMIENZO</div>
+          </div>
+          <button className="primary-button" onClick={startFamily} disabled={!nameDraft.trim()}><span>Comenzar en el hospital</span><span className="arrow">→</span></button>
+          <button className="secondary-button" onClick={() => setShowInfo(true)}>Conocer el proyecto</button>
+          <button className="secondary-button" onClick={activateBirthdayReminder}>🎂 Activar recordatorio de cumpleaños</button>
+          {birthdayStatus && <p role="status" style={{ maxWidth: 340, margin: '10px auto 0', fontSize: 13, lineHeight: 1.45 }}>{birthdayStatus}</p>}
+        </section>
+        <footer className="footer"><span>FAMILY LIFE</span><span>CONSTRUYENDO RECUERDOS</span></footer>
+        {showInfo && <div className="modal-backdrop" role="presentation" onClick={() => setShowInfo(false)}><section className="info-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={event => event.stopPropagation()}><button className="close-button" onClick={() => setShowInfo(false)} aria-label="Cerrar">×</button><span className="modal-kicker">PRIMERAS ESCENAS JUGABLES</span><h2 id="modal-title">La historia comienza en el hospital y continúa en casa.</h2><p>Explora el hospital y una casa familiar 3D en primera persona. La casa incluye sala, cocina, comedor, dormitorios y una despensa donde puedes guardar las compras.</p><div className="status-line"><span className="status-dot" /> Hospital y casa 3D integrados</div><button className="primary-button modal-button" onClick={() => { setShowInfo(false); startFamily() }}>Entrar al hospital</button></section></div>}
+      </main>
+      {birthdayLayer}
+    </>
   )
 }
