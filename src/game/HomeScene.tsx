@@ -41,8 +41,15 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [buildMode, setBuildMode] = useState(false)
   const [foodChoice, setFoodChoice] = useState('banana')
   const [soundEnabled, setSoundEnabled] = useState(true)
+  const [petCare, setPetCare] = useState(() => { try { return JSON.parse(localStorage.getItem('family-life-pet-care-v1') || '{"food":6,"dogMood":78,"catMood":74,"grandmaVisits":0}') as {food:number;dogMood:number;catMood:number;grandmaVisits:number} } catch { return {food:6,dogMood:78,catMood:74,grandmaVisits:0} } })
+  const [familyPanel, setFamilyPanel] = useState(true)
   const soundEnabledRef = useRef(true)
   useEffect(() => { soundEnabledRef.current = soundEnabled }, [soundEnabled])
+  useEffect(() => { localStorage.setItem('family-life-pet-care-v1', JSON.stringify(petCare)) }, [petCare])
+  const feedPets = () => { if (petCare.food <= 0) { setMessage('Se acabaron las croquetas. Recuerda comprar más.'); return } setPetCare(v=>({...v,food:v.food-1,dogMood:Math.min(100,v.dogMood+12),catMood:Math.min(100,v.catMood+12)})); setMessage('🐶🐱 ¡Las mascotas comieron! Su ánimo mejoró.'); playHomeSound(680) }
+  const petDogAction = () => { setPetCare(v=>({...v,dogMood:Math.min(100,v.dogMood+10)})); window.dispatchEvent(new Event('family-life-pet-pat')); setMessage('Acariciaste al perrito. ¡Está muy contento!') }
+  const petCatAction = () => { setPetCare(v=>({...v,catMood:Math.min(100,v.catMood+10)})); setMessage('🐱 La gatita ronronea cuando la acaricias.'); playHomeSound(760) }
+  const grandmaVisit = () => { setPetCare(v=>({...v,grandmaVisits:v.grandmaVisits+1})); const lines=['👵 Abuelita: ¡Qué alegría verlos! ¿Cómo está mi nietecita?','👵 Abuelita: Preparé algo rico para cuando tengan hambre.','👵 Abuelita: ¡Las mascotas están preciosas! Hay que cuidarlas mucho.']; setMessage(lines[petCare.grandmaVisits%3]); playHomeSound(510) }
   const bagCount = Object.values(household.shoppingBag ?? {}).reduce((sum, value) => sum + value, 0)
   const pantryCount = Object.values(household.inventory ?? {}).reduce((sum, value) => sum + value, 0)
   const availableFoods = HOUSEHOLD_CATALOG.filter(item => item.category === 'food' && (household.inventory[item.id] ?? 0) > 0)
@@ -433,7 +440,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     // MASCOTA: perrito low-poly con collar, orejas y cola animada.
     const petDog = group(-7.0,0,2.15)
     petDog.rotation.y = -0.45
-    const dogBody = sphere(petDog,0.34,material('#d99a55'),0,0.43,0,1.35,0.9,1.65)
+    sphere(petDog,0.34,material('#d99a55'),0,0.43,0,1.35,0.9,1.65)
     const dogHead = new THREE.Group(); dogHead.position.set(0,0.65,-0.36); petDog.add(dogHead)
     sphere(dogHead,0.27,material('#e2ad6c'),0,0.08,-0.06,1.05,1,1)
     sphere(dogHead,0.14,material('#e9bd82'),0,-0.04,-0.27,1.05,0.72,0.72)
@@ -449,7 +456,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
     const dogCollar = new THREE.Mesh(new THREE.TorusGeometry(0.18,0.035,6,16),material('#c84f50'))
     dogCollar.position.set(0,0.58,-0.26); dogCollar.rotation.x=Math.PI/2; petDog.add(dogCollar)
-    const dogTag = sphere(petDog,0.055,material('#f2d16f'),0,0.51,-0.47,0.8,1,0.35)
+    sphere(petDog,0.055,material('#f2d16f'),0,0.51,-0.47,0.8,1,0.35)
     const dogTail = new THREE.Group(); dogTail.position.set(0,0.53,0.43); petDog.add(dogTail)
     const tailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.065,0.22,3,6),material('#c98a4d'))
     tailMesh.position.set(0,0.13,0.12); tailMesh.rotation.x=-0.55; dogTail.add(tailMesh)
@@ -703,7 +710,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; renderer.render(scene,camera) }
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); movePlayer(Math.min(movementClock.getDelta(),0.05)); const t=performance.now()*0.001; camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=2.2; dad.position.z=0.45; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
     animate()
 
     return () => {
@@ -744,6 +751,18 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       </div>
       <div className="home-hint">Desliza la pantalla para mirar · Joystick para caminar</div>
       {buildMode && <section className="home-builder"><header><strong>🏗️ CONSTRUCCIÓN</strong><span>Selecciona y arrastra muebles</span></header><div className="home-builder-tools"><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'wall'}}))}>＋ Pared</button><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'door'}}))}>＋ Puerta</button><button onClick={()=>window.dispatchEvent(new CustomEvent('family-life-build-add',{detail:{kind:'table'}}))}>＋ Mesa</button><button onClick={()=>window.dispatchEvent(new Event('family-life-build-rotate'))}>↻ Girar</button></div><small>Arrastra el mueble sobre el suelo para recolocarlo. Los cambios se guardan automáticamente.</small></section>}
+      <section className="family-care-panel">
+        <header><strong>🐾 FAMILIA Y MASCOTAS</strong><button onClick={()=>setFamilyPanel(v=>!v)}>{familyPanel?"Ocultar":"Mostrar"}</button></header>
+        {familyPanel && <>
+          <div className="family-care-row"><span>🐶 Perrito · ánimo</span><b>{petCare.dogMood}%</b></div>
+          <div className="family-care-meter"><i style={{width:petCare.dogMood+"%"}}/></div>
+          <div className="family-care-row"><span>🐱 Gatita · ánimo</span><b>{petCare.catMood}%</b></div>
+          <div className="family-care-meter"><i style={{width:petCare.catMood+"%"}}/></div>
+          <div className="family-care-row"><span>🥣 Croquetas</span><b>{petCare.food}</b></div>
+          <div className="family-care-actions"><button onClick={feedPets}>🥣 Dar comida</button><button onClick={petDogAction}>🐶 Acariciar perro</button><button onClick={petCatAction}>🐱 Acariciar gato</button><button onClick={grandmaVisit}>👵 Hablar con abuelita</button></div>
+          <small>Las mascotas pasean suavemente por la sala. Tus cuidados y visitas se guardan en esta tablet.</small>
+        </>}
+      </section>
       <section className="home-eating"><strong>🍽️ COMER</strong><select value={foodChoice} onChange={event=>setFoodChoice(event.target.value)}><option value="">Elige alimento</option>{availableFoods.map(item=><option key={item.id} value={item.id}>{item.name} · x{household.inventory[item.id]}</option>)}</select><button onClick={eatFood} disabled={!availableFoods.some(item=>item.id===foodChoice)}>Comer</button></section>
       <div className="home-posture-actions">
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-seat'))}>🪑 Sentarse / levantarse</button>
