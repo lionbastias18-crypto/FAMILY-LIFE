@@ -213,6 +213,7 @@ export default function App() {
       </main>
       {birthdayButton}
       {birthdayLayer}
+      {daughterBirthdayLayer}
     </>
   )
 }
