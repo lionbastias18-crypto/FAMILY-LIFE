@@ -97,8 +97,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   }
   const sootheBaby = () => { setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+14),energy:Math.max(0,v.energy-2)})); setMessage(`Le hablas suavemente a ${babyName}. ¡Se siente acompañada!`); babySound('coo') }
   const playWithBaby = () => { setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+18),energy:Math.max(0,v.energy-7)})); setMessage(`Juegas un ratito con ${babyName}. ¡Qué alegría!`); babySound('giggle') }
-  const settleBabyToSleep = () => { setBabyCare(v=>({...v,energy:Math.min(100,v.energy+18),happiness:Math.min(100,v.happiness+3)})); setMessage(`Acompañas a ${babyName} mientras descansa en su cuna.`); babySound('lullaby') }
-  const startKitchenAction = (kind:'bottle'|'meal') => {
+  const settleBabyToSleep = () => { setBabyCare(v=>({...v,energy:Math.min(100,v.energy+18),happiness:Math.min(100,v.happiness+3)})); setMessage(`Acompañas a ${babyName} mientras descansa en su cuna.`); babySound('lullaby') }  const startKitchenAction = (kind:'bottle'|'meal') => {
     if(kitchenLock.current) return
     if(kind==='bottle'){
       if(!household.owned.includes('bottle')){setMessage('Necesitas comprar una mamadera en el supermercado.');return}
@@ -197,8 +196,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
 
     const isApple = selectedFood === 'apple'
     let appleAudio: HTMLAudioElement | null = null
-    if (isApple && soundEnabledRef.current) {
-      try {
+    if (isApple && soundEnabledRef.current) {      try {
         appleAudio = new Audio('/audio/ElevenLabs_audio_sandbox_2026-12-10T23_40_10.wav')
         appleAudio.loop = true
         appleAudio.volume = 0.72
@@ -297,8 +295,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     scene.add(sun)
 
     const material = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness })
-    const floor = material('#c8b99f')
-    const wall = material('#f0e8d8')
+    const floor = material('#c8b99f')    const wall = material('#f0e8d8')
     const trim = material('#fff8e9')
     const wood = material('#a97550')
     const lightWood = material('#d4ad7e')
@@ -397,7 +394,6 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         box(scene, 0.09, 1.5, 0.18, frameMat, x + 1.05, 2.65, z + 0.04)
       }
     }
-
     // SALA: alfombra, sofá, mesa de centro, televisor y plantas.
     box(scene, 5.8, 0.035, 4.2, material('#d9c4a2'), -5.2, 0.015, -0.65)
     const sofa = group(-5.3, 0, 0.25)
@@ -498,7 +494,6 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       }
     }
     renderPantry(readHousehold().inventory)
-
     // COMEDOR: mesa y cuatro sillas.
     const dining = group(3.9, 0, 0.15)
     box(dining, 2.6, 0.16, 1.55, lightWood, 0, 0.88, 0)
@@ -597,8 +592,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.1,10),strollerFrame)
       hub.position.copy(wheel.position)
       hub.rotation.copy(wheel.rotation)
-      babyStroller.add(hub)
-      const frontWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.075,10),strollerMetal)
+      babyStroller.add(hub)      const frontWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.075,10),strollerMetal)
       frontWheel.position.set(side*0.43,0.14,-0.39)
       frontWheel.rotation.z=Math.PI/2
       babyStroller.add(frontWheel)
@@ -609,9 +603,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const strollerWheels: THREE.Mesh[] = []
     babyStroller.traverse(object=>{if(object instanceof THREE.Mesh && object.geometry instanceof THREE.CylinderGeometry) strollerWheels.push(object)})
     let strollerPushing=false
-    let strollerBaby: THREE.Group | null = null
-
     let babyCarried=false
+    let babyLocation: 'crib' | 'stroller' | 'carried' = 'crib'
     const cribBaby = new THREE.Group()
     crib.add(cribBaby)
     // Bebé recostado sobre el colchón: cabeza, torso y manta con proporciones separadas.
@@ -633,27 +626,26 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
     sphere(cribBaby,0.235,material('#a8cbd1'),0,1.29,0.19,0.94,0.16,0.9)
     for (const x of [-0.065,0.065]) sphere(cribBaby,0.018,material('#46505a'),x,1.14,-0.38,1,1,0.7)
-    strollerBaby = cribBaby.clone(true)
-    strollerBaby.position.set(0,-0.91,-0.04)
-    strollerBaby.scale.setScalar(0.72)
-    strollerBaby.visible=false
-    babyStroller.add(strollerBaby)
-    // Modelo alternativo para cargar a la bebé: torso vertical y brazos rodeando el cuerpo.
-    const carriedBaby = new THREE.Group()
-    sphere(carriedBaby,0.19,material(babyPalette.main),0,0.02,0,0.88,1.28,0.78)
-    sphere(carriedBaby,0.17,material('#f1d7c3'),0,0.29,-0.015,0.96,1,0.94)
-    for (const side of [-1,1]) {
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.2,3,6),material(babyPalette.main))
-      arm.position.set(side*0.19,0.06,-0.015); arm.rotation.z=side*0.72; carriedBaby.add(arm)
-      sphere(carriedBaby,0.055,material('#f1d7c3'),side*0.25,-0.015,-0.015,1,0.9,0.9)
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.12,3,6),material(babyPalette.main))
-      leg.position.set(side*0.075,-0.19,0.035); leg.rotation.z=side*0.12; carriedBaby.add(leg)
+    // Una sola instancia cambia de padre entre cuna, carrito y brazos: no hay clones.
+    const setBabyLocation = (location: 'crib' | 'stroller' | 'carried') => {
+      babyLocation = location
+      babyCarried = location === 'carried'
+      const parent = location === 'crib' ? crib : location === 'stroller' ? babyStroller : camera
+      parent.add(cribBaby)
+      cribBaby.visible = true
+      cribBaby.rotation.set(0,0,0)
+      if (location === 'crib') {
+        cribBaby.position.set(0,0,0)
+        cribBaby.scale.setScalar(1)
+      } else if (location === 'stroller') {
+        cribBaby.position.set(0,-0.91,-0.04)
+        cribBaby.scale.setScalar(0.72)
+      } else {
+        cribBaby.position.set(0.36,-0.55,-0.78)
+        cribBaby.rotation.x = -0.12
+        cribBaby.scale.setScalar(0.58)
+      }
     }
-    for (const x of [-0.055,0.055]) sphere(carriedBaby,0.014,material('#46505a'),x,0.31,-0.17,1,1,0.7)
-    carriedBaby.position.set(0.36,-0.47,-0.78)
-    carriedBaby.rotation.x=-0.12
-    carriedBaby.visible=false
-    camera.add(carriedBaby)
 
     // Modelos 3D por etapa: la niña deja de ocupar la cuna al crecer.
     const daughterStageModels: THREE.Group[] = []
@@ -697,8 +689,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         sphere(model,0.035,skin,side*0.2,1.17,0.005)
         sphere(model,0.018,material('#3d3432'),side*0.075,1.19,0.195,0.8,1,0.6)
       }
-      // Peinado recogido visible desde atrás y de perfil.
-      sphere(model,0.105,hairMat,0,1.12,-0.17,0.8,1.0,0.8)
+      // Peinado recogido visible desde atrás y de perfil.      sphere(model,0.105,hairMat,0,1.12,-0.17,0.8,1.0,0.8)
       const baseX=-3.75,baseZ=-4.45
       model.position.set(baseX,0,baseZ)
       model.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
@@ -715,11 +706,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     createDaughterStage(4,1.66) // 18 años: adulta joven.
     const updateDaughterAppearance = (age:number) => {
       const modelIndex = age <= 0 ? -1 : age <= 2 ? 0 : age <= 5 ? 1 : age <= 12 ? 2 : age <= 17 ? 3 : 4
-      cribBaby.visible = age <= 0 && !babyCarried
+      cribBaby.visible = age <= 0
       babyStroller.visible = age <= 0
-      if(strollerBaby) strollerBaby.visible = age <= 0 && !babyCarried && strollerPushing
-      cribBaby.visible = age <= 0 && !babyCarried && !strollerPushing
-      carriedBaby.visible = age <= 0 && babyCarried
       daughterStageModels.forEach((model,index)=>{ model.visible = index === modelIndex })
     }
     updateDaughterAppearance(calendarRef.current.daughterAge)
@@ -797,8 +785,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.28,3,6),material('#43515b'))
       thigh.position.set(x,0.53,-0.31); thigh.rotation.x=-Math.PI/2; dad.add(thigh)
       const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.085,0.27,3,6),material('#43515b'))
-      shin.position.set(x,0.29,-0.57); shin.rotation.x=0.12; dad.add(shin)
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.10,0.28),material('#343b42'))
+      shin.position.set(x,0.29,-0.57); shin.rotation.x=0.12; dad.add(shin)      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.10,0.28),material('#343b42'))
       shoe.position.set(x,0.12,-0.62); dad.add(shoe)
     }
     dad.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
@@ -897,8 +884,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const catTail = new THREE.Group(); catTail.position.set(0,0.38,0.31); petCat.add(catTail)
     const catTailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.3,3,6),material('#858b91'))
     catTailMesh.position.set(0,0.19,0.11); catTailMesh.rotation.x=-0.5; catTail.add(catTailMesh)
-    const petMessage = () => {
-      setMessage('¡Guau, guau! Tu perrito está feliz de recibir cariño. 🐶')
+    const petMessage = () => {      setMessage('¡Guau, guau! Tu perrito está feliz de recibir cariño. 🐶')
       playHomeSound(720)
       dogHead.rotation.y = -0.22; catHead.rotation.y = 0.18
     }
@@ -997,8 +983,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         .map(spot=>({...spot,distance:Math.hypot(camera.position.x-spot.x,camera.position.z-spot.z)}))
         .sort((a,b)=>a.distance-b.distance)[0]
       if(!nearest || nearest.distance>2.4){
-        setMessage('Acércate a una silla o al sillón para sentarte.')
-        return
+        setMessage('Acércate a una silla o al sillón para sentarte.')        return
       }
       standingPosition.copy(camera.position)
       physicsPlayer?.setCrouching(true)
@@ -1051,15 +1036,13 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         const distance=Math.hypot(camera.position.x-babyStroller.position.x,camera.position.z-babyStroller.position.z)
         if(distance>2.8){setMessage('Acércate al carrito para empezar a empujarlo.');return}
         strollerPushing=true
-        cribBaby.visible=false
-        if(strollerBaby) strollerBaby.visible=true
+        setBabyLocation('stroller')
         setMessage('Empujas el carrito de '+babyName+'. Usa el joystick para pasear por la casa.')
       }else{
         strollerPushing=false
         babyStroller.position.set(-3.55,0,-4.75)
         babyStroller.rotation.set(0,0,0)
-        if(strollerBaby) strollerBaby.visible=false
-        cribBaby.visible=true
+        setBabyLocation('crib')
         setMessage('Dejaste el carrito estacionado junto a la cuna.')
       }
     }
@@ -1075,9 +1058,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
           setMessage(`Acércate a la cuna de ${babyName} para cargarla.`)
           return
         }
-        cribBaby.visible=false
-        carriedBaby.visible=true
-        babyCarried=true
+        setBabyLocation('carried')
         setMessage(`Estás cargando a ${babyName}. La bebé está apoyada en tus brazos.`)
       } else {
         const distance=Math.hypot(camera.position.x-crib.position.x,camera.position.z-crib.position.z)
@@ -1085,9 +1066,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
           setMessage('Acércate a la cuna para dejar a la bebé en una superficie segura.')
           return
         }
-        carriedBaby.visible=false
-        cribBaby.visible=true
-        babyCarried=false
+        setBabyLocation('crib')
         setMessage(`Dejaste a ${babyName} en su cuna.`)
       }
     }
@@ -1097,8 +1076,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       physicsPlayer?.setCrouching(crouching)
       teleportPlayer(camera.position.x,crouching?1.08:1.62,camera.position.z)
       setMessage(crouching?'Te agachaste. Puedes acercarte a la bebé y a objetos bajos.':'Te pusiste de pie.')
-    }
-    const movePlayer=(delta:number)=>{
+    }    const movePlayer=(delta:number)=>{
       if(sitting || lying) return
       let forward=joystickForward+(movementKeys.has('w')||movementKeys.has('arrowup')?1:0)-(movementKeys.has('s')||movementKeys.has('arrowdown')?1:0)
       let sideways=joystickSideways+(movementKeys.has('d')||movementKeys.has('arrowright')?1:0)-(movementKeys.has('a')||movementKeys.has('arrowleft')?1:0)
@@ -1164,7 +1142,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       if(interactionActive && daughterPerspective && familyInteractionAction==='carry') camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.28,delta*1.7)
       else if(daughterPerspective){const age=calendarRef.current.daughterAge;const targetHeight=age===0?0.72:age<=2?0.92:age<=5?1.08:age<=12?1.28:1.5;camera.position.y=THREE.MathUtils.lerp(camera.position.y,targetHeight,delta*1.4)}
       if(t>=familyInteractionUntil) familyInteractionAction=null
-      houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; updateDaughterAppearance(calendarRef.current.daughterAge); if(daughterPerspective) daughterStageModels.forEach(model=>model.visible=false); daughterAnimationRigs.forEach((rig,index)=>{if(!rig.model.visible || daughterPerspective)return;const stage=rig.stage;const elapsed=Math.max(0,t-daughterActionStarted);const toddler=stage===1;const child=stage===2;const pace=daughterAction==='run'?(toddler?7.2:child?9.2:10.2):daughterAction==='walk'?(toddler?4.0:child?5.2:5.8):daughterAction==='play'?(toddler?5.6:child?6.8:5.2):2.2;const stride=daughterAction==='run'?(toddler?0.48:child?0.72:0.62):daughterAction==='walk'?(toddler?0.28:child?0.43:0.34):daughterAction==='play'?0.38:0;const wave=Math.sin(elapsed*pace+index*0.35);const sit=daughterAction==='sit'?1:0;const sleep=daughterAction==='sleep'?1:0;const play=daughterAction==='play'?1:0;const moving=daughterAction==='walk'||daughterAction==='run'||daughterAction==='play';rig.legs.forEach((leg,side)=>{const sign=side===0?1:-1;leg.rotation.x=moving?wave*stride*sign:0;leg.rotation.z=sit?(side===0?0.55:-0.55):sleep?0:0});rig.arms.forEach((arm,side)=>{const sign=side===0?1:-1;arm.rotation.x=moving?-wave*stride*0.55*sign:0;arm.rotation.z=(side===0?1:-1)*(sit?0.78:play?0.95: sleep?0.12:0.08)});rig.model.rotation.z=sleep?-Math.PI/2:sit?(toddler?-0.12:child?-0.16:-0.1):0;rig.model.position.y=sleep?0.55+Math.sin(elapsed*1.5)*0.008:sit?0.02:(moving?Math.abs(Math.sin(elapsed*pace*2))*((toddler?0.035:child?0.055:0.045)+play*0.035):Math.sin(t*2.1+index)*0.008);if(moving){const radius=toddler?0.34:child?0.52:0.44;const travel=elapsed*(daughterAction==='run'?(toddler?0.42:0.62):daughterAction==='walk'?(toddler?0.22:0.32):0.25);rig.model.position.x=rig.baseX+Math.sin(travel)*radius;rig.model.position.z=rig.baseZ+Math.cos(travel*0.7)*radius*0.45;rig.model.rotation.y=Math.cos(travel)*0.5}else if(sleep){rig.model.position.x=-2.75;rig.model.position.z=-5.55;rig.model.rotation.y=0}else{rig.model.position.x=rig.baseX;rig.model.position.z=rig.baseZ;rig.model.rotation.y=0}}); /* La recién nacida permanece quieta en su cuna durante el juego; solo cambia de lugar mediante las acciones explícitas de cargar o usar el carrito. */ cribBaby.rotation.set(0,0,0); cribBaby.position.y=0; carriedBaby.rotation.set(-0.12,0,0); eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
+      houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; updateDaughterAppearance(calendarRef.current.daughterAge); if(daughterPerspective) daughterStageModels.forEach(model=>model.visible=false); daughterAnimationRigs.forEach((rig,index)=>{if(!rig.model.visible || daughterPerspective)return;const stage=rig.stage;const elapsed=Math.max(0,t-daughterActionStarted);const toddler=stage===1;const child=stage===2;const pace=daughterAction==='run'?(toddler?7.2:child?9.2:10.2):daughterAction==='walk'?(toddler?4.0:child?5.2:5.8):daughterAction==='play'?(toddler?5.6:child?6.8:5.2):2.2;const stride=daughterAction==='run'?(toddler?0.48:child?0.72:0.62):daughterAction==='walk'?(toddler?0.28:child?0.43:0.34):daughterAction==='play'?0.38:0;const wave=Math.sin(elapsed*pace+index*0.35);const sit=daughterAction==='sit'?1:0;const sleep=daughterAction==='sleep'?1:0;const play=daughterAction==='play'?1:0;const moving=daughterAction==='walk'||daughterAction==='run'||daughterAction==='play';rig.legs.forEach((leg,side)=>{const sign=side===0?1:-1;leg.rotation.x=moving?wave*stride*sign:0;leg.rotation.z=sit?(side===0?0.55:-0.55):sleep?0:0});rig.arms.forEach((arm,side)=>{const sign=side===0?1:-1;arm.rotation.x=moving?-wave*stride*0.55*sign:0;arm.rotation.z=(side===0?1:-1)*(sit?0.78:play?0.95: sleep?0.12:0.08)});rig.model.rotation.z=sleep?-Math.PI/2:sit?(toddler?-0.12:child?-0.16:-0.1):0;rig.model.position.y=sleep?0.55+Math.sin(elapsed*1.5)*0.008:sit?0.02:(moving?Math.abs(Math.sin(elapsed*pace*2))*((toddler?0.035:child?0.055:0.045)+play*0.035):Math.sin(t*2.1+index)*0.008);if(moving){const radius=toddler?0.34:child?0.52:0.44;const travel=elapsed*(daughterAction==='run'?(toddler?0.42:0.62):daughterAction==='walk'?(toddler?0.22:0.32):0.25);rig.model.position.x=rig.baseX+Math.sin(travel)*radius;rig.model.position.z=rig.baseZ+Math.cos(travel*0.7)*radius*0.45;rig.model.rotation.y=Math.cos(travel)*0.5}else if(sleep){rig.model.position.x=-2.75;rig.model.position.z=-5.55;rig.model.rotation.y=0}else{rig.model.position.x=rig.baseX;rig.model.position.z=rig.baseZ;rig.model.rotation.y=0}}); /* La bebé permanece quieta; su ubicación solo cambia con acciones explícitas. */ eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
     animate()
 
     return () => {
@@ -1197,8 +1175,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       <header className="game-hud">
         <button className="hud-back" onClick={onBackToHospital}>← Hospital</button>
         <div><strong>MI CASA</strong><span>Un hogar para crecer juntos</span></div>
-        <button className="hud-back" onClick={onGoMarket}>🛒 Supermercado</button>
-      </header>
+        <button className="hud-back" onClick={onGoMarket}>🛒 Supermercado</button>      </header>
       <div className="game-message">{message}</div>
       <button className="hud-back" style={{position:'absolute',top:76,right:12,zIndex:25}} onClick={togglePerspective}>{playerPerspective==='mother'?'👧 Jugar como '+babyName:'👩 Volver a mamá'}</button>
       <section className="home-calendar-panel" style={{position:'absolute',top:76,left:12,zIndex:20,padding:'8px 10px',borderRadius:10,background:'rgba(20,29,38,0.82)',color:'#fff',fontSize:12,lineHeight:1.45,maxWidth:230}}>
