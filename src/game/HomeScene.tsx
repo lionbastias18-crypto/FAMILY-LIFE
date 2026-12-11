@@ -335,13 +335,13 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
 
     // Casa abierta de una planta: cada zona se distingue por sus muebles y alfombras.
-    box(scene, 18, 0.2, 14, floor, 0, -0.12, 0)
+    box(scene, 22, 0.2, 14, floor, 2, -0.12, 0)
     // Paredes ordenadas: exteriores altas y divisiones interiores de altura media uniforme.
     const outerH=4.25, innerH=3.2, innerY=innerH/2
-    box(scene,18,outerH,0.22,wall,0,outerH/2,-7)
-    box(scene,18,outerH,0.22,wall,0,outerH/2,7)
+    box(scene,22,outerH,0.22,wall,2,outerH/2,-7)
+    box(scene,22,outerH,0.22,wall,2,outerH/2,7)
     box(scene,0.22,outerH,14,wall,-9,outerH/2,0)
-    box(scene,0.22,outerH,14,wall,9,outerH/2,0)
+    box(scene,0.22,outerH,14,wall,13,outerH/2,0)
     // Sala/cocina: tabique con paso central de 1.25 m.
     box(scene,0.16,innerH,2.3,wall,-1.4,innerY,-5.75)
     box(scene,0.16,innerH,0.6,wall,-1.4,innerY,-3.1)
@@ -355,7 +355,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     box(scene,3.5,innerH,0.16,wall,3.85,innerY,1.9)
     box(scene,2.2,innerH,0.16,wall,7.9,innerY,1.9)
     // Cielo interior un poco más alto que los tabiques.
-    box(scene,17.7,0.16,13.7,material('#eee9df'),0,4.32,0)
+    box(scene,21.7,0.16,13.7,material('#eee9df'),2,4.32,0)
     // Puertas orientadas en el mismo eje que el tabique donde están instaladas.
     const houseDoors:{hinge:THREE.Group;axis:'z'|'x';x:number;z:number}[]=[]
     const addDoor=(x:number,z:number,axis:'z'|'x')=>{
@@ -391,7 +391,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     addDoor(6.2,1.9,'x')
 
         // Ventanas y marcos.
-    for (const [x, z, rot] of [[-5,-6.86,0],[4,-6.86,0],[-8.86,1,Math.PI/2],[8.86,-3,Math.PI/2]] as number[][]) {
+    for (const [x, z, rot] of [[-5,-6.86,0],[4,-6.86,0],[-8.86,1,Math.PI/2],[12.86,-3,Math.PI/2]] as number[][]) {
       const vertical = Math.abs(rot) > 0.1
       const pane = box(scene, vertical ? 0.12 : 2.0, 1.35, vertical ? 1.8 : 0.12, glass, x, 2.65, z)
       pane.rotation.y = rot
@@ -725,7 +725,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       babyStroller.visible = age <= 0 && babyLocation === 'stroller'
       daughterStageModels.forEach((model,index)=>{ model.visible = index === modelIndex })
     }
-    updateDaughterAppearance(calendarRef.current.daughterAge)
+    if (calendarRef.current.daughterAge <= 0) setBabyLocation('crib')\n    updateDaughterAppearance(calendarRef.current.daughterAge)
     type DaughterAction='idle'|'walk'|'run'|'sit'|'play'|'sleep'
     let daughterAction:DaughterAction='idle'
     let daughterActionStarted=0
@@ -751,11 +751,11 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     for (let i=0;i<3;i++) box(scene,0.9,0.05,0.04,wood,-7.65,0.42+i*0.28,-5.6)
 
     // BAÑO FAMILIAR: bañera, agua, ducha, lavamanos y accesorios low-poly.
-    const bathroom=group(6.35,0,-3.9)
+    const bathroom=group(10.8,0,-3.9)
     const tileFloor=material('#d8e6e5'), tileWall=material('#eaf1ee'), bathWhite=material('#f5f2e9'), bathBlue=material('#78b9c9'), chrome=material('#aab9bd',0.35)
     box(bathroom,4.2,0.035,4.25,tileFloor,0,0.015,0)
     box(bathroom,4.2,2.65,0.12,tileWall,0,1.32,-2.1)
-    box(bathroom,0.12,2.65,4.25,tileWall,-2.1,1.32,0)
+    box(bathroom,0.12,2.65,1.28,tileWall,-2.1,1.32,-1.485)\n    box(bathroom,0.12,2.65,1.28,tileWall,-2.1,1.32,1.485) // Entrada libre desde el pasillo, sin invadir la cocina.
     box(bathroom,0.12,2.65,4.25,tileWall,2.1,1.32,0)
     const bathTub=new THREE.Group();bathroom.add(bathTub)
     box(bathTub,2.15,0.38,1.22,bathWhite,0,0.35,0.2)
@@ -804,7 +804,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     box(scene,3.7,0.035,0.72,material('#c4b6a0'),5.6,0.015,6.55)
 
     // Papá sentado correctamente en la silla del lado norte, mirando hacia la mesa.
-    const dad = group(3.9,0,-1.1)
+    const dad = group(3.9,0,-1.2)
     dad.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
     dad.rotation.y = Math.PI
     const dadBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.27,0.48,3,7),material('#6f91a0'))
@@ -818,8 +818,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const dadArms = new THREE.Group(); dadArms.position.y=1.12; dad.add(dadArms)
     for (const x of [-0.29,0.29]) {
       const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.27,3,6),material('#6f91a0'))
-      arm.position.set(x,-0.12,-0.28); arm.rotation.x=-Math.PI/2; arm.rotation.z=x>0?-0.10:0.10; dadArms.add(arm)
-      sphere(dadArms,0.075,material('#dba78b'),x,-0.12,-0.51,1,0.8,0.9)
+      arm.position.set(x,-0.12,-0.24); arm.rotation.x=-Math.PI/2; arm.rotation.z=x>0?-0.10:0.10; dadArms.add(arm)
+      sphere(dadArms,0.075,material('#dba78b'),x,-0.12,-0.43,1,0.8,0.9)
     }
     // Muslos hacia la mesa; piernas inferiores bajan desde las rodillas.
     for (const x of [-0.15,0.15]) {
@@ -1036,7 +1036,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       setMessage(`Te sentaste en el ${nearest.label}. Pulsa Sentarse / levantarse para continuar.`)
     }
     let bathActive=false
-    const onBathStart=()=>{if(bathActive)return;const distance=Math.hypot(camera.position.x-6.35,camera.position.z+3.7);if(distance>3.1){window.dispatchEvent(new Event('family-life-bath-denied'));return}bathActive=true;bathBubbles.forEach(bubble=>bubble.visible=true);window.dispatchEvent(new Event('family-life-bath-started'));window.setTimeout(()=>{bathActive=false;bathBubbles.forEach(bubble=>bubble.visible=false)},6500)}
+    const onBathStart=()=>{if(bathActive)return;const distance=Math.hypot(camera.position.x-10.8,camera.position.z+3.7);if(distance>3.1){window.dispatchEvent(new Event('family-life-bath-denied'));return}bathActive=true;bathBubbles.forEach(bubble=>bubble.visible=true);window.dispatchEvent(new Event('family-life-bath-started'));window.setTimeout(()=>{bathActive=false;bathBubbles.forEach(bubble=>bubble.visible=false)},6500)}
     window.addEventListener('family-life-start-bath',onBathStart)
     const onBedToggle=()=>{
       if(sitting || crouching) return
@@ -1160,7 +1160,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     renderer.domElement.addEventListener('pointermove',onDrag)
     renderer.domElement.addEventListener('pointerup',onUp)
     renderer.domElement.addEventListener('pointercancel',onUp)
-    void createRapierPlayer(scene,camera,{minX:-8.15,maxX:8.15,minZ:-6.15,maxZ:6.15}).then(player=>{
+    void createRapierPlayer(scene,camera,{minX:-8.15,maxX:12.15,minZ:-6.15,maxZ:6.15}).then(player=>{
       if(active) {
         physicsPlayer=player
         player.setCrouching(crouching || sitting !== null || lying)
