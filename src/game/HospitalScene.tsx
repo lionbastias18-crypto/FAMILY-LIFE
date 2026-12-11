@@ -217,6 +217,23 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
     scene.add(babyGroup)
     babyGroup.position.copy(camera.position)
     babyGroup.quaternion.copy(camera.quaternion)
+    // Brazos de mamá visibles en primer plano para que la bebé se vea realmente acunada.
+    const motherArms = new THREE.Group()
+    camera.add(motherArms)
+    const motherSleeveMat = mat('#d98eaa')
+    const motherSkinMat = mat('#e8b99f')
+    for (const side of [-1, 1]) {
+      const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.38, 4, 9), motherSleeveMat)
+      forearm.position.set(side * 0.29, -0.49, -0.72)
+      forearm.rotation.z = side * -0.72
+      forearm.rotation.x = -0.18
+      motherArms.add(forearm)
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), motherSkinMat)
+      hand.scale.set(1.05, 0.72, 1.18)
+      hand.position.set(side * 0.12, -0.62, -0.94)
+      motherArms.add(hand)
+    }
+    motherArms.renderOrder = 5
     const babyCarryRay = new THREE.Raycaster()
     const babyCarryOrigin = new THREE.Vector3()
     const babyCarryDirection = new THREE.Vector3()
@@ -476,7 +493,7 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
         babyCarryRay.set(babyCarryOrigin, babyCarryDirection)
         babyCarryRay.far = carryDistance
         const obstacles = scene.children.filter(object => object !== babyGroup && object !== camera)
-        const obstruction = babyCarryRay.intersectObjects(obstacles, true).find(hit => hit.distance > 0.22 && hit.distance < carryDistance)
+        const obstruction = babyCarryRay.intersectObjects(obstacles, true).find((hit: THREE.Intersection) => hit.distance > 0.22 && hit.distance < carryDistance)
         const safeDistance = obstruction ? Math.max(0.34, obstruction.distance - 0.34) : carryDistance
         babyGroup.position.copy(babyCarryOrigin).addScaledVector(babyCarryDirection, safeDistance)
         babyGroup.quaternion.copy(camera.quaternion)
