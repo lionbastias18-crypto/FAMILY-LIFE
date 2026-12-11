@@ -9,7 +9,7 @@ export type GameCalendar = {
 }
 
 export const GAME_CALENDAR_KEY = 'family-life-game-calendar-v1'
-export const GAME_MINUTES_PER_REAL_SECOND = 1
+export const GAME_MINUTES_PER_REAL_SECOND = 1.5
 export const GAME_DAYS_PER_YEAR = 7
 export const GAME_MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
