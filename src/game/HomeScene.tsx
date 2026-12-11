@@ -725,7 +725,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       babyStroller.visible = age <= 0 && babyLocation === 'stroller'
       daughterStageModels.forEach((model,index)=>{ model.visible = index === modelIndex })
     }
-    if (calendarRef.current.daughterAge <= 0) setBabyLocation('crib')\n    updateDaughterAppearance(calendarRef.current.daughterAge)
+    if (calendarRef.current.daughterAge <= 0) setBabyLocation('crib')
+    updateDaughterAppearance(calendarRef.current.daughterAge)
     type DaughterAction='idle'|'walk'|'run'|'sit'|'play'|'sleep'
     let daughterAction:DaughterAction='idle'
     let daughterActionStarted=0
@@ -755,7 +756,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const tileFloor=material('#d8e6e5'), tileWall=material('#eaf1ee'), bathWhite=material('#f5f2e9'), bathBlue=material('#78b9c9'), chrome=material('#aab9bd',0.35)
     box(bathroom,4.2,0.035,4.25,tileFloor,0,0.015,0)
     box(bathroom,4.2,2.65,0.12,tileWall,0,1.32,-2.1)
-    box(bathroom,0.12,2.65,1.28,tileWall,-2.1,1.32,-1.485)\n    box(bathroom,0.12,2.65,1.28,tileWall,-2.1,1.32,1.485) // Entrada libre desde el pasillo, sin invadir la cocina.
+    box(bathroom,0.12,2.65,1.28,tileWall,-2.1,1.32,-1.485)
+    box(bathroom,0.12,2.65,1.28,tileWall,-2.1,1.32,1.485) // Entrada libre desde el pasillo, sin invadir la cocina.
     box(bathroom,0.12,2.65,4.25,tileWall,2.1,1.32,0)
     const bathTub=new THREE.Group();bathroom.add(bathTub)
     box(bathTub,2.15,0.38,1.22,bathWhite,0,0.35,0.2)
