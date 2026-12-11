@@ -666,7 +666,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         cribBaby.position.set(0,0.08,-0.04)
         cribBaby.scale.setScalar(0.72)
       } else {
-        cribBaby.position.set(0.36,-0.55,-0.78)
+        cribBaby.position.set(0.36,activeCameraMode === 'first' || !motherAvatar ? -0.55 : 0.98,activeCameraMode === 'first' || !motherAvatar ? -0.78 : -0.42)
         cribBaby.rotation.x = -0.12
         cribBaby.scale.setScalar(0.58)
       }
