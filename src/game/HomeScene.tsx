@@ -895,6 +895,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       arm.position.set(side*0.29,0.91,-0.015); arm.rotation.z=side*0.18; mother.add(arm)
     }
     const motherArms = new THREE.Group(); motherArms.position.y=1.08; mother.add(motherArms)
+    // Piernas articuladas: el balanceo acompaña el desplazamiento autónomo de mamá.
     const motherLegs:THREE.Group[]=[]
     for(const side of [-1,1]) {
       const legPivot=new THREE.Group(); legPivot.position.set(side*0.14,0.56,0.015); mother.add(legPivot); motherLegs.push(legPivot)
