@@ -1040,11 +1040,13 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         activeCameraMode='first'; mother.visible=true; if(motherAvatar) motherAvatar.visible=false; if(babyLocation==='carried') setBabyLocation('carried')
         motherReturnPosition.copy(camera.position); motherReturnYaw=yaw; motherReturnPitch=pitch
         const age=calendarRef.current.daughterAge
-        const eyeHeight=age===0?0.72:age<=2?0.92:age<=5?1.08:age<=12?1.28:1.5
-        const spawn={x:age===0?-5.3:-4.45,z:age===0?-5.05:-4.0}
+        // La cámara de recién nacida queda fuera de la cuna, a su altura,
+        // mirando hacia el colchón: evita atravesar barandas y el modelo 3D.
+        const eyeHeight=age===0?1.02:age<=2?0.92:age<=5?1.08:age<=12?1.28:1.5
+        const spawn=age===0?{x:-6.45,z:-4.7}:{x:-4.45,z:-4.0}
         daughterPerspective=true; sitting=null; lying=false; sleeping=false; crouching=false
         physicsPlayer?.setCrouching(false)
-        teleportPlayer(spawn.x,eyeHeight,spawn.z); yaw=age===0?Math.PI:0; pitch=0
+        teleportPlayer(spawn.x,eyeHeight,spawn.z); yaw=age===0?-Math.PI/2:0; pitch=age===0?-0.035:0
         setMessage('👧 Ahora controlas a '+babyName+'. Explora la casa desde su altura.')
       } else if(requested==='mother' && daughterPerspective){
         daughterPerspective=false
