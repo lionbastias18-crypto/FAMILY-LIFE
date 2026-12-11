@@ -217,7 +217,7 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
     scene.add(babyGroup)
     babyGroup.position.copy(camera.position)
     babyGroup.quaternion.copy(camera.quaternion)
-    const babyCarryRay = new THREE.Raycaster()
+    // Brazos de mamá visibles en primer plano para que la bebé se vea realmente acunada.\n    const motherArms = new THREE.Group()\n    camera.add(motherArms)\n    const motherSleeveMat = mat('#d98eaa')\n    const motherSkinMat = mat('#e8b99f')\n    for (const side of [-1, 1]) {\n      const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.078, 0.38, 4, 9), motherSleeveMat)\n      forearm.position.set(side * 0.29, -0.49, -0.72)\n      forearm.rotation.z = side * -0.72\n      forearm.rotation.x = -0.18\n      motherArms.add(forearm)\n      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), motherSkinMat)\n      hand.scale.set(1.05, 0.72, 1.18)\n      hand.position.set(side * 0.12, -0.62, -0.94)\n      motherArms.add(hand)\n    }\n    motherArms.renderOrder = 5\n    const babyCarryRay = new THREE.Raycaster()
     const babyCarryOrigin = new THREE.Vector3()
     const babyCarryDirection = new THREE.Vector3()
     const babyCarryRight = new THREE.Vector3()
