@@ -457,7 +457,7 @@ h1 span { color: #f4bd7e; }
 .backrooms-flash{background:#fff}
 .backrooms-flash>span{display:block;width:100%;height:100%;background:#fff}
 .backrooms-destroyed{background:radial-gradient(ellipse at center,#49453a 0%,#171713 72%,#050505 100%)}
-.backrooms-dark{background:radial-gradient(ellipse at center,#101114 0%,#050608 55%,#000 100%)}
+.backrooms-dark{background:rgba(0,0,0,.12);pointer-events:none}.backrooms-dark>div{pointer-events:auto}
 .backrooms-dark>div{background:#050609d9;border-color:#55596666}
 .backrooms-dark h2{color:#a8aab0;text-shadow:0 0 14px #7779}
 .backrooms-dark p{color:#c0c1c5}
