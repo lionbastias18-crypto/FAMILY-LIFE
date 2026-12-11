@@ -1270,10 +1270,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const motherWalking=Math.hypot(motherDx,motherDz)>0.12
       motherLegs.forEach((leg,side)=>{leg.rotation.x=motherWalking?Math.sin(t*7.5+side*Math.PI)*0.34:Math.sin(t*1.8+side)*0.012})
       motherBody.position.y=0.86+(motherWalking?Math.abs(Math.sin(t*7.5))*0.025:Math.sin(t*1.8)*0.006)
-      motherHead.rotation.x=interactionActive?Math.sin(t*3)*0.045:Math.sin(t*0.8)*0.018
       if(motherWalking) mother.rotation.y=Math.atan2(-motherDx,-motherDz)
       motherHead.rotation.y=Math.sin(t*0.7)*0.06
       const interactionActive=t<familyInteractionUntil
+      motherHead.rotation.x=interactionActive?Math.sin(t*3)*0.045:Math.sin(t*0.8)*0.018
       motherArms.rotation.x=interactionActive && familyInteractionAction==='carry'?-0.72:familyBrain.mother==='play'||(interactionActive&&familyInteractionAction==='play-mom')?Math.sin(t*4)*0.42:familyBrain.mother==='prepare-care'||(interactionActive&&familyInteractionAction==='milk')?Math.sin(t*3)*0.22:0
       dadArms.rotation.x=familyBrain.father==='play'||(interactionActive&&familyInteractionAction==='play-dad')?Math.sin(t*3.5)*0.3:familyBrain.father==='check-child'?Math.sin(t*1.8)*0.08:0
       if(interactionActive && daughterPerspective && familyInteractionAction==='carry') camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.28,delta*1.7)
