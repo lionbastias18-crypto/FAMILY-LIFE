@@ -610,6 +610,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     babyStroller.traverse(object=>{if(object instanceof THREE.Mesh && object.geometry instanceof THREE.CylinderGeometry) strollerWheels.push(object)})
     let strollerPushing=false
     let babyCarried=false
+    let babyLocation: 'crib' | 'stroller' | 'carried' = 'crib'
     const cribBaby = new THREE.Group()
     crib.add(cribBaby)
     // Bebé recostado sobre el colchón: cabeza, torso y manta con proporciones separadas.
@@ -633,7 +634,9 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     for (const x of [-0.065,0.065]) sphere(cribBaby,0.018,material('#46505a'),x,1.14,-0.38,1,1,0.7)
     // La misma instancia del modelo cambia de padre entre cuna, carrito y brazos.
     const setBabyLocation = (location: 'crib' | 'stroller' | 'carried') => {
+      babyLocation = location
       babyCarried = location === 'carried'
+      babyStroller.visible = location === 'stroller'
       const parent = location === 'crib' ? crib : location === 'stroller' ? babyStroller : camera
       parent.add(cribBaby)
       cribBaby.visible = true
@@ -712,7 +715,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const updateDaughterAppearance = (age:number) => {
       const modelIndex = age <= 0 ? -1 : age <= 2 ? 0 : age <= 5 ? 1 : age <= 12 ? 2 : age <= 17 ? 3 : 4
       cribBaby.visible = age <= 0
-      babyStroller.visible = age <= 0
+      babyStroller.visible = age <= 0 && babyLocation === 'stroller'
       daughterStageModels.forEach((model,index)=>{ model.visible = index === modelIndex })
     }
     updateDaughterAppearance(calendarRef.current.daughterAge)
@@ -797,7 +800,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     dad.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
 
     // MAMÁ: personaje autónomo gobernado por la IA local de la familia.
-    const mother = group(-5.7,0,-1.3)
+    const mother = group(-4.15,0,-4.65)
     mother.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
     const motherBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.25,0.48,3,7),material('#d98eaa'))
     motherBody.position.set(0,0.86,0); mother.add(motherBody)
@@ -818,7 +821,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     mother.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
     const familyBrain = createFamilyBrain()
     let lastFamilyLine = ''
-    const familyTarget = new THREE.Vector3(-5.3,0,-4.7)
+    const familyTarget = new THREE.Vector3(-4.15,0,-4.65)
     let familyInteractionAction:'carry'|'milk'|'play-mom'|'play-dad'|null=null
     let familyInteractionUntil=0
 
@@ -1136,7 +1139,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         familyBrain.mother=updated.mother; familyBrain.father=updated.father; familyBrain.line=updated.line; familyBrain.nextDecisionAt=updated.nextDecisionAt
         if(updated.line!==lastFamilyLine){lastFamilyLine=updated.line}
       }
-      const childPosition=calendarRef.current.daughterAge===0?new THREE.Vector3(-5.3,0,-4.7):(daughterStageModels.find(model=>model.visible)?.position.clone()??new THREE.Vector3(-3.75,0,-4.45))
+      const childPosition=calendarRef.current.daughterAge===0?new THREE.Vector3(-4.15,0,-4.65):(daughterStageModels.find(model=>model.visible)?.position.clone()??new THREE.Vector3(-3.75,0,-4.45))
       if(familyBrain.mother==='prepare-care') familyTarget.set(-6.5,0,-5.7)
       else if(familyBrain.mother==='play') familyTarget.copy(daughterPerspective?camera.position:childPosition)
       else if(familyBrain.mother==='rest') familyTarget.set(-2.75,0,0.95)
