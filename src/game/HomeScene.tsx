@@ -64,14 +64,15 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [petCare, setPetCare] = useState(() => { try { return JSON.parse(localStorage.getItem('family-life-pet-care-v1') || '{"food":6,"dogMood":78,"catMood":74,"grandmaVisits":0}') as {food:number;dogMood:number;catMood:number;grandmaVisits:number} } catch { return {food:6,dogMood:78,catMood:74,grandmaVisits:0} } })
   const [familyPanel, setFamilyPanel] = useState(true)
   const [mobilePanel, setMobilePanel] = useState<'inventory'|'family'|'eat'|'baby'|'kitchen'|'posture'|null>(null)
-  const [babyCare, setBabyCare] = useState(() => { try { return JSON.parse(localStorage.getItem('family-life-baby-care-v1') || '{"hunger":58,"happiness":76,"energy":82,"preparedBottle":false,"mealsPrepared":0}') as {hunger:number;happiness:number;energy:number;preparedBottle:boolean;mealsPrepared:number} } catch { return {hunger:58,happiness:76,energy:82,preparedBottle:false,mealsPrepared:0} } })
+  type DaughterNeeds = { hunger:number; happiness:number; energy:number; thirst:number; hygiene:number; preparedBottle:boolean; mealsPrepared:number }
+  const [babyCare, setBabyCare] = useState<DaughterNeeds>(() => { const defaults:DaughterNeeds={hunger:58,happiness:76,energy:82,thirst:90,hygiene:90,preparedBottle:false,mealsPrepared:0}; try { return { ...defaults, ...(JSON.parse(localStorage.getItem('family-life-baby-care-v1') || '{}')) } } catch { return defaults } })
   const [tableMealServed, setTableMealServed] = useState(false)
   const [playerPerspective, setPlayerPerspective] = useState<'mother'|'daughter'>('mother')
   const [kitchenAction, setKitchenAction] = useState<'idle'|'bottle'|'meal'>('idle')
   const [mealChoice, setMealChoice] = useState<'chickenRice'|'vegetableSoup'>('chickenRice')
   const kitchenLock = useRef(false)
   const kitchenActionRef = useRef<'idle'|'bottle'|'meal'>('idle')
-  useEffect(() => { const timer=window.setInterval(()=>setBabyCare(v=>({...v,hunger:Math.max(0,v.hunger-1),happiness:Math.max(0,v.happiness-1)})),120000); return ()=>window.clearInterval(timer) }, [])
+  useEffect(() => { const timer=window.setInterval(()=>setBabyCare(v=>({...v,hunger:Math.max(0,v.hunger-1),happiness:Math.max(0,v.happiness-1),energy:Math.max(0,v.energy-1),thirst:Math.max(0,v.thirst-1),hygiene:Math.max(0,v.hygiene-1)})),120000); return ()=>window.clearInterval(timer) }, [])
 
   const soundEnabledRef = useRef(true)
   useEffect(() => { soundEnabledRef.current = soundEnabled }, [soundEnabled])
@@ -97,7 +98,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   }
   const sootheBaby = () => { setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+14),energy:Math.max(0,v.energy-2)})); setMessage(`Le hablas suavemente a ${babyName}. ¡Se siente acompañada!`); babySound('coo') }
   const playWithBaby = () => { setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+18),energy:Math.max(0,v.energy-7)})); setMessage(`Juegas un ratito con ${babyName}. ¡Qué alegría!`); babySound('giggle') }
-  const settleBabyToSleep = () => { setBabyCare(v=>({...v,energy:Math.min(100,v.energy+18),happiness:Math.min(100,v.happiness+3)})); setMessage(`Acompañas a ${babyName} mientras descansa en su cuna.`); babySound('lullaby') }
+  const settleBabyToSleep = () => { setBabyCare(v=>({...v,energy:Math.min(100,v.energy+28),happiness:Math.min(100,v.happiness+3)})); setMessage(`Acompañas a ${babyName} mientras descansa.`); babySound('lullaby') }
+  const giveWater = () => { setBabyCare(v=>({...v,thirst:Math.min(100,v.thirst+30),happiness:Math.min(100,v.happiness+3)})); setMessage(`💧 ${babyName} tomó agua y ahora tiene menos sed.`); playHomeSound(620) }
+  const batheDaughter = () => { setBabyCare(v=>({...v,hygiene:100,happiness:Math.min(100,v.happiness+5),energy:Math.max(0,v.energy-2)})); setMessage(`🛁 Ayudaste a ${babyName} con su higiene. ¡Quedó limpia y cómoda!`); playHomeSound(580) }
+  const restDaughter = () => { setBabyCare(v=>({...v,energy:Math.min(100,v.energy+35)})); setMessage(`🌙 ${babyName} descansó un rato y recuperó energía.`); babySound('lullaby') }
   const startKitchenAction = (kind:'bottle'|'meal') => {
     if(kitchenLock.current) return
     if(kind==='bottle'){
@@ -1242,15 +1246,20 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <div className="baby-stat"><span>🍼 Hambre</span><b>{babyCare.hunger}%</b><i><em style={{width:babyCare.hunger+'%'}}/></i></div>
         <div className="baby-stat"><span>💗 Felicidad</span><b>{babyCare.happiness}%</b><i><em style={{width:babyCare.happiness+'%'}}/></i></div>
         <div className="baby-stat"><span>🌙 Energía</span><b>{babyCare.energy}%</b><i><em style={{width:babyCare.energy+'%'}}/></i></div>
+        <div className="baby-stat"><span>💧 Sed</span><b>{babyCare.thirst}%</b><i><em style={{width:babyCare.thirst+'%'}}/></i></div>
+        <div className="baby-stat"><span>🧼 Higiene</span><b>{babyCare.hygiene}%</b><i><em style={{width:babyCare.hygiene+'%'}}/></i></div>
         <div className="baby-action-grid">
           <button onClick={feedBaby} disabled={!babyCare.preparedBottle}>🍼 Dar mamadera {babyCare.preparedBottle?'(lista)':''}</button>
           <button onClick={sootheBaby}>💗 Calmar y hablar</button>
           <button onClick={playWithBaby}>🧸 Jugar un rato</button>
           <button onClick={settleBabyToSleep}>🌙 Ayudar a dormir</button>
-          <button onClick={()=>window.dispatchEvent(new Event('family-life-toggle-baby'))}>🤱 Cargar / dejar</button>
+          <button onClick={giveWater}>💧 Dar agua</button>
+          <button onClick={batheDaughter}>🛁 Higiene / baño</button>
+          <button onClick={restDaughter}>😴 Descansar</button>
+          <button onClick={()=>window.dispatchEvent(new Event('family-life-toggle-baby'))} disabled={gameCalendar.daughterAge>0}>🤱 Cargar / dejar bebé</button>
         </div>
         {playerPerspective==='daughter' && <><header className="portrait-panel-title"><strong>👨‍👩‍👧 FAMILIA CONTIGO</strong></header><div className="baby-action-grid"><button onClick={()=>requestFamilyInteraction('carry')}>🤱 Pedir a mamá que te cargue</button><button onClick={()=>{requestFamilyInteraction('milk');feedBaby()}} disabled={!babyCare.preparedBottle}>🍼 Pedir leche a mamá</button><button onClick={()=>{requestFamilyInteraction('play-mom');playWithBaby()}}>🧸 Jugar con mamá</button><button onClick={()=>{requestFamilyInteraction('play-dad');playWithBaby()}}>⚽ Jugar con papá</button></div></>}
-        <small>Los cuidados y necesidades se guardan en esta tablet.</small>
+        <small>Las cinco necesidades disminuyen gradualmente y se guardan en esta tablet. Las acciones de cuidado las recuperan.</small>
         {gameCalendar.daughterAge>0 && <>
           <header className="portrait-panel-title"><strong>👧 ACCIONES DE {babyName.toUpperCase()}</strong></header>
           <div className="baby-action-grid">
