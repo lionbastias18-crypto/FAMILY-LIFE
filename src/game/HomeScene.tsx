@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
-import { advanceGameMinutes, advanceToNextMorning, formatGameDate, formatGameTime, GAME_MINUTES_PER_REAL_SECOND, getDaughterAgeStage, readGameCalendar, saveGameCalendar, type GameCalendar } from './gameCalendar'
+import { advanceGameMinutes, advanceToNextMorning, formatGameDate, formatGameTime, GAME_MINUTES_PER_REAL_SECOND, GAME_DAYS_PER_YEAR, getDaughterAgeStage, readGameCalendar, saveGameCalendar, type GameCalendar } from './gameCalendar'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
 import { createFamilyBrain, updateFamilyBrain } from './familyAI'
 import { getAvailableFoodRecipes, prepareFood, type FoodInventory } from './foodSystem'
@@ -49,7 +49,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   }, [gameCalendar])
   useEffect(() => () => saveGameCalendar(calendarRef.current), [])
   useEffect(() => {
-    const timer = window.setInterval(() => setGameCalendar(current => advanceGameMinutes(current, GAME_MINUTES_PER_REAL_SECOND)), 1000)
+    const timer = window.setInterval(() => setGameCalendar(current => advanceGameMinutes(current, GAME_MINUTES_PER_REAL_SECOND * 1.5)), 1000)
     return () => window.clearInterval(timer)
   }, [])
   useEffect(() => {
@@ -90,7 +90,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     if (workMinutesRemaining <= 0) { workPaidRef.current = false; return }
     const timer = window.setInterval(() => {
       setWorkMinutesRemaining(current => {
-        const next = Math.max(0, current - GAME_MINUTES_PER_REAL_SECOND)
+        const next = Math.max(0, current - GAME_MINUTES_PER_REAL_SECOND * 1.5)
         if (next === 0 && !workPaidRef.current) {
           workPaidRef.current = true
           const salary = momJobs[momJob].salary
@@ -106,7 +106,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [mealChoice, setMealChoice] = useState('banana-puree')
   const kitchenLock = useRef(false)
   const kitchenActionRef = useRef<'idle'|'bottle'|'meal'>('idle')
-  useEffect(() => { const timer=window.setInterval(()=>setBabyCare(v=>({...v,hunger:Math.max(0,v.hunger-1),happiness:Math.max(0,v.happiness-1),energy:Math.max(0,v.energy-1),thirst:Math.max(0,v.thirst-1),hygiene:Math.max(0,v.hygiene-1)})),120000); return ()=>window.clearInterval(timer) }, [])
+  useEffect(() => { const timer=window.setInterval(()=>setBabyCare(v=>({...v,hunger:Math.max(0,v.hunger-1),happiness:Math.max(0,v.happiness-1),energy:Math.max(0,v.energy-1),thirst:Math.max(0,v.thirst-1),hygiene:Math.max(0,v.hygiene-1)})),80000); return ()=>window.clearInterval(timer) }, [])
 
   const soundEnabledRef = useRef(true)
   useEffect(() => { soundEnabledRef.current = soundEnabled }, [soundEnabled])
