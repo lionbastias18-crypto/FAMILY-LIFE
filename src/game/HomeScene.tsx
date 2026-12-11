@@ -97,7 +97,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   }
   const sootheBaby = () => { setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+14),energy:Math.max(0,v.energy-2)})); setMessage(`Le hablas suavemente a ${babyName}. ¡Se siente acompañada!`); babySound('coo') }
   const playWithBaby = () => { setBabyCare(v=>({...v,happiness:Math.min(100,v.happiness+18),energy:Math.max(0,v.energy-7)})); setMessage(`Juegas un ratito con ${babyName}. ¡Qué alegría!`); babySound('giggle') }
-  const settleBabyToSleep = () => { setBabyCare(v=>({...v,energy:Math.min(100,v.energy+18),happiness:Math.min(100,v.happiness+3)})); setMessage(`Acompañas a ${babyName} mientras descansa en su cuna.`); babySound('lullaby') }  const startKitchenAction = (kind:'bottle'|'meal') => {
+  const settleBabyToSleep = () => { setBabyCare(v=>({...v,energy:Math.min(100,v.energy+18),happiness:Math.min(100,v.happiness+3)})); setMessage(`Acompañas a ${babyName} mientras descansa en su cuna.`); babySound('lullaby') }
+  const startKitchenAction = (kind:'bottle'|'meal') => {
     if(kitchenLock.current) return
     if(kind==='bottle'){
       if(!household.owned.includes('bottle')){setMessage('Necesitas comprar una mamadera en el supermercado.');return}
@@ -196,7 +197,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
 
     const isApple = selectedFood === 'apple'
     let appleAudio: HTMLAudioElement | null = null
-    if (isApple && soundEnabledRef.current) {      try {
+    if (isApple && soundEnabledRef.current) {
+      try {
         appleAudio = new Audio('/audio/ElevenLabs_audio_sandbox_2026-12-10T23_40_10.wav')
         appleAudio.loop = true
         appleAudio.volume = 0.72
@@ -295,7 +297,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     scene.add(sun)
 
     const material = (color: string, roughness = 0.88) => new THREE.MeshStandardMaterial({ color, roughness })
-    const floor = material('#c8b99f')    const wall = material('#f0e8d8')
+    const floor = material('#c8b99f')
+    const wall = material('#f0e8d8')
     const trim = material('#fff8e9')
     const wood = material('#a97550')
     const lightWood = material('#d4ad7e')
@@ -592,7 +595,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.1,10),strollerFrame)
       hub.position.copy(wheel.position)
       hub.rotation.copy(wheel.rotation)
-      babyStroller.add(hub)      const frontWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.075,10),strollerMetal)
+      babyStroller.add(hub)
+      const frontWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.13,0.075,10),strollerMetal)
       frontWheel.position.set(side*0.43,0.14,-0.39)
       frontWheel.rotation.z=Math.PI/2
       babyStroller.add(frontWheel)
@@ -687,7 +691,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         sphere(model,0.035,skin,side*0.2,1.17,0.005)
         sphere(model,0.018,material('#3d3432'),side*0.075,1.19,0.195,0.8,1,0.6)
       }
-      // Peinado recogido visible desde atrás y de perfil.      sphere(model,0.105,hairMat,0,1.12,-0.17,0.8,1.0,0.8)
+      // Peinado recogido visible desde atrás y de perfil.
+      sphere(model,0.105,hairMat,0,1.12,-0.17,0.8,1.0,0.8)
       const baseX=-3.75,baseZ=-4.45
       model.position.set(baseX,0,baseZ)
       model.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
@@ -783,7 +788,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105,0.28,3,6),material('#43515b'))
       thigh.position.set(x,0.53,-0.31); thigh.rotation.x=-Math.PI/2; dad.add(thigh)
       const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.085,0.27,3,6),material('#43515b'))
-      shin.position.set(x,0.29,-0.57); shin.rotation.x=0.12; dad.add(shin)      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.10,0.28),material('#343b42'))
+      shin.position.set(x,0.29,-0.57); shin.rotation.x=0.12; dad.add(shin)
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.10,0.28),material('#343b42'))
       shoe.position.set(x,0.12,-0.62); dad.add(shoe)
     }
     dad.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
@@ -882,7 +888,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const catTail = new THREE.Group(); catTail.position.set(0,0.38,0.31); petCat.add(catTail)
     const catTailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.3,3,6),material('#858b91'))
     catTailMesh.position.set(0,0.19,0.11); catTailMesh.rotation.x=-0.5; catTail.add(catTailMesh)
-    const petMessage = () => {      setMessage('¡Guau, guau! Tu perrito está feliz de recibir cariño. 🐶')
+    const petMessage = () => {
+      setMessage('¡Guau, guau! Tu perrito está feliz de recibir cariño. 🐶')
       playHomeSound(720)
       dogHead.rotation.y = -0.22; catHead.rotation.y = 0.18
     }
@@ -1074,7 +1081,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       physicsPlayer?.setCrouching(crouching)
       teleportPlayer(camera.position.x,crouching?1.08:1.62,camera.position.z)
       setMessage(crouching?'Te agachaste. Puedes acercarte a la bebé y a objetos bajos.':'Te pusiste de pie.')
-    }    const movePlayer=(delta:number)=>{
+    }
+    const movePlayer=(delta:number)=>{
       if(sitting || lying) return
       let forward=joystickForward+(movementKeys.has('w')||movementKeys.has('arrowup')?1:0)-(movementKeys.has('s')||movementKeys.has('arrowdown')?1:0)
       let sideways=joystickSideways+(movementKeys.has('d')||movementKeys.has('arrowright')?1:0)-(movementKeys.has('a')||movementKeys.has('arrowleft')?1:0)
