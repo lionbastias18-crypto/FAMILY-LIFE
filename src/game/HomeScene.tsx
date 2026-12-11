@@ -424,6 +424,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     portalCore.position.set(0, 1.12, -0.025)
     backroomsPortal.add(portalCore)
     backroomsPortal.visible = localStorage.getItem('family-life-backrooms-visited-v1') === '1'
+    backroomsPortal.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
+    backroomsRoot.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
     scene.add(backroomsPortal)
 
     // Casa abierta de una planta: cada zona se distingue por sus muebles y alfombras.
