@@ -1523,7 +1523,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         {backroomsEventStage === 'flash' && <span className="backrooms-flash-label"> </span>}
         {backroomsEventStage === 'destroyed' && <div><h2>BACKROOMS: DESTRUIDOS</h2><p>Mamá volvió a casa. 💥</p></div>}
         {backroomsEventStage === 'dark' && <div><span className="backrooms-kicker">SEGUNDA VISITA</span><h2>...¿Hay alguien?</h2><p>Los pasillos apenas se distinguen. Los Backrooms le tienen miedo a mamá.</p><button onClick={()=>window.dispatchEvent(new Event('family-life-backrooms-exit'))}>🚪 Volver a casa</button></div>}
-      </div>
+      </div>}
       <header className="game-hud">
         <button className="hud-back" onClick={onBackToHospital}>← Hospital</button>
         <div><strong>MI CASA</strong><span>Un hogar para crecer juntos</span></div>
