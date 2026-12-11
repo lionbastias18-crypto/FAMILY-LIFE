@@ -2702,19 +2702,6 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     </main>
   )
 }
- + salary.toLocaleString('es-CL') + ' por su trabajo.')
-          playHomeSound(760)
-        }
-        return next
-      })
-    }, 1000)
-    return () => window.clearInterval(timer)
-  }, [workMinutesRemaining > 0, momJob])
-  const [kitchenAction, setKitchenAction] = useState<'idle'|'bottle'|'meal'>('idle')
-  const [mealChoice, setMealChoice] = useState<'chickenRice'|'vegetableSoup'>('chickenRice')
-  const kitchenLock = useRef(false)
-  const kitchenActionRef = useRef<'idle'|'bottle'|'meal'>('idle')
-  useEffect(() => { const timer=window.setInterval(()=>setBabyCare(v=>({...v,hunger:Math.max(0,v.hunger-1),happiness:Math.max(0,v.happiness-1),energy:Math.max(0,v.energy-1),thirst:Math.max(0,v.thirst-1),hygiene:Math.max(0,v.hygiene-1)})),120000); return ()=>window.clearInterval(timer) }, [])
 
   const soundEnabledRef = useRef(true)
   useEffect(() => { soundEnabledRef.current = soundEnabled }, [soundEnabled])
