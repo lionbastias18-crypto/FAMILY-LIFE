@@ -4,6 +4,7 @@ import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 import { advanceGameMinutes, advanceToNextMorning, formatGameDate, formatGameTime, GAME_MINUTES_PER_REAL_SECOND, getDaughterAgeStage, readGameCalendar, saveGameCalendar, type GameCalendar } from './gameCalendar'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
 import { createFamilyBrain, updateFamilyBrain } from './familyAI'
+import { getAvailableFoodRecipes, prepareFood, type FoodInventory } from './foodSystem'
 
 function getBabyOutfitPalette(): { main: string; accent: string; detail: string } {
   try {
@@ -102,7 +103,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     return () => window.clearInterval(timer)
   }, [workMinutesRemaining > 0, momJob])
   const [kitchenAction, setKitchenAction] = useState<'idle'|'bottle'|'meal'>('idle')
-  const [mealChoice, setMealChoice] = useState<'chickenRice'|'vegetableSoup'>('chickenRice')
+  const [mealChoice, setMealChoice] = useState('banana-puree')
   const kitchenLock = useRef(false)
   const kitchenActionRef = useRef<'idle'|'bottle'|'meal'>('idle')
   useEffect(() => { const timer=window.setInterval(()=>setBabyCare(v=>({...v,hunger:Math.max(0,v.hunger-1),happiness:Math.max(0,v.happiness-1),energy:Math.max(0,v.energy-1),thirst:Math.max(0,v.thirst-1),hygiene:Math.max(0,v.hygiene-1)})),120000); return ()=>window.clearInterval(timer) }, [])
@@ -140,15 +141,16 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     if(kitchenLock.current) return
     if(kind==='bottle'){
       if(!household.owned.includes('bottle')){setMessage('Necesitas comprar una mamadera en el supermercado.');return}
-      if((household.inventory.milk??0)<1){setMessage('No queda leche en la despensa. Compra leche para preparar la mamadera.');return}
-      setHousehold(v=>({...v,inventory:{...v.inventory,milk:Math.max(0,(v.inventory.milk??0)-1)}}))
+      const result=prepareFood('milk-bottle',daughterAgeMonths,household.inventory as FoodInventory)
+      if(!result.ok){setMessage(result.reason==='ingredients'?'No queda leche en la despensa. Compra leche para preparar la mamadera.':'No se pudo preparar la mamadera.');return}
+      setHousehold(v=>({...v,inventory:result.inventory}))
       setMessage('🍼 Preparando la mamadera…')
     } else {
       if(!household.owned.includes('pot')){setMessage('Necesitas una olla para preparar esta comida.');return}
-      const ingredients=mealChoice==='chickenRice'?['chicken','rice']:['potato','carrot']
-      if(ingredients.some(id=>(household.inventory[id]??0)<1)){setMessage('Faltan ingredientes en la despensa para esa receta.');return}
-      setHousehold(v=>({...v,inventory:{...v.inventory,...Object.fromEntries(ingredients.map(id=>[id,Math.max(0,(v.inventory[id]??0)-1)]))}}))
-      setMessage('🍲 Preparando comida…')
+      const result=prepareFood(mealChoice,daughterAgeMonths,household.inventory as FoodInventory)
+      if(!result.ok){setMessage(result.reason==='age'?'Esta receta se desbloquea cuando '+babyName+' crezca.':result.reason==='ingredients'?'Faltan ingredientes en la despensa para esa receta.':'Selecciona una receta válida.');return}
+      setHousehold(v=>({...v,inventory:result.inventory}))
+      setMessage('🍲 Preparando '+result.food.name.toLowerCase()+'…')
     }
     kitchenLock.current=true
     setKitchenAction(kind)
@@ -210,6 +212,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const bagCount = Object.values(household.shoppingBag ?? {}).reduce((sum, value) => sum + value, 0)
   const pantryCount = Object.values(household.inventory ?? {}).reduce((sum, value) => sum + value, 0)
   const availableFoods = HOUSEHOLD_CATALOG.filter(item => item.category === 'food' && (household.inventory[item.id] ?? 0) > 0)
+  const daughterAgeMonths = gameCalendar.daughterAge * 12 + Math.floor((gameCalendar.daysTowardBirthday / GAME_DAYS_PER_YEAR) * 12)
+  const availableRecipes = getAvailableFoodRecipes(daughterAgeMonths).filter(recipe => recipe.id !== 'milk-bottle')
   const playHomeSound = (frequency = 520) => {
     if (!soundEnabledRef.current || typeof window === 'undefined') return
     try {
@@ -873,8 +877,13 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const dadHead = sphere(dad,0.22,material('#dba78b'),0,1.48,-0.015)
     const hair = sphere(dad,0.225,dark,0,1.59,-0.015,1,0.52,1)
     // Ojos al frente para que la orientación de la cara sea visible.
-    for (const x of [-0.075,0.075]) sphere(dad,0.025,material('#3f3430'),x,1.49,-0.205,1,1,0.55)
+    for (const x of [-0.075,0.075]) {
+      sphere(dad,0.026,material('#3f3430'),x,1.49,-0.205,1,1,0.55)
+      sphere(dad,0.009,material('#ffffff'),x-0.006,1.5,-0.219,1,1,0.5)
+    }
     sphere(dad,0.025,material('#c98570'),0,1.43,-0.22,1,0.8,0.8)
+    sphere(dad,0.045,material('#9e5e5a'),0,1.385,-0.205,1,0.28,0.5)
+    sphere(dad,0.055,material('#6f91a0'),0,1.19,-0.11,1.25,0.42,0.5)
     // Brazos apoyados hacia delante sobre el borde de la mesa.
     const dadArms = new THREE.Group(); dadArms.position.y=1.12; dad.add(dadArms)
     for (const x of [-0.29,0.29]) {
@@ -899,10 +908,19 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const motherBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.25,0.48,3,7),material('#d98eaa'))
     motherBody.position.set(0,0.86,0); mother.add(motherBody)
     const motherHead = sphere(mother,0.215,material('#e8b99f'),0,1.43,-0.015)
-    sphere(mother,0.225,material('#49352e'),0,1.55,0.005,1.05,0.58,1)
-    sphere(mother,0.11,material('#49352e'),0.16,1.34,0.08,0.85,1.2,0.9)
+    // Peinado con volumen posterior, mechones laterales y flequillo definido.
+    sphere(mother,0.235,material('#49352e'),0,1.55,0.035,1.08,0.72,1.12)
+    sphere(mother,0.12,material('#49352e'),0.16,1.34,0.08,0.85,1.2,0.9)
+    sphere(mother,0.105,material('#49352e'),-0.17,1.36,0.055,0.78,1.25,0.88)
+    sphere(mother,0.09,material('#49352e'),0,1.58,0.19,1,0.9,0.85)
+    sphere(mother,0.055,material('#e8c56e'),0,1.61,-0.055,1,0.38,0.55)
+    // Cuello de la blusa, cinturón y bolsillo para dar volumen al atuendo.
+    sphere(mother,0.09,material('#f6e6e8'),0,1.18,-0.08,1.35,0.45,0.55)
+    box(mother,0.31,0.055,0.035,material('#b96f8d'),0,0.77,-0.225)
+    box(mother,0.095,0.13,0.025,material('#f4dce5'),0.13,0.91,-0.22)
     for(const side of [-1,1]) {
       sphere(mother,0.018,material('#3d3432'),side*0.07,1.45,-0.205,1,1,0.6)
+      sphere(mother,0.008,material('#ffffff'),side*0.065,1.458,-0.216,1,1,0.5)
       const arm=new THREE.Mesh(new THREE.CapsuleGeometry(0.065,0.27,3,7),material('#d98eaa'))
       arm.position.set(side*0.29,0.91,-0.015); arm.rotation.z=side*0.18; mother.add(arm)
     }
@@ -1038,6 +1056,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     let daughterPerspective=false
     const motherReturnPosition=new THREE.Vector3(0,1.62,5.5)
     let motherReturnYaw=0, motherReturnPitch=0
+    let motherReturnCameraMode:'first'|'third-back'|'third-front'='first'
     let joystickForward=0, joystickSideways=0
     let sitting: string | null = null
     let lying=false
@@ -1055,8 +1074,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       if(!requested || !['first','third-back','third-front'].includes(requested)) return
       if(daughterPerspective && requested!=='first'){setMessage('La cámara de mamá está disponible al volver a su personaje.');return}
       activeCameraMode=requested
-      if(motherAvatar) motherAvatar.visible=requested!=='first'
-      mother.visible=requested==='first'
+      if(motherAvatar) motherAvatar.visible=requested!=='first' && !daughterPerspective
+      // En primera persona no se dibuja el cuerpo del personaje controlado.
+      // La mamá del mundo solo aparece como NPC cuando controla a la hija.
+      mother.visible=daughterPerspective
       if(babyLocation==='carried') setBabyLocation('carried')
       setMessage(requested==='first'?'📷 Cámara en primera persona.':requested==='third-back'?'📷 Cámara en tercera persona, detrás de mamá.':'📷 Cámara frontal: ves a mamá y al bebé de frente.')
     }
@@ -1064,6 +1085,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const onPerspectiveChange=(event:Event)=>{
       const requested=(event as CustomEvent<{perspective:'mother'|'daughter'}>).detail?.perspective
       if(requested==='daughter' && !daughterPerspective){
+        motherReturnCameraMode=activeCameraMode
         activeCameraMode='first'; mother.visible=true; if(motherAvatar) motherAvatar.visible=false; if(babyLocation==='carried') setBabyLocation('carried')
         motherReturnPosition.copy(camera.position); motherReturnYaw=yaw; motherReturnPitch=pitch
         const age=calendarRef.current.daughterAge
@@ -1078,6 +1100,9 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         setMessage('👧 Ahora controlas a '+babyName+'. Explora la casa desde su altura.')
       } else if(requested==='mother' && daughterPerspective){
         daughterPerspective=false
+        activeCameraMode=motherReturnCameraMode
+        mother.visible=false
+        if(motherAvatar) motherAvatar.visible=activeCameraMode!=='first'
         teleportPlayer(motherReturnPosition.x,motherReturnPosition.y,motherReturnPosition.z)
         yaw=motherReturnYaw; pitch=motherReturnPitch
         setMessage('👩 Volviste a controlar a mamá.')
@@ -1436,7 +1461,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button onClick={()=>window.dispatchEvent(new Event('family-life-toggle-fridge'))}>🧊 Abrir / cerrar refrigerador</button>
         {kitchenAction!=='idle'&&<div className="kitchen-progress"><div className="kitchen-progress-fill"/><b>{kitchenAction==='bottle'?'Preparando mamadera…':'Cocinando comida…'}</b></div>}
         <div className="kitchen-recipe"><strong>🍼 Leche para {babyName}</strong><small>Necesitas leche en la despensa y una mamadera comprada.</small><button onClick={()=>startKitchenAction('bottle')} disabled={kitchenAction!=='idle'||babyCare.preparedBottle}>Preparar mamadera</button></div>
-        <div className="kitchen-recipe"><strong>🍲 Preparar comida</strong><select value={mealChoice} onChange={e=>setMealChoice(e.target.value as 'chickenRice'|'vegetableSoup')}><option value="chickenRice">Pollo con arroz</option><option value="vegetableSoup">Sopa de verduras</option></select><small>{mealChoice==='chickenRice'?'Requiere pollo, arroz y una olla.':'Requiere papas, zanahorias y una olla.'}</small><button onClick={()=>startKitchenAction('meal')} disabled={kitchenAction!=='idle'}>Cocinar</button><small>Porciones listas: {babyCare.mealsPrepared} · En mesa: {tableMealServed?'Sí':'No'}</small><button onClick={serveMeal} disabled={babyCare.mealsPrepared<1||tableMealServed}>🍽️ Poner comida en la mesa</button><button onClick={eatTableMeal} disabled={!tableMealServed}>😋 Comer</button></div>
+        <div className="kitchen-recipe"><strong>🍲 Preparar comida</strong><select value={mealChoice} onChange={e=>setMealChoice(e.target.value)}><option value="">Elige una receta</option>{availableRecipes.map(recipe=><option key={recipe.id} value={recipe.id}>{recipe.name}</option>)}</select><small>{availableRecipes.length?availableRecipes.find(recipe=>recipe.id===mealChoice)?.description??'Selecciona una receta desbloqueada.':'Los purés se desbloquean desde los 6 meses. Por ahora puedes preparar leche.'} Necesitas una olla y los ingredientes indicados.</small><button onClick={()=>startKitchenAction('meal')} disabled={kitchenAction!=='idle'||!availableRecipes.some(recipe=>recipe.id===mealChoice)}>Cocinar</button><small>Porciones listas: {babyCare.mealsPrepared} · En mesa: {tableMealServed?'Sí':'No'}</small><button onClick={serveMeal} disabled={babyCare.mealsPrepared<1||tableMealServed}>🍽️ Poner comida en la mesa</button><button onClick={eatTableMeal} disabled={!tableMealServed}>😋 Comer</button></div>
         <small className="kitchen-note">Las animaciones y sonidos se reproducen mientras preparas cada receta.</small>
       </section>
       <div className={`home-posture-actions portrait-panel ${mobilePanel==='posture'?'portrait-panel-open':''}`}>
