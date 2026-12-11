@@ -606,6 +606,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     // Evita que el objeto decorativo altere los límites de movimiento del jugador.
     babyStroller.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
     scene.add(babyStroller)
+    babyStroller.visible = false // Solo se muestra cuando la bebé está colocada en el carrito.
     const strollerWheels: THREE.Mesh[] = []
     babyStroller.traverse(object=>{if(object instanceof THREE.Mesh && object.geometry instanceof THREE.CylinderGeometry) strollerWheels.push(object)})
     let strollerPushing=false
