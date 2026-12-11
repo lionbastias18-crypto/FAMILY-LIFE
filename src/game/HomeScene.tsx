@@ -169,6 +169,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const togglePerspective = () => {
     const next = playerPerspective === 'mother' ? 'daughter' : 'mother'
     setPlayerPerspective(next)
+    if(next==='daughter'){setCameraMode('first');window.dispatchEvent(new CustomEvent('family-life-camera-mode',{detail:{mode:'first'}}))}
     window.dispatchEvent(new CustomEvent('family-life-perspective',{detail:{perspective:next}}))
   }
 
@@ -971,7 +972,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
 
     const resize = () => {
       const width=Math.max(1,mount.clientWidth), height=Math.max(1,mount.clientHeight)
-      camera.aspect=width/height; camera.updateProjectionMatrix(); renderer.setSize(width,height,false)
+      camera.aspect=width/height; camera.updateProjectionMatrix(); viewCamera.aspect=width/height; viewCamera.updateProjectionMatrix(); renderer.setSize(width,height,false)
     }
     resize()
     const observer = new ResizeObserver(resize)
@@ -1200,8 +1201,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const movementClock=new THREE.Clock()
     const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); const delta=Math.min(movementClock.getDelta(),0.05); movePlayer(delta); const moving=Math.abs(joystickForward)+Math.abs(joystickSideways)+movementKeys.size>0; if(strollerPushing){const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw);babyStroller.position.set(camera.position.x+forwardX*1.28,0,camera.position.z+forwardZ*1.28);babyStroller.rotation.y=yaw; if(moving) strollerWheels.forEach(wheel=>wheel.rotation.x+=delta*2.0); babyStroller.position.y=moving?Math.abs(Math.sin(performance.now()*0.018))*0.012:0;} const t=performance.now()*0.001; if(babyLocation==='crib'){cribBaby.position.y=Math.sin(t*2.3)*0.018;cribBaby.rotation.z=Math.sin(t*1.65)*0.025;}
       if(t>=familyBrain.nextDecisionAt){
-        const needs=(()=>{try{return JSON.parse(localStorage.getItem('family-life-baby-care-v1')||'{"hunger":58,"happiness":76,"energy":82}') }catch{return {hunger:58,happiness:76,energy:82}}})()
-        const updated=updateFamilyBrain(familyBrain,t,{hunger:needs.hunger??58,happiness:needs.happiness??76,energy:needs.energy??82},calendarRef.current.daughterAge)
+        const needs=(()=>{try{return JSON.parse(localStorage.getItem('family-life-baby-care-v1')||'{"hunger":58,"happiness":76,"energy":82,"thirst":90,"hygiene":90}') }catch{return {hunger:58,happiness:76,energy:82,thirst:90,hygiene:90}}})()
+        const updated=updateFamilyBrain(familyBrain,t,{hunger:needs.hunger??58,happiness:needs.happiness??76,energy:needs.energy??82,thirst:needs.thirst??90,hygiene:needs.hygiene??90},calendarRef.current.daughterAge)
         familyBrain.mother=updated.mother; familyBrain.father=updated.father; familyBrain.line=updated.line; familyBrain.nextDecisionAt=updated.nextDecisionAt
         if(updated.line!==lastFamilyLine){lastFamilyLine=updated.line}
       }
