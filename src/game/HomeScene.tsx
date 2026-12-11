@@ -636,7 +636,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         cribBaby.position.set(0,0,0)
         cribBaby.scale.setScalar(1)
       } else if (location === 'stroller') {
-        cribBaby.position.set(0,-0.91,-0.04)
+        cribBaby.position.set(0,0.08,-0.04)
         cribBaby.scale.setScalar(0.72)
       } else {
         cribBaby.position.set(0.36,-0.55,-0.78)
