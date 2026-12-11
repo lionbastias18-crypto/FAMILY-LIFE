@@ -191,10 +191,9 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   }
   useEffect(()=>{window.dispatchEvent(new CustomEvent('family-life-table-meal',{detail:{served:tableMealServed}}))},[tableMealServed])
   const requestFamilyInteraction = (action:'carry'|'milk'|'play-mom'|'play-dad') => window.dispatchEvent(new CustomEvent('family-life-family-interaction',{detail:{action}}))
-  const toggleCameraMode = () => {
-    const next = cameraMode === 'first' ? 'third-back' : cameraMode === 'third-back' ? 'third-front' : 'first'
-    setCameraMode(next)
-    window.dispatchEvent(new CustomEvent('family-life-camera-mode', { detail: { mode: next } }))
+  const selectCameraMode = (mode: 'first'|'third-back'|'third-front') => {
+    setCameraMode(mode)
+    window.dispatchEvent(new CustomEvent('family-life-camera-mode', { detail: { mode } }))
   }
 
   const togglePerspective = () => {
@@ -1289,7 +1288,13 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       </header>
       <div className="game-message">{message}</div>
       <button className="hud-back" style={{position:'absolute',top:76,right:12,zIndex:25}} onClick={togglePerspective}>{playerPerspective==='mother'?'👧 Jugar como '+babyName:'👩 Volver a mamá'}</button>
-      {playerPerspective==='mother' && <button className="hud-back" style={{position:'absolute',top:122,right:12,zIndex:25}} onClick={toggleCameraMode}>{cameraMode==='first'?'🎥 Tercera persona':cameraMode==='third-back'?'↪ Cámara frontal':'👁 Primera persona'}</button>}
+      {playerPerspective==='mother' && <div aria-label="Controles de cámara" style={{position:'absolute',top:122,right:12,zIndex:25,display:'flex',gap:6,flexWrap:'wrap',justifyContent:'flex-end',maxWidth:'min(94vw,390px)'}}>
+        {([
+          {mode:'first' as const,label:'👁 Primera persona'},
+          {mode:'third-back' as const,label:'↩ 3ª detrás'},
+          {mode:'third-front' as const,label:'↪ 3ª delante'}
+        ]).map(option=><button key={option.mode} type="button" onClick={()=>selectCameraMode(option.mode)} aria-pressed={cameraMode===option.mode} style={{padding:'9px 11px',borderRadius:10,border:cameraMode===option.mode?'2px solid #fff':'1px solid rgba(255,255,255,.35)',background:cameraMode===option.mode?'#2878c8':'rgba(20,29,38,.88)',color:'#fff',fontWeight:700,fontSize:12,boxShadow:'0 2px 8px rgba(0,0,0,.25)'}}>{option.label}</button>)}
+      </div>}
       <section className="home-calendar-panel" style={{position:'absolute',top:76,left:12,zIndex:20,padding:'8px 10px',borderRadius:10,background:'rgba(20,29,38,0.82)',color:'#fff',fontSize:12,lineHeight:1.45,maxWidth:230}}>
         <strong>📅 {formatGameDate(gameCalendar)}</strong>
         <div>🕒 {formatGameTime(gameCalendar.minuteOfDay)}</div>
