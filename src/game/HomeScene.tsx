@@ -40,6 +40,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [stick, setStick] = useState({ x: 0, y: 0 })
   const [household, setHousehold] = useState<HouseholdSave>(readHousehold)
   const [message, setMessage] = useState('¡Bienvenida a casa! Explora las habitaciones con el joystick.')
+  const [backroomsEventStage, setBackroomsEventStage] = useState<'none'|'arrival'|'power'|'flash'|'destroyed'|'dark'>('none')
   const [gameCalendar, setGameCalendar] = useState<GameCalendar>(readGameCalendar)
   const calendarRef = useRef(gameCalendar)
   const announcedBirthdayRef = useRef<number | null>(null)
@@ -340,7 +341,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     renderer.shadowMap.enabled = false
     mount.appendChild(renderer.domElement)
 
-    scene.add(new THREE.HemisphereLight(0xe9f5ff, 0x82796c, 2.1))
+    const hemi = new THREE.HemisphereLight(0xe9f5ff, 0x82796c, 2.1)
+    scene.add(hemi)
     const sun = new THREE.DirectionalLight(0xffe5c3, 1.35)
     sun.position.set(-5, 10, 6)
     scene.add(sun)
@@ -376,6 +378,53 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       parent.add(mesh)
       return mesh
     }
+
+    // Escenario secreto ligero: una sala amarillenta de los Backrooms, separada
+    // de la casa para poder ocultar/restaurar el hogar sin reconstruirlo.
+    const backroomsRoot = new THREE.Group()
+    backroomsRoot.visible = false
+    scene.add(backroomsRoot)
+    const backroomsWallMat = material('#c5b96f')
+    const backroomsFloorMat = material('#9b9160')
+    const backroomsCeilingMat = material('#b8ad68')
+    const backroomsTrimMat = material('#8f8756')
+    const backroomsFloor = box(backroomsRoot, 13.8, 0.2, 13.8, backroomsFloorMat, 0, -0.12, 0)
+    backroomsFloor.userData.noCollision = true
+    box(backroomsRoot, 13.8, 4.2, 0.2, backroomsWallMat, 0, 2, -6.9)
+    box(backroomsRoot, 13.8, 4.2, 0.2, backroomsWallMat, 0, 2, 6.9)
+    box(backroomsRoot, 0.2, 4.2, 13.8, backroomsWallMat, -6.9, 2, 0)
+    box(backroomsRoot, 0.2, 4.2, 13.8, backroomsWallMat, 6.9, 2, 0)
+    box(backroomsRoot, 13.6, 0.16, 13.6, backroomsCeilingMat, 0, 4.15, 0)
+    for (let i = -2; i <= 2; i++) {
+      const stripe = box(backroomsRoot, 0.035, 3.6, 0.025, backroomsTrimMat, i * 2.3, 2, -6.78)
+      stripe.userData.noCollision = true
+      const ceilingPanel = box(backroomsRoot, 1.05, 0.045, 0.72, material('#d9d28e'), i * 2.25, 4.04, 0)
+      ceilingPanel.userData.noCollision = true
+    }
+    const backroomsLight = new THREE.PointLight(0xffe7a0, 0.65, 10)
+    backroomsLight.position.set(0, 3.55, 0)
+    backroomsRoot.add(backroomsLight)
+    const backroomsSideLight = new THREE.PointLight(0xffe7a0, 0.22, 7)
+    backroomsSideLight.position.set(-4.5, 2.8, 2.5)
+    backroomsRoot.add(backroomsSideLight)
+
+    // El portal solo aparece después de la primera visita y permite volver a entrar.
+    const backroomsPortal = new THREE.Group()
+    backroomsPortal.position.set(0, 0, -6.55)
+    const portalRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.82, 0.085, 6, 18),
+      new THREE.MeshStandardMaterial({ color: '#b7a7ff', emissive: '#5140a8', emissiveIntensity: 0.75, roughness: 0.45 })
+    )
+    portalRing.position.y = 1.12
+    backroomsPortal.add(portalRing)
+    const portalCore = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.48, 1.95),
+      new THREE.MeshBasicMaterial({ color: '#171321', transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+    )
+    portalCore.position.set(0, 1.12, -0.025)
+    backroomsPortal.add(portalCore)
+    backroomsPortal.visible = localStorage.getItem('family-life-backrooms-visited-v1') === '1'
+    scene.add(backroomsPortal)
 
     // Casa abierta de una planta: cada zona se distingue por sus muebles y alfombras.
     box(scene, 22, 0.2, 14, floor, 2, -0.12, 0)
@@ -1069,6 +1118,111 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       if(physicsPlayer) physicsPlayer.teleport(x,y,z)
       else camera.position.set(x,y,z)
     }
+    type BackroomsMode = 'home'|'first'|'dark'
+    let backroomsMode:BackroomsMode='home'
+    let firstBackroomsTriggered=localStorage.getItem('family-life-backrooms-visited-v1')==='1'
+    let lastBackroomsRoll=0
+    let savedHomeVisibility:Array<{object:THREE.Object3D;visible:boolean}>=[]
+    const savedBackroomsPosition=new THREE.Vector3(0,1.62,5.5)
+    let savedBackroomsYaw=0, savedBackroomsPitch=0
+    const homeBackground=scene.background
+    const homeFog=scene.fog
+    const homeSunIntensity=sun.intensity
+    const homeHemiIntensity=hemi.intensity
+    const momAura=new THREE.Mesh(
+      new THREE.SphereGeometry(1.15,12,8),
+      new THREE.MeshBasicMaterial({color:'#ffe36b',transparent:true,opacity:0.23,wireframe:true,depthWrite:false})
+    )
+    momAura.visible=false
+    camera.add(momAura)
+    const backroomsTimeouts:number[]=[]
+    const scheduleBackrooms=(callback:()=>void,delay:number)=>{
+      backroomsTimeouts.push(window.setTimeout(callback,delay))
+    }
+    const setBackroomsDark=(darkMode:boolean)=>{
+      backroomsWallMat.color.set(darkMode?'#08090c':'#c5b96f')
+      backroomsFloorMat.color.set(darkMode?'#030405':'#9b9160')
+      backroomsCeilingMat.color.set(darkMode?'#050609':'#b8ad68')
+      backroomsTrimMat.color.set(darkMode?'#111318':'#8f8756')
+      backroomsLight.intensity=darkMode?0.035:0.65
+      backroomsSideLight.intensity=darkMode?0.012:0.22
+    }
+    const enterBackroomsWorld=(mode:'first'|'dark')=>{
+      if(backroomsMode!=='home') return
+      savedBackroomsPosition.copy(camera.position)
+      savedBackroomsYaw=yaw; savedBackroomsPitch=pitch
+      savedHomeVisibility=[]
+      scene.children.forEach(object=>{
+        if(object===camera || object===backroomsRoot || object instanceof THREE.Light) return
+        savedHomeVisibility.push({object,visible:object.visible})
+        object.visible=false
+      })
+      backroomsPortal.visible=false
+      backroomsRoot.visible=true
+      setBackroomsDark(mode==='dark')
+      scene.background=new THREE.Color(mode==='dark'?'#020306':'#b6a96b')
+      scene.fog=new THREE.Fog(mode==='dark'?'#020306':'#b6a96b',mode==='dark'?1.5:7,mode==='dark'?8:24)
+      sun.intensity=mode==='dark'?0.035:0.32
+      hemi.intensity=mode==='dark'?0.04:0.45
+      backroomsMode=mode
+      teleportPlayer(0,1.62,0.35)
+      yaw=0; pitch=0
+    }
+    const restoreHomeFromBackrooms=()=>{
+      backroomsTimeouts.forEach(timer=>window.clearTimeout(timer))
+      backroomsTimeouts.length=0
+      momAura.visible=false
+      backroomsRoot.visible=false
+      savedHomeVisibility.forEach(entry=>{entry.object.visible=entry.visible})
+      savedHomeVisibility=[]
+      backroomsPortal.visible=true
+      setBackroomsDark(false)
+      scene.background=homeBackground
+      scene.fog=homeFog
+      sun.intensity=homeSunIntensity
+      hemi.intensity=homeHemiIntensity
+      backroomsMode='home'
+      teleportPlayer(savedBackroomsPosition.x,savedBackroomsPosition.y,savedBackroomsPosition.z)
+      yaw=savedBackroomsYaw; pitch=savedBackroomsPitch
+      setBackroomsEventStage('none')
+    }
+    const startFirstBackroomsEvent=()=>{
+      if(backroomsMode!=='home' || firstBackroomsTriggered || daughterPerspective || sitting || lying) return
+      firstBackroomsTriggered=true
+      localStorage.setItem('family-life-backrooms-visited-v1','1')
+      enterBackroomsWorld('first')
+      setBackroomsEventStage('arrival')
+      setMessage('¿¡QUÉ!?... ¡Yo sé dónde estoy!')
+      scheduleBackrooms(()=>{
+        setBackroomsEventStage('power')
+        momAura.visible=true
+        setMessage('¡MAMÁ SE ENOJÓ! ¡SE ACTIVÓ SU PODER!')
+      },2400)
+      scheduleBackrooms(()=>{
+        setBackroomsEventStage('flash')
+        momAura.visible=false
+      },4700)
+      scheduleBackrooms(()=>{
+        setBackroomsEventStage('destroyed')
+        setMessage('💥 Los Backrooms no tenían ninguna oportunidad...')
+      },5400)
+      scheduleBackrooms(()=>{
+        restoreHomeFromBackrooms()
+        setMessage('🏠 Mamá volvió a casa. Los Backrooms quedaron destruidos.')
+      },7600)
+    }
+    const enterDarkBackrooms=()=>{
+      if(backroomsMode!=='home' || !firstBackroomsTriggered || daughterPerspective) return
+      enterBackroomsWorld('dark')
+      setBackroomsEventStage('dark')
+      setMessage('Los Backrooms están casi a oscuras... ahora le tienen miedo a mamá.')
+    }
+    const onBackroomsExit=()=>{
+      if(backroomsMode!=='dark') return
+      restoreHomeFromBackrooms()
+      setMessage('🚪 Volviste a casa. Los Backrooms siguen aterrados de mamá.')
+    }
+    window.addEventListener('family-life-backrooms-exit',onBackroomsExit)
     const onCameraModeChange=(event:Event)=>{
       const requested=(event as CustomEvent<{mode:'first'|'third-back'|'third-front'}>).detail?.mode
       if(!requested || !['first','third-back','third-front'].includes(requested)) return
@@ -1249,6 +1403,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       setMessage(crouching?'Te agachaste. Puedes acercarte a la bebé y a objetos bajos.':'Te pusiste de pie.')
     }
     const movePlayer=(delta:number)=>{
+      if(backroomsMode==='first') return
       // Una recién nacida permanece recostada en su cuna: puede mirar alrededor,
       // pero no caminar ni atravesar las barandas.
       if(daughterPerspective && calendarRef.current.daughterAge<=0) return
@@ -1295,7 +1450,15 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }).catch(error=>console.error('Rapier initialization failed:',error))
     let active=true, frame=0
     const movementClock=new THREE.Clock()
-    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); const delta=Math.min(movementClock.getDelta(),0.05); movePlayer(delta); const moving=Math.abs(joystickForward)+Math.abs(joystickSideways)+movementKeys.size>0; if(strollerPushing){const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw);babyStroller.position.set(camera.position.x+forwardX*1.28,0,camera.position.z+forwardZ*1.28);babyStroller.rotation.y=yaw; if(moving) strollerWheels.forEach(wheel=>wheel.rotation.x+=delta*2.0); babyStroller.position.y=moving?Math.abs(Math.sin(performance.now()*0.018))*0.012:0;} const t=performance.now()*0.001; if(babyLocation==='crib'){cribBaby.position.y=Math.sin(t*2.3)*0.018;cribBaby.rotation.z=Math.sin(t*1.65)*0.025;}
+    const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); const delta=Math.min(movementClock.getDelta(),0.05); movePlayer(delta); const moving=Math.abs(joystickForward)+Math.abs(joystickSideways)+movementKeys.size>0; if(strollerPushing){const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw);babyStroller.position.set(camera.position.x+forwardX*1.28,0,camera.position.z+forwardZ*1.28);babyStroller.rotation.y=yaw; if(moving) strollerWheels.forEach(wheel=>wheel.rotation.x+=delta*2.0); babyStroller.position.y=moving?Math.abs(Math.sin(performance.now()*0.018))*0.012:0;} const t=performance.now()*0.001;
+       if(backroomsMode==='home' && !firstBackroomsTriggered && !daughterPerspective && moving && t-lastBackroomsRoll>=10){
+         lastBackroomsRoll=t
+         if(Math.random()<0.035) startFirstBackroomsEvent()
+       }
+       if(backroomsMode==='home' && firstBackroomsTriggered && !daughterPerspective && Math.hypot(camera.position.x,camera.position.z+5.55)<1.35) enterDarkBackrooms()
+       if(momAura.visible){momAura.rotation.y=t*1.8;momAura.rotation.x=t*0.9;momAura.scale.setScalar(1+Math.sin(t*7)*0.07)}
+       if(backroomsMode==='dark' && Math.floor(t*2)%2===0){backroomsLight.intensity=0.018;backroomsSideLight.intensity=0.006}else if(backroomsMode==='dark'){backroomsLight.intensity=0.04;backroomsSideLight.intensity=0.012}
+       if(babyLocation==='crib'){cribBaby.position.y=Math.sin(t*2.3)*0.018;cribBaby.rotation.z=Math.sin(t*1.65)*0.025;}
       if(t>=familyBrain.nextDecisionAt){
         const needs=(()=>{try{return JSON.parse(localStorage.getItem('family-life-baby-care-v1')||'{"hunger":58,"happiness":76,"energy":82,"thirst":90,"hygiene":90}') }catch{return {hunger:58,happiness:76,energy:82,thirst:90,hygiene:90}}})()
         const updated=updateFamilyBrain(familyBrain,t,{hunger:needs.hunger??58,happiness:needs.happiness??76,energy:needs.energy??82,thirst:needs.thirst??90,hygiene:needs.hygiene??90},calendarRef.current.daughterAge)
@@ -1327,6 +1490,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     return () => {
       active=false; cancelAnimationFrame(frame); observer.disconnect()
       physicsPlayer?.dispose(); physicsPlayer=null
+      backroomsTimeouts.forEach(timer=>window.clearTimeout(timer)); window.removeEventListener('family-life-backrooms-exit',onBackroomsExit)
       window.removeEventListener('family-life-toggle-fridge',onFridgeToggle); window.removeEventListener('family-life-camera-mode',onCameraModeChange); window.removeEventListener('family-life-perspective',onPerspectiveChange); window.removeEventListener('family-life-table-meal',onTableMeal); window.removeEventListener('family-life-family-interaction',onFamilyInteraction); window.removeEventListener('family-life-start-bath',onBathStart)
       window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('family-life-toggle-baby',onBabyToggle); window.removeEventListener('family-life-toggle-stroller',onStrollerToggle); window.removeEventListener('family-life-daughter-action',onDaughterAction); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
@@ -1351,6 +1515,13 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   return (
     <main className="hospital-game home-game">
       <div className="hospital-view" ref={mountRef} />
+      {backroomsEventStage !== 'none' && <div className={`backrooms-overlay backrooms-${backroomsEventStage}`} role="dialog" aria-modal="true" aria-live="assertive">
+        {backroomsEventStage === 'arrival' && <div><span className="backrooms-kicker">LIMINAL SPACE</span><h2>¿¡QUÉ!?...</h2><p>«¡Yo sé dónde estoy!»</p></div>}
+        {backroomsEventStage === 'power' && <div><span className="backrooms-energy">✦ ✧ ✦</span><h2>¡MAMÁ SE ENOJÓ!</h2><p>Una energía increíble rodea a mamá...</p></div>}
+        {backroomsEventStage === 'flash' && <span className="backrooms-flash-label"> </span>}
+        {backroomsEventStage === 'destroyed' && <div><h2>BACKROOMS: DESTRUIDOS</h2><p>Mamá volvió a casa. 💥</p></div>}
+        {backroomsEventStage === 'dark' && <div><span className="backrooms-kicker">SEGUNDA VISITA</span><h2>...¿Hay alguien?</h2><p>Los pasillos apenas se distinguen. Los Backrooms le tienen miedo a mamá.</p><button onClick={()=>window.dispatchEvent(new Event('family-life-backrooms-exit'))}>🚪 Volver a casa</button></div>}
+      </div>
       <header className="game-hud">
         <button className="hud-back" onClick={onBackToHospital}>← Hospital</button>
         <div><strong>MI CASA</strong><span>Un hogar para crecer juntos</span></div>
