@@ -2713,6 +2713,3 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     </main>
   )
 }
-
-.mom-work-panel{position:absolute;z-index:42;left:50%;top:auto;bottom:calc(env(safe-area-inset-bottom) + 66px);transform:translateX(-50%);width:min(390px,calc(100% - 24px));max-height:42dvh;overflow:auto;gap:10px;padding:12px;border:1px solid #ffffffc9;border-radius:15px;background:#f7faf0f5;color:#34465a;box-shadow:0 6px 22px #17283b44;font-size:11px}
-.mom-work-panel p,.mom-work-panel small{margin:0;line-height:1.4;color:#687789}.mom-work-panel label{display:grid;gap:5px;font-weight:800}.mom-work-panel select,.mom-work-panel>button{min-height:38px;border:1px solid #d5ded8;border-radius:10px;padding:8px;background:#fff;color:#34465a;font-size:10px;font-weight:750}.mom-work-panel>button{background:#f3bd7f}.mom-work-progress{height:8px;border-radius:10px;overflow:hidden;background:#d9e0dc}.mom-work-progress i{display:block;height:100%;background:#82b99b;border-radius:inherit}
