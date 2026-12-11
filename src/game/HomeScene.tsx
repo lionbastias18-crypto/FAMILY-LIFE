@@ -604,7 +604,6 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     babyStroller.traverse(object=>{if(object instanceof THREE.Mesh && object.geometry instanceof THREE.CylinderGeometry) strollerWheels.push(object)})
     let strollerPushing=false
     let babyCarried=false
-    let babyLocation: 'crib' | 'stroller' | 'carried' = 'crib'
     const cribBaby = new THREE.Group()
     crib.add(cribBaby)
     // Bebé recostado sobre el colchón: cabeza, torso y manta con proporciones separadas.
@@ -628,7 +627,6 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     for (const x of [-0.065,0.065]) sphere(cribBaby,0.018,material('#46505a'),x,1.14,-0.38,1,1,0.7)
     // Una sola instancia cambia de padre entre cuna, carrito y brazos: no hay clones.
     const setBabyLocation = (location: 'crib' | 'stroller' | 'carried') => {
-      babyLocation = location
       babyCarried = location === 'carried'
       const parent = location === 'crib' ? crib : location === 'stroller' ? babyStroller : camera
       parent.add(cribBaby)
