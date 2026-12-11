@@ -1,6 +1,6 @@
 # Evento secreto: MAMÁ CONTRA LOS BACKROOMS
 
-**Estado:** planificado; todavía no implementado en el juego.
+**Estado:** implementado en código en la rama `feature/crib-perspective-and-mom-jobs`; pendiente de validación automática y revisión antes de integrarse en `main`.
 
 ## Primera aparición
 - Existe una probabilidad muy baja de que la mamá atraviese accidentalmente el suelo de la casa y caiga a los Backrooms.
