@@ -49,7 +49,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   }, [gameCalendar])
   useEffect(() => () => saveGameCalendar(calendarRef.current), [])
   useEffect(() => {
-    const timer = window.setInterval(() => setGameCalendar(current => advanceGameMinutes(current, GAME_MINUTES_PER_REAL_SECOND * 1.5)), 1000)
+    const timer = window.setInterval(() => setGameCalendar(current => advanceGameMinutes(current, GAME_MINUTES_PER_REAL_SECOND)), 1000)
     return () => window.clearInterval(timer)
   }, [])
   useEffect(() => {
@@ -90,7 +90,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     if (workMinutesRemaining <= 0) { workPaidRef.current = false; return }
     const timer = window.setInterval(() => {
       setWorkMinutesRemaining(current => {
-        const next = Math.max(0, current - GAME_MINUTES_PER_REAL_SECOND * 1.5)
+        const next = Math.max(0, current - GAME_MINUTES_PER_REAL_SECOND)
         if (next === 0 && !workPaidRef.current) {
           workPaidRef.current = true
           const salary = momJobs[momJob].salary
