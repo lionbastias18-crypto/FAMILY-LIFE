@@ -801,6 +801,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.10,0.28),material('#343b42'))
       shoe.position.set(x,0.12,-0.62); dad.add(shoe)
     }
+    dad.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
 
     // MAMÁ: personaje autónomo gobernado por la IA local de la familia.
     const mother = group(-5.7,0,-1.3)
@@ -821,6 +822,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       arm.position.set(side*0.28,-0.06,-0.04); arm.rotation.z=side*0.12; motherArms.add(arm)
       sphere(motherArms,0.06,material('#e8b99f'),side*0.29,-0.2,-0.04)
     }
+    mother.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
     const familyBrain = createFamilyBrain()
     let lastFamilyLine = ''
     const familyTarget = new THREE.Vector3(-5.3,0,-4.7)
