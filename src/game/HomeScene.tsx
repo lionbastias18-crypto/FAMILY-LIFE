@@ -767,10 +767,22 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     createDaughterStage(4,1.58) // 13–17 años: adolescencia.
     createDaughterStage(4,1.66) // 18 años: adulta joven.
     const updateDaughterAppearance = (age:number) => {
-      const modelIndex = age <= 0 ? -1 : age <= 2 ? 0 : age <= 5 ? 1 : age <= 12 ? 2 : age <= 17 ? 3 : 4
-      cribBaby.visible = age <= 0
-      babyStroller.visible = age <= 0 && babyLocation === 'stroller'
-      daughterStageModels.forEach((model,index)=>{ model.visible = index === modelIndex })
+      const newborn = age <= 0
+      const modelIndex = newborn ? -1 : age <= 2 ? 0 : age <= 5 ? 1 : age <= 12 ? 2 : age <= 17 ? 3 : 4
+
+      // Una sola representación puede estar activa: recién nacida O modelo de crecimiento.
+      // Si su ubicación lógica es la cuna, la instancia única siempre vuelve a ser hija de la cuna
+      // y conserva coordenadas locales centradas sobre el colchón.
+      if (newborn && babyLocation === 'crib') {
+        if (cribBaby.parent !== crib) crib.add(cribBaby)
+        cribBaby.position.set(0,0,0)
+        cribBaby.rotation.set(0,0,0)
+        cribBaby.scale.setScalar(1)
+      }
+
+      cribBaby.visible = newborn
+      babyStroller.visible = newborn && babyLocation === 'stroller'
+      daughterStageModels.forEach((model,index)=>{ model.visible = !newborn && index === modelIndex })
     }
     if (calendarRef.current.daughterAge <= 0) setBabyLocation('crib')
     updateDaughterAppearance(calendarRef.current.daughterAge)
