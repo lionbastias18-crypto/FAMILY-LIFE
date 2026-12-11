@@ -152,6 +152,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     playHomeSound(720)
   }
   useEffect(()=>{window.dispatchEvent(new CustomEvent('family-life-table-meal',{detail:{served:tableMealServed}}))},[tableMealServed])
+  const requestFamilyInteraction = (action:'carry'|'milk'|'play-mom'|'play-dad') => window.dispatchEvent(new CustomEvent('family-life-family-interaction',{detail:{action}}))
   const togglePerspective = () => {
     const next = playerPerspective === 'mother' ? 'daughter' : 'mother'
     setPlayerPerspective(next)
@@ -820,6 +821,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const familyBrain = createFamilyBrain()
     let lastFamilyLine = ''
     const familyTarget = new THREE.Vector3(-5.3,0,-4.7)
+    let familyInteractionAction:'carry'|'milk'|'play-mom'|'play-dad'|null=null
+    let familyInteractionUntil=0
 
     // ABUELITA: personaje 3D permanente de la familia, sentada junto a la sala.
     const grandma = group(-2.75,0,0.95)
@@ -957,7 +960,15 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
     window.addEventListener('family-life-perspective',onPerspectiveChange)
     const onTableMeal=(event:Event)=>{tableMeal.visible=Boolean((event as CustomEvent<{served:boolean}>).detail?.served)}
+    const onFamilyInteraction=(event:Event)=>{
+      const action=(event as CustomEvent<{action:'carry'|'milk'|'play-mom'|'play-dad'}>).detail?.action
+      if(!action || !daughterPerspective){setMessage('Cambia a la perspectiva de '+babyName+' para interactuar con mamá y papá.');return}
+      familyInteractionAction=action; familyInteractionUntil=performance.now()*0.001+3.8
+      if(action==='play-dad') familyBrain.father='play'; else familyBrain.mother=action==='play-mom'?'play':'check-child'
+      setMessage(action==='carry'?'🤱 Mamá se acerca para cargarte.':action==='milk'?'🍼 Mamá te está dando la mamadera.':action==='play-dad'?'👨 Papá viene a jugar contigo.':'💗 Mamá viene a jugar contigo.')
+    }
     window.addEventListener('family-life-table-meal',onTableMeal)
+    window.addEventListener('family-life-family-interaction',onFamilyInteraction)
     // Los puntos de postura quedan junto al mueble, no dentro de sus colisionadores.
     const seatSpots=[
       {label:'sillón',x:-5.3,y:1.12,z:-0.98,yaw:0},
@@ -1142,15 +1153,19 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const motherDx=familyTarget.x-mother.position.x, motherDz=familyTarget.z-mother.position.z
       if(Math.hypot(motherDx,motherDz)>0.12) mother.rotation.y=Math.atan2(-motherDx,-motherDz)
       motherHead.rotation.y=Math.sin(t*0.7)*0.06
-      motherArms.rotation.x=familyBrain.mother==='play'?Math.sin(t*4)*0.22:familyBrain.mother==='prepare-care'?Math.sin(t*3)*0.12:0
-      dadArms.rotation.x=familyBrain.father==='play'?Math.sin(t*3.5)*0.18:familyBrain.father==='check-child'?Math.sin(t*1.8)*0.08:0
+      const interactionActive=t<familyInteractionUntil
+      motherArms.rotation.x=interactionActive && familyInteractionAction==='carry'?-0.72:familyBrain.mother==='play'||(interactionActive&&familyInteractionAction==='play-mom')?Math.sin(t*4)*0.42:familyBrain.mother==='prepare-care'||(interactionActive&&familyInteractionAction==='milk')?Math.sin(t*3)*0.22:0
+      dadArms.rotation.x=familyBrain.father==='play'||(interactionActive&&familyInteractionAction==='play-dad')?Math.sin(t*3.5)*0.3:familyBrain.father==='check-child'?Math.sin(t*1.8)*0.08:0
+      if(interactionActive && daughterPerspective && familyInteractionAction==='carry') camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.28,delta*1.7)
+      else if(daughterPerspective){const age=calendarRef.current.daughterAge;const targetHeight=age===0?0.72:age<=2?0.92:age<=5?1.08:age<=12?1.28:1.5;camera.position.y=THREE.MathUtils.lerp(camera.position.y,targetHeight,delta*1.4)}
+      if(t>=familyInteractionUntil) familyInteractionAction=null
       houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; updateDaughterAppearance(calendarRef.current.daughterAge); if(daughterPerspective) daughterStageModels.forEach(model=>model.visible=false); daughterAnimationRigs.forEach((rig,index)=>{if(!rig.model.visible || daughterPerspective)return;const stage=rig.stage;const elapsed=Math.max(0,t-daughterActionStarted);const toddler=stage===1;const child=stage===2;const pace=daughterAction==='run'?(toddler?7.2:child?9.2:10.2):daughterAction==='walk'?(toddler?4.0:child?5.2:5.8):daughterAction==='play'?(toddler?5.6:child?6.8:5.2):2.2;const stride=daughterAction==='run'?(toddler?0.48:child?0.72:0.62):daughterAction==='walk'?(toddler?0.28:child?0.43:0.34):daughterAction==='play'?0.38:0;const wave=Math.sin(elapsed*pace+index*0.35);const sit=daughterAction==='sit'?1:0;const sleep=daughterAction==='sleep'?1:0;const play=daughterAction==='play'?1:0;const moving=daughterAction==='walk'||daughterAction==='run'||daughterAction==='play';rig.legs.forEach((leg,side)=>{const sign=side===0?1:-1;leg.rotation.x=moving?wave*stride*sign:0;leg.rotation.z=sit?(side===0?0.55:-0.55):sleep?0:0});rig.arms.forEach((arm,side)=>{const sign=side===0?1:-1;arm.rotation.x=moving?-wave*stride*0.55*sign:0;arm.rotation.z=(side===0?1:-1)*(sit?0.78:play?0.95: sleep?0.12:0.08)});rig.model.rotation.z=sleep?-Math.PI/2:sit?(toddler?-0.12:child?-0.16:-0.1):0;rig.model.position.y=sleep?0.55+Math.sin(elapsed*1.5)*0.008:sit?0.02:(moving?Math.abs(Math.sin(elapsed*pace*2))*((toddler?0.035:child?0.055:0.045)+play*0.035):Math.sin(t*2.1+index)*0.008);if(moving){const radius=toddler?0.34:child?0.52:0.44;const travel=elapsed*(daughterAction==='run'?(toddler?0.42:0.62):daughterAction==='walk'?(toddler?0.22:0.32):0.25);rig.model.position.x=rig.baseX+Math.sin(travel)*radius;rig.model.position.z=rig.baseZ+Math.cos(travel*0.7)*radius*0.45;rig.model.rotation.y=Math.cos(travel)*0.5}else if(sleep){rig.model.position.x=-2.75;rig.model.position.z=-5.55;rig.model.rotation.y=0}else{rig.model.position.x=rig.baseX;rig.model.position.z=rig.baseZ;rig.model.rotation.y=0}}); cribBaby.rotation.z=Math.sin(t*2.1)*0.018; cribBaby.position.y=0.018+Math.sin(t*3.2)*0.012; carriedBaby.rotation.z=Math.sin(t*2.8)*0.035; eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; renderer.render(scene,camera) }
     animate()
 
     return () => {
       active=false; cancelAnimationFrame(frame); observer.disconnect()
       physicsPlayer?.dispose(); physicsPlayer=null
-      window.removeEventListener('family-life-perspective',onPerspectiveChange); window.removeEventListener('family-life-table-meal',onTableMeal)
+      window.removeEventListener('family-life-perspective',onPerspectiveChange); window.removeEventListener('family-life-table-meal',onTableMeal); window.removeEventListener('family-life-family-interaction',onFamilyInteraction)
       window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('family-life-toggle-baby',onBabyToggle); window.removeEventListener('family-life-toggle-stroller',onStrollerToggle); window.removeEventListener('family-life-daughter-action',onDaughterAction); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
       window.removeEventListener('family-life-pet-pat',petMessage); soundEvents.forEach(name=>window.removeEventListener(name,onHomeSound))
@@ -1238,6 +1253,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
           <button onClick={settleBabyToSleep}>🌙 Ayudar a dormir</button>
           <button onClick={()=>window.dispatchEvent(new Event('family-life-toggle-baby'))}>🤱 Cargar / dejar</button>
         </div>
+        {playerPerspective==='daughter' && <><header className="portrait-panel-title"><strong>👨‍👩‍👧 FAMILIA CONTIGO</strong></header><div className="baby-action-grid"><button onClick={()=>requestFamilyInteraction('carry')}>🤱 Pedir a mamá que te cargue</button><button onClick={()=>{requestFamilyInteraction('milk');feedBaby()}} disabled={!babyCare.preparedBottle}>🍼 Pedir leche a mamá</button><button onClick={()=>{requestFamilyInteraction('play-mom');playWithBaby()}}>🧸 Jugar con mamá</button><button onClick={()=>{requestFamilyInteraction('play-dad');playWithBaby()}}>⚽ Jugar con papá</button></div></>}
         <small>Los cuidados y necesidades se guardan en esta tablet.</small>
         {gameCalendar.daughterAge>0 && <>
           <header className="portrait-panel-title"><strong>👧 ACCIONES DE {babyName.toUpperCase()}</strong></header>
