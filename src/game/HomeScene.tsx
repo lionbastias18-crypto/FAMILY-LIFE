@@ -1258,7 +1258,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       </header>
       <div className="game-message">{message}</div>
       <button className="hud-back" style={{position:'absolute',top:76,right:12,zIndex:25}} onClick={togglePerspective}>{playerPerspective==='mother'?'👧 Jugar como '+babyName:'👩 Volver a mamá'}</button>
-      {playerPerspective==='mother' && <button className="hud-back" style={{position:'absolute',top:122,right:12,zIndex:25}} onClick={toggleCameraMode}>{cameraMode==='first'?'🎥 Tercera persona':cameraMode==='third-back'?'↪ Cámara frontal':'👁 Primera persona'}</button>
+      {playerPerspective==='mother' && <button className="hud-back" style={{position:'absolute',top:122,right:12,zIndex:25}} onClick={toggleCameraMode}>{cameraMode==='first'?'🎥 Tercera persona':cameraMode==='third-back'?'↪ Cámara frontal':'👁 Primera persona'}</button>}
       <section className="home-calendar-panel" style={{position:'absolute',top:76,left:12,zIndex:20,padding:'8px 10px',borderRadius:10,background:'rgba(20,29,38,0.82)',color:'#fff',fontSize:12,lineHeight:1.45,maxWidth:230}}>
         <strong>📅 {formatGameDate(gameCalendar)}</strong>
         <div>🕒 {formatGameTime(gameCalendar.minuteOfDay)}</div>
