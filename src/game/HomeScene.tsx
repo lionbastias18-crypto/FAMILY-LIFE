@@ -701,6 +701,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       sphere(model,0.105,hairMat,0,1.12,-0.17,0.8,1.0,0.8)
       const baseX=-3.75,baseZ=-4.45
       model.position.set(baseX,0,baseZ)
+      model.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
       scene.add(model)
       model.visible=false
       daughterStageModels.push(model)
@@ -775,6 +776,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
 
     // Papá sentado correctamente en la silla del lado norte, mirando hacia la mesa.
     const dad = group(3.9,0,-1.1)
+    dad.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
     dad.rotation.y = Math.PI
     const dadBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.27,0.48,3,7),material('#6f91a0'))
     dadBody.position.set(0,0.91,0.02); dadBody.rotation.x=-0.10; dad.add(dadBody)
@@ -802,6 +804,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
 
     // MAMÁ: personaje autónomo gobernado por la IA local de la familia.
     const mother = group(-5.7,0,-1.3)
+    mother.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
     const motherBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.25,0.48,3,7),material('#d98eaa'))
     motherBody.position.set(0,0.86,0); mother.add(motherBody)
     const motherHead = sphere(mother,0.215,material('#e8b99f'),0,1.43,-0.015)
@@ -946,7 +949,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         motherReturnPosition.copy(camera.position); motherReturnYaw=yaw; motherReturnPitch=pitch
         const age=calendarRef.current.daughterAge
         const eyeHeight=age===0?0.72:age<=2?0.92:age<=5?1.08:age<=12?1.28:1.5
-        const spawn=age===0?{x:-5.3,z:-4.7}:{x:-3.75,z:-4.45}
+        const spawn={x:-4.45,z:-4.0}
         daughterPerspective=true; sitting=null; lying=false; sleeping=false; crouching=false
         physicsPlayer?.setCrouching(false)
         teleportPlayer(spawn.x,eyeHeight,spawn.z); yaw=0; pitch=0
