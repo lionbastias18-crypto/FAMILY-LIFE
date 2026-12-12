@@ -78,6 +78,8 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [playerPerspective, setPlayerPerspective] = useState<'mother'|'daughter'>('mother')
   const [cameraMode, setCameraMode] = useState<'first'|'third-back'|'third-front'>('first')
   const [kitchenAction, setKitchenAction] = useState<'idle'|'bottle'|'meal'>('idle')
+  const [applianceBusy, setApplianceBusy] = useState<string | null>(null)
+  const applianceLock = useRef(false)
   const [mealChoice, setMealChoice] = useState<'chickenRice'|'vegetableSoup'>('chickenRice')
   const kitchenLock = useRef(false)
   const kitchenActionRef = useRef<'idle'|'bottle'|'meal'>('idle')
@@ -165,6 +167,20 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     setMessage('😋 ¡Comida terminada! La familia disfrutó su plato.')
     playHomeSound(720)
   }
+  const useKitchenAppliance = (appliance:'sink'|'microwave'|'oven'|'fridge') => {
+    if(applianceLock.current) return
+    applianceLock.current=true
+    setApplianceBusy(appliance)
+    const actions:Record<typeof appliance,{start:string;done:string;tone:number}> = {
+      sink:{start:'🚰 Abriendo el grifo y lavando los platos…',done:'🫧 ¡Platos limpios! La zona del lavaplatos quedó ordenada.',tone:590},
+      microwave:{start:'📡 Calentando la comida en el microondas…',done:'🍲 ¡La comida está caliente y lista para servir!',tone:680},
+      oven:{start:'🔥 Precalentando el horno y horneando…',done:'🥧 ¡Horneado terminado! El horno está listo para otro uso.',tone:740},
+      fridge:{start:'🧊 Revisando el refrigerador…',done:`🧊 Refrigerador: ${pantryCount} unidades de alimentos guardadas en la despensa.`,tone:520}
+    }
+    setMessage(actions[appliance].start)
+    playHomeSound(460)
+    window.setTimeout(()=>{applianceLock.current=false;setApplianceBusy(null);setMessage(actions[appliance].done);playHomeSound(actions[appliance].tone)},2200)
+  }
   useEffect(()=>{window.dispatchEvent(new CustomEvent('family-life-table-meal',{detail:{served:tableMealServed}}))},[tableMealServed])
   const requestFamilyInteraction = (action:'carry'|'milk'|'play-mom'|'play-dad') => window.dispatchEvent(new CustomEvent('family-life-family-interaction',{detail:{action}}))
   const toggleCameraMode = () => {
@@ -221,9 +237,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     if (isApple && soundEnabledRef.current) {
       try {
         appleAudio = new Audio('/audio/ElevenLabs_audio_sandbox_2026-12-10T23_40_10.wav')
-        appleAudio.loop = true
+        appleAudio.loop = false
+        appleAudio.preload = 'auto'
         appleAudio.volume = 0.72
-        appleAudio.playbackRate = 1.15
+        appleAudio.playbackRate = 1
         appleEatingAudioRef.current = appleAudio
         void appleAudio.play().catch(() => {
           // El navegador puede bloquear el audio; la comida sigue funcionando.
@@ -1405,6 +1422,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       <section className={`kitchen-panel portrait-panel ${mobilePanel==='kitchen'?'portrait-panel-open':''}`}>
         <header className="portrait-panel-title"><strong>🍲 COCINA FAMILIAR</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
         <div className="kitchen-worktop"><span>🥣</span><span>🫕</span><span>🍼</span></div>
+        <div className="kitchen-recipe"><strong>🏠 Electrodomésticos</strong><small>{applianceBusy ? 'En uso…' : 'Usa cada aparato para completar tareas de la cocina.'}</small><div className="baby-action-grid"><button onClick={()=>useKitchenAppliance('sink')} disabled={!!applianceBusy}>🚰 Lavar platos</button><button onClick={()=>useKitchenAppliance('microwave')} disabled={!!applianceBusy}>📡 Microondas</button><button onClick={()=>useKitchenAppliance('oven')} disabled={!!applianceBusy}>🔥 Usar horno</button><button onClick={()=>useKitchenAppliance('fridge')} disabled={!!applianceBusy}>🧊 Revisar refrigerador</button></div></div>
         {kitchenAction!=='idle'&&<div className="kitchen-progress"><div className="kitchen-progress-fill"/><b>{kitchenAction==='bottle'?'Preparando mamadera…':'Cocinando comida…'}</b></div>}
         <div className="kitchen-recipe"><strong>🍼 Leche para {babyName}</strong><small>Necesitas leche en la despensa y una mamadera comprada.</small><button onClick={()=>startKitchenAction('bottle')} disabled={kitchenAction!=='idle'||babyCare.preparedBottle}>Preparar mamadera</button></div>
         <div className="kitchen-recipe"><strong>🍲 Preparar comida</strong><select value={mealChoice} onChange={e=>setMealChoice(e.target.value as 'chickenRice'|'vegetableSoup')}><option value="chickenRice">Pollo con arroz</option><option value="vegetableSoup">Sopa de verduras</option></select><small>{mealChoice==='chickenRice'?'Requiere pollo, arroz y una olla.':'Requiere papas, zanahorias y una olla.'}</small><button onClick={()=>startKitchenAction('meal')} disabled={kitchenAction!=='idle'}>Cocinar</button><small>Porciones listas: {babyCare.mealsPrepared} · En mesa: {tableMealServed?'Sí':'No'}</small><button onClick={serveMeal} disabled={babyCare.mealsPrepared<1||tableMealServed}>🍽️ Poner comida en la mesa</button><button onClick={eatTableMeal} disabled={!tableMealServed}>😋 Comer</button></div>
