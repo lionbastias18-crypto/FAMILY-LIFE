@@ -494,6 +494,42 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     box(scene, 1.18, 0.08, 0.98, trim, 7.65, 2.18, -5.8)
     box(scene, 0.82, 0.65, 0.08, material('#b9c9c2'), 7.65, 1.55, -5.28)
 
+    // DETALLES FUNCIONALES VISUALES: lavaplatos profundo, grifo, microondas y horno.
+    const sinkBasin = box(scene, 0.72, 0.07, 0.48, material('#9daeb2'), 5.6, 1.015, -5.62)
+    sinkBasin.userData.noCollision = true
+    box(scene, 0.5, 0.035, 0.31, material('#5d8790'), 5.6, 1.055, -5.62)
+    const faucet = new THREE.Group()
+    faucet.position.set(5.6, 1.08, -5.82)
+    const faucetStem = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.3,8), material('#b7c3c4'))
+    faucetStem.position.y=0.15; faucet.add(faucetStem)
+    const faucetSpout = new THREE.Mesh(new THREE.TorusGeometry(0.12,0.035,6,10,Math.PI), material('#b7c3c4'))
+    faucetSpout.rotation.z=Math.PI; faucetSpout.position.set(0,0.29,0.1); faucet.add(faucetSpout)
+    scene.add(faucet)
+    // Microondas sobre la encimera, con ventana oscura y panel de controles.
+    box(scene, 0.92, 0.52, 0.52, material('#dce2df'), 6.95, 1.34, -5.55)
+    box(scene, 0.58, 0.34, 0.025, material('#52636a'), 6.78, 1.35, -5.275)
+    box(scene, 0.12, 0.3, 0.035, material('#aab8b8'), 7.27, 1.35, -5.27)
+    box(scene, 0.055, 0.055, 0.04, material('#78a9a0'), 7.27, 1.47, -5.25)
+    // Horno bajo la cocina: puerta, cristal y dos mandos frontales.
+    box(scene, 0.82, 0.57, 0.045, material('#66777d'), 4.2, 0.48, -5.245)
+    box(scene, 0.62, 0.34, 0.025, material('#263840'), 4.2, 0.46, -5.215)
+    for (const x of [3.94,4.2,4.46]) {
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.055,8,6), material('#e6e2d8'))
+      knob.position.set(x,0.84,-5.19); scene.add(knob)
+    }
+    // Tiradores metálicos en los cajones y puertas de los muebles.
+    for (const x of [2.8,4.2,5.6,7.0]) {
+      box(scene, 0.24, 0.035, 0.035, material('#9b8c75'), x, 0.57, -5.245)
+      box(scene, 0.24, 0.035, 0.035, material('#9b8c75'), x, 2.55, -6.305)
+    }
+    // Revestimiento lavable de pared para diferenciar la zona de trabajo.
+    box(scene, 5.7, 0.78, 0.035, material('#d8e7df'), 4.9, 1.9, -6.74)
+    for (let x=2.2; x<=7.6; x+=0.45) {
+      box(scene, 0.018, 0.78, 0.012, material('#b9d0c6'), x, 1.9, -6.715)
+    }
+    // Tirador vertical del refrigerador.
+    box(scene, 0.055, 0.72, 0.055, material('#8d9b9b'), 7.2, 1.55, -5.285)
+
     // DESPENSA física: productos sencillos aparecen en los estantes según el inventario.
     const pantryProducts = new THREE.Group()
     pantryProducts.position.set(2.7, 0, -6.12)
@@ -524,6 +560,20 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     // COMEDOR: mesa y cuatro sillas.
     const dining = group(3.9, 0, 0.15)
     box(dining, 2.6, 0.16, 1.55, lightWood, 0, 0.88, 0)
+    // Cuatro individuales y vajilla para que el comedor no se vea vacío.
+    const plateMat = material('#f7f3e9')
+    const cupMat = material('#d9e9e6')
+    const placeSettings = [[0,-0.55],[0,0.55],[-0.92,0],[0.92,0]]
+    for (const [px,pz] of placeSettings) {
+      const placemat = box(dining,0.72,0.018,0.48,material('#c6d9cf'),px,0.975,pz)
+      placemat.userData.noCollision=true
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.17,0.035,16),plateMat)
+      dish.position.set(px,1.005,pz); dining.add(dish)
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.065,0.055,0.15,10),cupMat)
+      cup.position.set(px+(Math.abs(px)>0.5?-0.22:0.24),1.06,pz+(Math.abs(pz)>0.5?0:-0.12)); dining.add(cup)
+      const cupRim = new THREE.Mesh(new THREE.TorusGeometry(0.057,0.009,5,12),plateMat)
+      cupRim.rotation.x=Math.PI/2; cupRim.position.set(cup.position.x,1.14,cup.position.z); dining.add(cupRim)
+    }
     const makeDiningChair = (x:number,z:number,back:'north'|'south'|'east'|'west') => {
       box(dining,0.64,0.13,0.64,teal,x,0.5,z)
       const backOffset = back==='north' ? -0.28 : back==='south' ? 0.28 : 0
@@ -553,6 +603,14 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     mealProtein.position.set(0.02,1.1,-0.13); mealProtein.scale.set(1.2,0.55,0.9); tableMeal.add(mealProtein)
     tableMeal.position.set(0,0,0.02); tableMeal.visible=false; dining.add(tableMeal)
     tableMeal.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
+    // Cubiertos sencillos junto a los platos para completar cada puesto.
+    for (const [px,pz] of placeSettings) {
+      const side = Math.abs(px)>0.5 ? Math.sign(px) : 1
+      const fork = box(dining,0.025,0.012,0.22,material('#aab6b8'),px+side*0.19,1.005,pz)
+      fork.userData.noCollision=true
+      const spoon = new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6),material('#b8c2c3'))
+      spoon.scale.set(0.75,0.22,1.25); spoon.position.set(px+side*0.19,1.012,pz-0.14); dining.add(spoon)
+    }
 
     // HABITACIÓN DE LA BEBÉ: cuna, móvil y cómoda.
     // Cerramiento adicional para que la cuna quede dentro de una habitación definida.
