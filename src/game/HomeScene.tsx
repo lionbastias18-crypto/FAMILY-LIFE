@@ -42,10 +42,17 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [gameCalendar, setGameCalendar] = useState<GameCalendar>(readGameCalendar)
   const calendarRef = useRef(gameCalendar)
   const announcedBirthdayRef = useRef<number | null>(null)
+  const playerBirthdayYearRef = useRef<number | null>(null)
   useEffect(() => {
     calendarRef.current = gameCalendar
     if (gameCalendar.minuteOfDay % 5 === 0) saveGameCalendar(gameCalendar)
   }, [gameCalendar])
+  useEffect(() => {
+    if (gameCalendar.day === 14 && gameCalendar.month === 12 && playerBirthdayYearRef.current !== gameCalendar.year) {
+      playerBirthdayYearRef.current = gameCalendar.year
+      setMessage('🎂 ¡Hoy es el cumpleaños de Lion! ¡La familia puede celebrar!')
+    }
+  }, [gameCalendar.day, gameCalendar.month, gameCalendar.year])
   useEffect(() => () => saveGameCalendar(calendarRef.current), [])
   useEffect(() => {
     const timer = window.setInterval(() => setGameCalendar(current => advanceGameMinutes(current, GAME_MINUTES_PER_REAL_SECOND)), 1000)
@@ -1262,6 +1269,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       <section className="home-calendar-panel" style={{position:'absolute',top:76,left:12,zIndex:20,padding:'8px 10px',borderRadius:10,background:'rgba(20,29,38,0.82)',color:'#fff',fontSize:12,lineHeight:1.45,maxWidth:230}}>
         <strong>📅 {formatGameDate(gameCalendar)}</strong>
         <div>🕒 {formatGameTime(gameCalendar.minuteOfDay)}</div>
+        <div>🎂 Lion · Cumpleaños: 14 de diciembre</div>
         <div>👧 {babyName} · {gameCalendar.daughterAge} {gameCalendar.daughterAge === 1 ? 'año' : 'años'} · {getDaughterAgeStage(gameCalendar.daughterAge)}</div>
         {gameCalendar.pendingBirthdayAge !== null && <button onClick={celebrateDaughterBirthday} style={{marginTop:6,width:'100%'}}>🎂 Celebrar cumpleaños</button>}
       </section>
