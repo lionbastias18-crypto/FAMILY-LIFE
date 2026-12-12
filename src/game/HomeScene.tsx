@@ -408,6 +408,27 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     backroomsSideLight.position.set(-4.5, 2.8, 2.5)
     backroomsRoot.add(backroomsSideLight)
 
+    // Pasillos 3D ramificados con huecos para recorrer el laberinto.
+    const corridorWallMat = material('#b9ad68')
+    const corridorTrimMat = material('#8f8652')
+    for (const z of [-3.15, 2.35]) {
+      for (const x of [-4.45, -1.55, 1.55, 4.45]) {
+        box(backroomsRoot, 2.35, 3.55, 0.16, corridorWallMat, x, 1.78, z)
+      }
+    }
+    for (const x of [-4.9, 4.9]) {
+      for (const z of [-4.6, -1.1, 2.4, 5.1]) {
+        box(backroomsRoot, 0.16, 3.55, 2.65, corridorWallMat, x, 1.78, z)
+      }
+    }
+    for (let i = -5; i <= 5; i++) {
+      const seam = box(backroomsRoot, 0.025, 0.012, 13.2, corridorTrimMat, i * 1.15, 0.002, 0)
+      seam.userData.noCollision = true
+    }
+    const farGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.9), new THREE.MeshBasicMaterial({ color: '#d8c987', transparent: true, opacity: 0.16, side: THREE.DoubleSide }))
+    farGlow.position.set(0, 1.25, -6.72)
+    backroomsRoot.add(farGlow)
+
     // El portal solo aparece después de la primera visita y permite volver a entrar.
     const backroomsPortal = new THREE.Group()
     backroomsPortal.position.set(0, 0, -6.55)
@@ -423,7 +444,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     )
     portalCore.position.set(0, 1.12, -0.025)
     backroomsPortal.add(portalCore)
-    backroomsPortal.visible = localStorage.getItem('family-life-backrooms-visited-v1') === '1'
+    backroomsPortal.visible = localStorage.getItem('family-life-backrooms-visited-v1') === '1' && localStorage.getItem('family-life-backrooms-second-completed-v1') !== '1'
     backroomsPortal.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
     backroomsRoot.traverse(object=>{if(object instanceof THREE.Mesh)object.userData.noCollision=true})
     scene.add(backroomsPortal)
@@ -1123,6 +1144,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     type BackroomsMode = 'home'|'first'|'dark'
     let backroomsMode:BackroomsMode='home'
     let firstBackroomsTriggered=localStorage.getItem('family-life-backrooms-visited-v1')==='1'
+    let secondBackroomsCompleted=localStorage.getItem('family-life-backrooms-second-completed-v1')==='1'
     let lastBackroomsRoll=0
     let savedHomeVisibility:Array<{object:THREE.Object3D;visible:boolean}>=[]
     const savedBackroomsPosition=new THREE.Vector3(0,1.62,5.5)
@@ -1177,14 +1199,16 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       backroomsRoot.visible=false
       savedHomeVisibility.forEach(entry=>{entry.object.visible=entry.visible})
       savedHomeVisibility=[]
-      backroomsPortal.visible=true
+      backroomsPortal.visible=firstBackroomsTriggered && !secondBackroomsCompleted
       setBackroomsDark(false)
       scene.background=homeBackground
       scene.fog=homeFog
       sun.intensity=homeSunIntensity
       hemi.intensity=homeHemiIntensity
+      const wasDarkVisit=backroomsMode==='dark'
       backroomsMode='home'
-      teleportPlayer(savedBackroomsPosition.x,savedBackroomsPosition.y,savedBackroomsPosition.z)
+      const returnPosition=wasDarkVisit ? savedBackroomsPosition.clone().add(new THREE.Vector3(0,0,2.5)) : savedBackroomsPosition
+      teleportPlayer(returnPosition.x,returnPosition.y,returnPosition.z)
       yaw=savedBackroomsYaw; pitch=savedBackroomsPitch
       setBackroomsEventStage('none')
     }
@@ -1214,13 +1238,16 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       },7600)
     }
     const enterDarkBackrooms=()=>{
-      if(backroomsMode!=='home' || !firstBackroomsTriggered || daughterPerspective) return
+      if(backroomsMode!=='home' || !firstBackroomsTriggered || secondBackroomsCompleted || daughterPerspective) return
       enterBackroomsWorld('dark')
       setBackroomsEventStage('dark')
       setMessage('Los Backrooms están casi a oscuras... ahora le tienen miedo a mamá.')
     }
     const onBackroomsExit=()=>{
-      if(backroomsMode!=='dark') return
+      if(backroomsMode!=='dark' || secondBackroomsCompleted) return
+      secondBackroomsCompleted=true
+      localStorage.setItem('family-life-backrooms-second-completed-v1','1')
+      backroomsPortal.visible=false
       restoreHomeFromBackrooms()
       setMessage('🚪 Volviste a casa. Los Backrooms siguen aterrados de mamá.')
     }
@@ -1457,7 +1484,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
          lastBackroomsRoll=t
          if(Math.random()<0.035) startFirstBackroomsEvent()
        }
-       if(backroomsMode==='home' && firstBackroomsTriggered && !daughterPerspective && Math.hypot(camera.position.x,camera.position.z+5.55)<1.35) enterDarkBackrooms()
+       if(backroomsMode==='home' && firstBackroomsTriggered && !secondBackroomsCompleted && !daughterPerspective && Math.hypot(camera.position.x,camera.position.z+5.55)<1.35) enterDarkBackrooms()
        if(momAura.visible){momAura.rotation.y=t*1.8;momAura.rotation.x=t*0.9;momAura.scale.setScalar(1+Math.sin(t*7)*0.07)}
        if(backroomsMode==='dark' && Math.floor(t*2)%2===0){backroomsLight.intensity=0.018;backroomsSideLight.intensity=0.006}else if(backroomsMode==='dark'){backroomsLight.intensity=0.04;backroomsSideLight.intensity=0.012}
        if(babyLocation==='crib'){cribBaby.position.y=Math.sin(t*2.3)*0.018;cribBaby.rotation.z=Math.sin(t*1.65)*0.025;}
