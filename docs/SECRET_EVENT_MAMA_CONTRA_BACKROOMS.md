@@ -1,6 +1,6 @@
 # Evento secreto: MAMÁ CONTRA LOS BACKROOMS
 
-**Estado:** implementado en código en la rama `feature/crib-perspective-and-mom-jobs`; pendiente de validación automática y revisión antes de integrarse en `main`.
+**Estado:** mejora 3D y corrección del bucle implementadas en la rama `feature/crib-perspective-and-mom-jobs`; pendiente de validación automática y prueba en dispositivo antes de integrarse en `main`.
 
 ## Primera aparición
 - Existe una probabilidad muy baja de que la mamá atraviese accidentalmente el suelo de la casa y caiga a los Backrooms.
@@ -13,12 +13,12 @@
 ## Reentrada: los Backrooms tienen miedo
 - Si el jugador vuelve a entrar a los Backrooms después del primer incidente, el lugar aparece casi completamente negro.
 - La oscuridad representa que los propios Backrooms le tienen miedo a mamá después de lo ocurrido.
-- Se conservan siluetas muy tenues de paredes y pasillos para que el jugador pueda orientarse; se pueden añadir luces débiles y parpadeos ambientales.
+- El escenario usa geometría 3D de pasillos ramificados, paredes, suelo, techo y molduras; en la segunda visita mantiene siluetas visibles y luces débiles para orientarse.
 - El ambiente transmite que el lugar está asustado: sonidos ambientales apagados y una reacción visual sutil del escenario.
 - Esta segunda visita es principalmente un remate humorístico y no debe reiniciar ni repetir automáticamente la escena de transformación.
 
 ## Requisitos técnicos
 - Mantener el evento como contenido opcional, secreto y no intrusivo.
-- Evitar bucles de caída y activaciones repetidas inmediatas.
+- La segunda visita se completa una sola vez: al salir se guarda una marca persistente, se oculta el portal y el jugador reaparece fuera del área de activación. No vuelve a entrar en bucle.
 - Usar efectos ligeros y limitar luces, partículas y postprocesado para cuidar el rendimiento en tablets Android con 4 GB de RAM.
 - No alterar la simulación familiar normal ni el guardado.
