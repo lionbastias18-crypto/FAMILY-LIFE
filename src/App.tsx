@@ -8,16 +8,16 @@ import { scheduleBirthdayReminders } from './birthdayNotifications'
 
 type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district'
 
-function BirthdayCelebration({ onClose }: { onClose: () => void }) {
+function BirthdayCelebration({ onClose, babyName }: { onClose: () => void; babyName: string }) {
   return (
     <div className="birthday-overlay">
       <section className="birthday-scene" role="dialog" aria-modal="true" aria-labelledby="birthday-title">
         <button className="birthday-close" onClick={onClose} aria-label="Cerrar">×</button>
         <div className="birthday-confetti" aria-hidden="true">🎈 ✨ 🎉 🎊 ✨ 🎈</div>
-        <h2 id="birthday-title">¡Feliz cumpleaños, Lion!</h2>
-        <p>¡Hoy celebramos contigo! 💛</p>
-        <div className="birthday-family" aria-label="Lion celebra con su familia">
-          <div className="birthday-person"><span className="birthday-avatar lion-avatar">👦🏻</span><b>Lion</b></div>
+        <h2 id="birthday-title">¡Feliz cumpleaños, {babyName}!</h2>
+        <p>¡Hoy celebramos a nuestra pequeña protagonista! 💛</p>
+        <div className="birthday-family" aria-label={`${babyName} celebra con su familia`}>
+          <div className="birthday-person"><span className="birthday-avatar daughter-avatar">👧🏻</span><b>{babyName}</b></div>
           <div className="birthday-person"><span className="birthday-avatar">👩🏻</span><b>Mamá</b></div>
           <div className="birthday-person"><span className="birthday-avatar">👨🏻</span><b>Papá</b></div>
           <div className="birthday-person"><span className="birthday-avatar">👵🏻</span><b>Abuela</b></div>
@@ -98,8 +98,8 @@ export default function App() {
   }
 
   const closeBirthday = () => setShowBirthday(false)
-  const birthdayLayer = showBirthday ? <BirthdayCelebration onClose={closeBirthday} /> : null
-  const birthdayButton = birthdayEventActive ? <button className="birthday-floating-button" onClick={() => setShowBirthday(true)}>🎂 Evento de cumpleaños: Lion</button> : null
+  const birthdayLayer = showBirthday ? <BirthdayCelebration onClose={closeBirthday} babyName={babyName || 'la hija'} /> : null
+  const birthdayButton = birthdayEventActive ? <button className="birthday-floating-button" onClick={() => setShowBirthday(true)}>🎂 Evento de cumpleaños: {babyName || 'la hija'}</button> : null
 
   const startFamily = () => {
     const cleanName = nameDraft.trim().slice(0, 18)
@@ -140,7 +140,7 @@ export default function App() {
           </div>
           <button className="primary-button" onClick={startFamily} disabled={!nameDraft.trim()}><span>Comenzar en el hospital</span><span className="arrow">→</span></button>
           <button className="secondary-button" onClick={() => setShowInfo(true)}>Conocer el proyecto</button>
-          {birthdayEventActive && <button className="birthday-event-button" onClick={() => setShowBirthday(true)}>🎂 Celebración de Lion</button>}
+          {birthdayEventActive && <button className="birthday-event-button" onClick={() => setShowBirthday(true)}>🎂 Celebración de {babyName || 'la hija'}</button>}
           <button className="secondary-button" onClick={activateBirthdayReminder}>🎂 Activar recordatorio de cumpleaños</button>
           {birthdayStatus && <p role="status" style={{ maxWidth: 340, margin: '10px auto 0', fontSize: 13, lineHeight: 1.45 }}>{birthdayStatus}</p>}
         </section>
