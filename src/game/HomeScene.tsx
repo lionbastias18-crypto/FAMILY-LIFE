@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
-import { advanceGameMinutes, advanceToNextMorning, formatGameDate, formatGameTime, GAME_MINUTES_PER_REAL_SECOND, getDaughterAgeStage, readGameCalendar, saveGameCalendar, type GameCalendar } from './gameCalendar'
+import { advanceGameMinutes, advanceToNextMorning, formatGameDate, formatGameTime, GAME_SPEEDS, DEFAULT_GAME_SPEED, type GameSpeed, getDaughterAgeStage, readGameCalendar, saveGameCalendar, type GameCalendar } from './gameCalendar'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
 import { createFamilyBrain, updateFamilyBrain } from './familyAI'
 
@@ -40,6 +40,16 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [household, setHousehold] = useState<HouseholdSave>(readHousehold)
   const [message, setMessage] = useState('¡Bienvenida a casa! Explora las habitaciones con el joystick.')
   const [gameCalendar, setGameCalendar] = useState<GameCalendar>(readGameCalendar)
+  const [gameSpeed, setGameSpeed] = useState<GameSpeed>(() => {
+    try {
+      const saved = localStorage.getItem('family-life-game-speed-v1') as GameSpeed | null
+      return saved && saved in GAME_SPEEDS ? saved : DEFAULT_GAME_SPEED
+    } catch { return DEFAULT_GAME_SPEED }
+  })
+  const [gameTimePaused, setGameTimePaused] = useState(false)
+  useEffect(() => {
+    try { localStorage.setItem('family-life-game-speed-v1', gameSpeed) } catch { /* Speed remains active for this session. */ }
+  }, [gameSpeed])
   const calendarRef = useRef(gameCalendar)
   const announcedBirthdayRef = useRef<number | null>(null)
   const playerBirthdayYearRef = useRef<number | null>(null)
@@ -55,9 +65,9 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   }, [gameCalendar.day, gameCalendar.month, gameCalendar.year])
   useEffect(() => () => saveGameCalendar(calendarRef.current), [])
   useEffect(() => {
-    const timer = window.setInterval(() => setGameCalendar(current => advanceGameMinutes(current, GAME_MINUTES_PER_REAL_SECOND)), 1000)
+    const timer = window.setInterval(() => { if (!gameTimePaused) setGameCalendar(current => advanceGameMinutes(current, GAME_SPEEDS[gameSpeed].minutesPerSecond)) }, 1000)
     return () => window.clearInterval(timer)
-  }, [])
+  }, [gameSpeed, gameTimePaused])
   useEffect(() => {
     const birthdayAge = gameCalendar.pendingBirthdayAge
     if (birthdayAge !== null && announcedBirthdayRef.current !== birthdayAge) {
@@ -1346,6 +1356,12 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <div>🕒 {formatGameTime(gameCalendar.minuteOfDay)}</div>
         <div>🎂 Lion · Cumpleaños: 14 de diciembre</div>
         <div>👧 {babyName} · {gameCalendar.daughterAge} {gameCalendar.daughterAge === 1 ? 'año' : 'años'} · {getDaughterAgeStage(gameCalendar.daughterAge)}</div>
+        <label style={{display:'block',marginTop:7}}>Velocidad del tiempo
+          <select aria-label="Velocidad del tiempo" value={gameSpeed} onChange={event=>setGameSpeed(event.target.value as GameSpeed)} style={{display:'block',width:'100%',marginTop:3}}>
+            {Object.entries(GAME_SPEEDS).map(([key,speed])=><option key={key} value={key}>{speed.label}{key===DEFAULT_GAME_SPEED?' · Predeterminada':''}</option>)}
+          </select>
+        </label>
+        <button onClick={()=>setGameTimePaused(value=>!value)} style={{marginTop:5,width:'100%'}}>{gameTimePaused?'▶ Reanudar tiempo':'Ⅱ Pausar tiempo'}</button>
         {gameCalendar.pendingBirthdayAge !== null && <button onClick={celebrateDaughterBirthday} style={{marginTop:6,width:'100%'}}>🎂 Celebrar cumpleaños</button>}
       </section>
       <div className="home-crosshair" aria-hidden="true"><span /></div>
