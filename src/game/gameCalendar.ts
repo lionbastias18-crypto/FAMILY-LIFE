@@ -9,8 +9,15 @@ export type GameCalendar = {
 }
 
 export const GAME_CALENDAR_KEY = 'family-life-game-calendar-v1'
-export const GAME_MINUTES_PER_REAL_SECOND = 1.5
-export const GAME_DAYS_PER_YEAR = 7
+export const GAME_SPEEDS = {
+  slow: { label: 'Lenta · 4 h/año', minutesPerSecond: 36 },
+  normal: { label: 'Normal · 2 h/año', minutesPerSecond: 72 },
+  fast: { label: 'Rápida · 1 h/año', minutesPerSecond: 144 },
+  veryFast: { label: 'Muy rápida · 30 min/año', minutesPerSecond: 288 }
+} as const
+export type GameSpeed = keyof typeof GAME_SPEEDS
+export const DEFAULT_GAME_SPEED: GameSpeed = 'fast'
+export const GAME_DAYS_PER_YEAR = 360
 export const GAME_MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 export const INITIAL_GAME_CALENDAR: GameCalendar = {
