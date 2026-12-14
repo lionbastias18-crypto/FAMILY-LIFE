@@ -55,7 +55,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const playerBirthdayYearRef = useRef<number | null>(null)
   useEffect(() => {
     calendarRef.current = gameCalendar
-    if (gameCalendar.minuteOfDay % 5 === 0) saveGameCalendar(gameCalendar)
+    saveGameCalendar(gameCalendar)
   }, [gameCalendar])
   useEffect(() => {
     if (gameCalendar.day === 14 && gameCalendar.month === 12 && playerBirthdayYearRef.current !== gameCalendar.year) {
@@ -65,7 +65,14 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   }, [gameCalendar.day, gameCalendar.month, gameCalendar.year])
   useEffect(() => () => saveGameCalendar(calendarRef.current), [])
   useEffect(() => {
-    const timer = window.setInterval(() => { if (!gameTimePaused) setGameCalendar(current => advanceGameMinutes(current, GAME_SPEEDS[gameSpeed].minutesPerSecond)) }, 1000)
+    const timer = window.setInterval(() => {
+      if (!gameTimePaused) setGameCalendar(current => {
+        const next = advanceGameMinutes(current, GAME_SPEEDS[gameSpeed].minutesPerSecond)
+        calendarRef.current = next
+        saveGameCalendar(next)
+        return next
+      })
+    }, 1000)
     return () => window.clearInterval(timer)
   }, [gameSpeed, gameTimePaused])
   useEffect(() => {
@@ -78,6 +85,57 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const [pantryOpen, setPantryOpen] = useState(false)
   const [foodChoice, setFoodChoice] = useState('banana')
   const [soundEnabled, setSoundEnabled] = useState(true)
+  const [soundPackStatus, setSoundPackStatus] = useState('Sin paquetes personalizados')
+  const installDaughterSounds = (files: FileList | null) => {
+    if (!files?.length) return
+    const accepted: Record<string,string> = {}
+    const tasks = Array.from(files).filter(file => file.type.startsWith('audio/')).slice(0, 6)
+    if (!tasks.length) { setSoundPackStatus('No se encontraron archivos de audio compatibles'); return }
+    let completed = 0
+    tasks.forEach(file => {
+      if (file.size > 1_500_000) { completed += 1; return }
+      const reader = new FileReader()
+      reader.onload = () => {
+        const name = file.name.toLowerCase()
+        const key = name.includes('caida') || name.includes('caída') || name.includes('fall') ? 'fall'
+          : name.includes('paso') || name.includes('walk') || name.includes('caminar') ? 'walk'
+          : name.includes('parar') || name.includes('stand') ? 'stand'
+          : name.includes('risa') || name.includes('giggle') ? 'giggle'
+          : name.includes('balbu') || name.includes('babble') ? 'babble' : 'walk'
+        accepted[key] = String(reader.result || '')
+        completed += 1
+        if (completed === tasks.length) {
+          try {
+            const previous = JSON.parse(localStorage.getItem('family-life-daughter-sounds-v1') || '{}')
+            const merged = { ...previous, ...accepted }
+            localStorage.setItem('family-life-daughter-sounds-v1', JSON.stringify(merged))
+            setSoundPackStatus(Object.keys(merged).length + ' sonidos instalados')
+          } catch { setSoundPackStatus('No hay espacio disponible para guardar estos sonidos') }
+        }
+      }
+      reader.onerror = () => { completed += 1; if (completed === tasks.length) setSoundPackStatus('No se pudieron leer algunos archivos') }
+      reader.readAsDataURL(file)
+    })
+  }
+  useEffect(() => {
+    const playInstalled = (event: Event) => {
+      if (!soundEnabledRef.current) return
+      const kind = (event as CustomEvent<{ kind: string }>).detail?.kind
+      try {
+        const pack = JSON.parse(localStorage.getItem('family-life-daughter-sounds-v1') || '{}')
+        const source = pack[kind]
+        if (typeof source === 'string' && source.startsWith('data:audio/')) {
+          const audio = new Audio(source)
+          audio.volume = 0.7
+          void audio.play().catch(() => playHomeSound(kind === 'fall' ? 240 : 520))
+          return
+        }
+      } catch { /* Use the built-in sound if the installed pack is unavailable. */ }
+      playHomeSound(kind === 'fall' ? 240 : kind === 'walk' ? 390 : kind === 'stand' ? 470 : 620)
+    }
+    window.addEventListener('family-life-daughter-sound', playInstalled)
+    return () => window.removeEventListener('family-life-daughter-sound', playInstalled)
+  }, [])
   const [petCare, setPetCare] = useState(() => { try { return JSON.parse(localStorage.getItem('family-life-pet-care-v1') || '{"food":6,"dogMood":78,"catMood":74,"grandmaVisits":0}') as {food:number;dogMood:number;catMood:number;grandmaVisits:number} } catch { return {food:6,dogMood:78,catMood:74,grandmaVisits:0} } })
   const [familyPanel, setFamilyPanel] = useState(true)
   const [mobilePanel, setMobilePanel] = useState<'inventory'|'family'|'eat'|'baby'|'kitchen'|'posture'|null>(null)
@@ -817,11 +875,24 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       daughterAnimationRigs.push({model,legs:legPivots,arms:armPivots,baseX,baseZ,stage:stageIndex})
       return model
     }
-    createDaughterStage(1,0.86) // 1–2 años: pequeña y de cabeza proporcionalmente grande.
-    createDaughterStage(2,1.08) // 3–5 años: etapa preescolar.
-    createDaughterStage(3,1.34) // 6–12 años: niñez.
+    createDaughterStage(1,0.86) // 1–2 años: primeros pasos, proporciones de toddler.
+    createDaughterStage(2,1.08) // 3–5 años: preescolar, piernas y torso más largos.
+    createDaughterStage(3,1.34) // 6–12 años: niñez, silueta más alta.
     createDaughterStage(4,1.58) // 13–17 años: adolescencia.
     createDaughterStage(4,1.66) // 18 años: adulta joven.
+    // Silla baja de aprendizaje, junto a su zona de juego.
+    const learningChair = new THREE.Group()
+    const chairWood = material('#a9794e')
+    const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.12,0.58),chairWood)
+    chairSeat.position.y=0.48; learningChair.add(chairSeat)
+    const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.62,0.62,0.1),chairWood)
+    chairBack.position.set(0,0.82,-0.24); learningChair.add(chairBack)
+    for (const x of [-0.24,0.24]) for (const z of [-0.2,0.2]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09,0.48,0.09),chairWood)
+      leg.position.set(x,0.24,z); learningChair.add(leg)
+    }
+    learningChair.position.set(-3.02,0,-4.45)
+    scene.add(learningChair)
     const updateDaughterAppearance = (age:number) => {
       const modelIndex = age <= 0 ? -1 : age <= 2 ? 0 : age <= 5 ? 1 : age <= 12 ? 2 : age <= 17 ? 3 : 4
       cribBaby.visible = age <= 0
@@ -833,13 +904,16 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     type DaughterAction='idle'|'walk'|'run'|'sit'|'play'|'sleep'
     let daughterAction:DaughterAction='idle'
     let daughterActionStarted=0
+    let daughterWalkPhase=-1
     const onDaughterAction=(event:Event)=>{
       const requested=(event as CustomEvent<{action:DaughterAction}>).detail?.action
       if(!requested || !['idle','walk','run','sit','play','sleep'].includes(requested)) return
       if(calendarRef.current.daughterAge<=0){setMessage('Esta acción estará disponible cuando '+babyName+' crezca.');return}
       daughterAction=requested
       daughterActionStarted=performance.now()*0.001
-      setMessage(requested==='walk'?babyName+' está caminando.':requested==='run'?babyName+' está corriendo.':requested==='sit'?babyName+' se sentó a descansar.':requested==='play'?babyName+' está jugando.':requested==='sleep'?babyName+' se está quedando dormida.':babyName+' está de pie.')
+      daughterWalkPhase=-1
+      if (requested==='walk') setMessage(babyName+' intenta caminar hasta su sillita; todavía está aprendiendo a mantener el equilibrio.')
+      else setMessage(requested==='run'?babyName+' está corriendo.':requested==='sit'?babyName+' se sentó a descansar.':requested==='play'?babyName+' está jugando.':requested==='sleep'?babyName+' se está quedando dormida.':babyName+' está de pie.')
     }
     window.addEventListener('family-life-daughter-action',onDaughterAction)
 
@@ -1313,7 +1387,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       if(interactionActive && daughterPerspective && familyInteractionAction==='carry') camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.28,delta*1.7)
       else if(daughterPerspective){const age=calendarRef.current.daughterAge;const targetHeight=age===0?0.72:age<=2?0.92:age<=5?1.08:age<=12?1.28:1.5;camera.position.y=THREE.MathUtils.lerp(camera.position.y,targetHeight,delta*1.4)}
       if(t>=familyInteractionUntil) familyInteractionAction=null
-      if(bathActive)bathBubbles.forEach((bubble,index)=>{bubble.position.y=0.66+Math.floor(index/3)*0.09+Math.sin(t*3+index)*0.12}); houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; if(motherAvatar && activeCameraMode!=='first' && !daughterPerspective){motherAvatar.position.set(camera.position.x,0,camera.position.z);motherAvatar.rotation.y=yaw;motherAvatar.position.y=moving?Math.abs(Math.sin(t*9))*0.025:0;} dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; updateDaughterAppearance(calendarRef.current.daughterAge); if(daughterPerspective){daughterStageModels.forEach(model=>model.visible=false); cribBaby.visible=false; babyStroller.visible=false;} daughterAnimationRigs.forEach((rig,index)=>{if(!rig.model.visible || daughterPerspective)return;const stage=rig.stage;const elapsed=Math.max(0,t-daughterActionStarted);const toddler=stage===1;const child=stage===2;const pace=daughterAction==='run'?(toddler?7.2:child?9.2:10.2):daughterAction==='walk'?(toddler?4.0:child?5.2:5.8):daughterAction==='play'?(toddler?5.6:child?6.8:5.2):2.2;const stride=daughterAction==='run'?(toddler?0.48:child?0.72:0.62):daughterAction==='walk'?(toddler?0.28:child?0.43:0.34):daughterAction==='play'?0.38:0;const wave=Math.sin(elapsed*pace+index*0.35);const sit=daughterAction==='sit'?1:0;const sleep=daughterAction==='sleep'?1:0;const play=daughterAction==='play'?1:0;const moving=daughterAction==='walk'||daughterAction==='run'||daughterAction==='play';rig.legs.forEach((leg,side)=>{const sign=side===0?1:-1;leg.rotation.x=moving?wave*stride*sign:0;leg.rotation.z=sit?(side===0?0.55:-0.55):sleep?0:0});rig.arms.forEach((arm,side)=>{const sign=side===0?1:-1;arm.rotation.x=moving?-wave*stride*0.55*sign:0;arm.rotation.z=(side===0?1:-1)*(sit?0.78:play?0.95: sleep?0.12:0.08)});rig.model.rotation.z=sleep?-Math.PI/2:sit?(toddler?-0.12:child?-0.16:-0.1):0;rig.model.position.y=sleep?0.55+Math.sin(elapsed*1.5)*0.008:sit?0.02:(moving?Math.abs(Math.sin(elapsed*pace*2))*((toddler?0.035:child?0.055:0.045)+play*0.035):Math.sin(t*2.1+index)*0.008);if(moving){const radius=toddler?0.34:child?0.52:0.44;const travel=elapsed*(daughterAction==='run'?(toddler?0.42:0.62):daughterAction==='walk'?(toddler?0.22:0.32):0.25);rig.model.position.x=rig.baseX+Math.sin(travel)*radius;rig.model.position.z=rig.baseZ+Math.cos(travel*0.7)*radius*0.45;rig.model.rotation.y=Math.cos(travel)*0.5}else if(sleep){rig.model.position.x=-2.75;rig.model.position.z=-5.55;rig.model.rotation.y=0}else{rig.model.position.x=rig.baseX;rig.model.position.z=rig.baseZ;rig.model.rotation.y=0}}); /* La bebé permanece quieta; solo cambia de lugar mediante acciones explícitas. */ eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; if(activeCameraMode==='first' || daughterPerspective){viewCamera.position.copy(camera.position);viewCamera.quaternion.copy(camera.quaternion)}else{const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));viewCamera.position.copy(camera.position).addScaledVector(forward,activeCameraMode==='third-back'?-3.15:3.15);viewCamera.position.y=camera.position.y+0.95;viewCamera.lookAt(camera.position.x,1.02,camera.position.z);} renderer.render(scene,viewCamera) }
+      if(bathActive)bathBubbles.forEach((bubble,index)=>{bubble.position.y=0.66+Math.floor(index/3)*0.09+Math.sin(t*3+index)*0.12}); houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; if(motherAvatar && activeCameraMode!=='first' && !daughterPerspective){motherAvatar.position.set(camera.position.x,0,camera.position.z);motherAvatar.rotation.y=yaw;motherAvatar.position.y=moving?Math.abs(Math.sin(t*9))*0.025:0;} dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; updateDaughterAppearance(calendarRef.current.daughterAge); if(daughterPerspective){daughterStageModels.forEach(model=>model.visible=false); cribBaby.visible=false; babyStroller.visible=false;} daughterAnimationRigs.forEach((rig,index)=>{if(!rig.model.visible || daughterPerspective)return;const stage=rig.stage;const elapsed=Math.max(0,t-daughterActionStarted);const toddler=stage===1;const child=stage===2;const pace=daughterAction==='run'?(toddler?7.2:child?9.2:10.2):daughterAction==='walk'?(toddler?4.0:child?5.2:5.8):daughterAction==='play'?(toddler?5.6:child?6.8:5.2):2.2;const stride=daughterAction==='run'?(toddler?0.48:child?0.72:0.62):daughterAction==='walk'?(toddler?0.28:child?0.43:0.34):daughterAction==='play'?0.38:0;const wave=Math.sin(elapsed*pace+index*0.35);const sit=daughterAction==='sit'?1:0;const sleep=daughterAction==='sleep'?1:0;const play=daughterAction==='play'?1:0;const moving=daughterAction==='walk'||daughterAction==='run'||daughterAction==='play';const walkPhase=elapsed<1.7?0:elapsed<3.9?1:elapsed<4.65?2:3;if(daughterAction==='walk'&&toddler&&walkPhase!==daughterWalkPhase){daughterWalkPhase=walkPhase;if(walkPhase===0)window.dispatchEvent(new CustomEvent('family-life-daughter-sound',{detail:{kind:'walk'}}));if(walkPhase===1){window.dispatchEvent(new CustomEvent('family-life-daughter-sound',{detail:{kind:'stand'}}));setMessage(babyName+' logró ponerse de pie apoyándose en la silla. ¡Está intentando soltarse!')}if(walkPhase===2){window.dispatchEvent(new CustomEvent('family-life-daughter-sound',{detail:{kind:'fall'}}));setMessage(babyName+' perdió el equilibrio y terminó sentada en el suelo. ¡Poco a poco aprenderá!')}if(walkPhase===3)daughterAction='sit'}rig.legs.forEach((leg,side)=>{const sign=side===0?1:-1;leg.rotation.x=moving&&walkPhase!==3?wave*stride*sign:0;leg.rotation.z=sit||walkPhase===3?(side===0?0.55:-0.55):0});rig.arms.forEach((arm,side)=>{const sign=side===0?1:-1;arm.rotation.x=moving&&walkPhase!==3?-wave*stride*0.55*sign:0;arm.rotation.z=(side===0?1:-1)*(sit||walkPhase===3?0.78:play?0.95:sleep?0.12:walkPhase===1?0.95:0.08)});rig.model.rotation.z=sleep?-Math.PI/2:(sit||walkPhase===3)?(toddler?-0.12:-0.1):0;rig.model.position.y=sleep?0.55+Math.sin(elapsed*1.5)*0.008:(sit||walkPhase===3)?0.02:(daughterAction==='walk'&&toddler&&walkPhase===1?0.48:moving?Math.abs(Math.sin(elapsed*pace*2))*((toddler?0.035:child?0.055:0.045)+play*0.035):Math.sin(t*2.1+index)*0.008);if(daughterAction==='walk'&&toddler){rig.model.position.x=rig.baseX+(walkPhase===0?Math.min(0.55,elapsed*0.32):0.55);rig.model.position.z=rig.baseZ;rig.model.rotation.y=-Math.PI/2}else if(moving&&daughterAction!=='walk'){const radius=toddler?0.34:child?0.52:0.44;const travel=elapsed*(daughterAction==='run'?(toddler?0.42:0.62):0.25);rig.model.position.x=rig.baseX+Math.sin(travel)*radius;rig.model.position.z=rig.baseZ+Math.cos(travel*0.7)*radius*0.45;rig.model.rotation.y=Math.cos(travel)*0.5}else if(sleep){rig.model.position.x=-2.75;rig.model.position.z=-5.55;rig.model.rotation.y=0}else{rig.model.position.x=rig.baseX;rig.model.position.z=rig.baseZ;rig.model.rotation.y=0}}); /* La bebé permanece quieta; solo cambia de lugar mediante acciones explícitas. */ eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; if(activeCameraMode==='first' || daughterPerspective){viewCamera.position.copy(camera.position);viewCamera.quaternion.copy(camera.quaternion)}else{const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));viewCamera.position.copy(camera.position).addScaledVector(forward,activeCameraMode==='third-back'?-3.15:3.15);viewCamera.position.y=camera.position.y+0.95;viewCamera.lookAt(camera.position.x,1.02,camera.position.z);} renderer.render(scene,viewCamera) }
     animate()
 
     return () => {
@@ -1374,6 +1448,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button onClick={onGoMarket}>Ir al supermercado</button><button onClick={onGoDistrict}>🏬 Centro comercial</button>
         <button onClick={() => setPantryOpen(value => !value)}>Ver despensa</button>
         <button onClick={() => setSoundEnabled(value=>!value)}>{soundEnabled?'🔊 Sonidos ON':'🔇 Sonidos OFF'}</button>
+        <label style={{display:'block',marginTop:8}}>🎵 Instalar sonidos de la niña
+          <input type="file" accept="audio/*" multiple onChange={event=>{installDaughterSounds(event.target.files);event.currentTarget.value=''}} style={{display:'block',maxWidth:190,fontSize:11,marginTop:4}} />
+        </label>
+        <small>{soundPackStatus}. Nombra archivos con caminar, caída, pararse, risa o balbuceo para asignarlos automáticamente. Máx. 1,5 MB por archivo.</small>
       </div>
       {pantryOpen && <section className="home-pantry"><header><strong>DESPENSA FAMILIAR</strong><button onClick={() => setPantryOpen(false)}>×</button></header>{HOUSEHOLD_CATALOG.filter(item=>item.category==='food'&&(household.inventory[item.id]??0)>0).map(item=><div key={item.id}><span>{item.name}</span><b>x{household.inventory[item.id]}</b></div>)}{pantryCount===0&&<p>La despensa está vacía. Lleva compras desde la tienda para guardarlas aquí.</p>}</section>}
       <div className="movement-joystick" ref={joystickRef} aria-label="Joystick de movimiento" onPointerDown={event=>{joystickPointer.current=event.pointerId;event.currentTarget.setPointerCapture(event.pointerId);updateJoystick(event)}} onPointerMove={updateJoystick} onPointerUp={endJoystick} onPointerCancel={endJoystick}>
