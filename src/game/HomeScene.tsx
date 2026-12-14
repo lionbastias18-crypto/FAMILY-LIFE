@@ -855,10 +855,17 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         sphere(armPivot,0.058,skin,side*0.015,-0.28,0.02)
         model.add(armPivot); armPivots.push(armPivot)
       }
-      box(model,0.34,0.43,0.2,shirt,0,0.82,0)
-      sphere(model,0.205,skin,0,1.18,0.015,0.95,1.08,0.9)
-      // Cabello, flequillo, orejas y ojos para que el rostro sea legible.
-      sphere(model,0.214,hairMat,0,1.27,-0.025,1.02,0.72,0.96)
+      const headRadius=stageIndex===1?0.235:stageIndex===2?0.205:0.18
+      const torsoWidth=stageIndex===1?0.34:stageIndex===2?0.37:0.4
+      box(model,torsoWidth,stageIndex===1?0.43:0.5,0.2,shirt,0,0.82,0)
+      sphere(model,headRadius,skin,0,1.18,0.015,0.95,1.08,0.9)
+      // Rasgos y peinados distintos para que cada edad tenga una silueta propia.
+      sphere(model,headRadius+0.01,hairMat,0,1.27,-0.025,1.02,0.72,0.96)
+      if(stageIndex===2) sphere(model,0.09,hairMat,0.19,1.16,-0.12,0.85,1.15,0.85)
+      if(stageIndex>=3) {
+        sphere(model,0.105,hairMat,-0.17,1.0,-0.08,0.7,1.7,0.8)
+        sphere(model,0.105,hairMat,0.17,1.0,-0.08,0.7,1.7,0.8)
+      }
       sphere(model,0.12,hairMat,0,1.12,-0.13,1.45,0.9,0.55)
       for (const side of [-1,1]) {
         sphere(model,0.035,skin,side*0.2,1.17,0.005)
