@@ -4,6 +4,7 @@ import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 import { advanceGameMinutes, advanceToNextMorning, formatGameDate, formatGameTime, GAME_SPEEDS, DEFAULT_GAME_SPEED, type GameSpeed, getDaughterAgeStage, readGameCalendar, saveGameCalendar, type GameCalendar } from './gameCalendar'
 import { INITIAL_HOUSEHOLD, HOUSEHOLD_CATALOG, unloadShoppingBag, type HouseholdSave } from './householdSystem'
 import { createFamilyBrain, updateFamilyBrain } from './familyAI'
+import LifeSystemsPanel from './LifeSystemsPanel'
 
 function getBabyOutfitPalette(): { main: string; accent: string; detail: string } {
   try {
@@ -83,6 +84,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
   }, [gameCalendar.pendingBirthdayAge, babyName])
   const [pantryOpen, setPantryOpen] = useState(false)
+  const [lifeSystemsOpen, setLifeSystemsOpen] = useState(false)
   const [foodChoice, setFoodChoice] = useState('banana')
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [soundPackStatus, setSoundPackStatus] = useState('Sin paquetes personalizados')
@@ -1483,7 +1485,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button onClick={()=>setMobilePanel(v=>v==='baby'?null:'baby')}>👶 Bebé</button>
         <button onClick={()=>setMobilePanel(v=>v==='kitchen'?null:'kitchen')}>🍲 Cocina</button>
         <button onClick={()=>setMobilePanel(v=>v==='family'?null:'family')}>🐾 Familia</button>
-        <button onClick={()=>setMobilePanel(v=>v==='posture'?null:'posture')}>🎮 Acciones</button>
+        <button onClick={()=>setMobilePanel(v=>v==='posture'?null:'posture')}>🎮 Acciones</button><button onClick={()=>setLifeSystemsOpen(true)}>🌍 Sistemas v0.5</button>
       </nav>      <section className={`home-eating portrait-panel ${mobilePanel==='eat'?'portrait-panel-open':''}`}>
         <header className="portrait-panel-title"><strong>🍽️ COMER</strong><button onClick={()=>setMobilePanel(null)}>Cerrar</button></header>
         <select value={foodChoice} onChange={event=>setFoodChoice(event.target.value)}><option value="">Elige alimento</option>{availableFoods.map(item=><option key={item.id} value={item.id}>{item.name} · x{household.inventory[item.id]}</option>)}</select><button onClick={eatFood} disabled={isEating||!availableFoods.some(item=>item.id===foodChoice)}>{isEating ? "Comiendo…" : "Comer"}</button>
@@ -1539,6 +1541,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-toggle-stroller'))}>🛒 Empujar / estacionar carrito</button>
         <button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-pet-pat'))}>🐾 Acariciar mascotas</button>
       </div>
+      {lifeSystemsOpen && <LifeSystemsPanel babyName={babyName} onClose={()=>setLifeSystemsOpen(false)} />}
     </main>
   )
 }
