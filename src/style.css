@@ -494,3 +494,17 @@ h1 span { color: #f4bd7e; }
 .recovery-message h2 { margin:7px 0 5px; font-size:clamp(22px,5vw,30px); color:#a45e7d; }
 .recovery-message p { margin:0; font-size:12px; line-height:1.5; }
 @media(max-width:520px) { .recovery-message { width:calc(100% - 24px); padding:12px 14px; } .recovery-message p { font-size:11px; } }
+
+
+/* Color and camera mood changes for each automatic cinematic chapter. */
+.metro-game .metro-view canvas { transition:filter .8s ease; }
+.metro-stage-2 .metro-view canvas { filter:grayscale(1) saturate(0); }
+.metro-stage-3 .metro-view canvas { filter:grayscale(1) brightness(.58) saturate(0); }
+.metro-stage-4 .metro-view canvas { filter:grayscale(1) brightness(.42) saturate(0); }
+.metro-stage-5 .metro-view canvas { filter:brightness(0) grayscale(1); }
+.metro-stage-6 .metro-view canvas { animation:metro-color-return 6.5s ease-out both; }
+@keyframes metro-color-return {
+  0% { filter:brightness(.12) grayscale(1) saturate(0); }
+  42% { filter:brightness(.58) grayscale(.8) saturate(.25); }
+  100% { filter:brightness(1) grayscale(0) saturate(1); }
+}
