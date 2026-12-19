@@ -1,0 +1,297 @@
+import { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
+
+type MetroSceneProps = { babyName: string; onBack: () => void }
+
+const EXPERIENCE = [
+  { title: 'HOT', lines: ["You're standing. It's hot.", 'Your heart speeds up.'] },
+  { title: 'LEGS', lines: ['Your blood sinks into your legs.', 'Your body should push it back up.', 'Instead, it hits the brakes.'] },
+  { title: 'GREY', lines: ['First you lose colour.', 'Then the edges.'] },
+  { title: 'SILENCE', lines: ['Then the sound.', 'And then your legs.'] },
+  { title: 'FALL', lines: ['The fall does.'] },
+  { title: '12 SEC', lines: ["You're out for about 12 seconds.", '6 in 10 people see or hear things.', "9 in 10 twitch. That's normal.", 'So what wakes you up?'] },
+  { title: 'FLOOR', lines: ['Lying down, blood reaches your brain.', '1 in 3 people faint at least once.', '124 BPM'] }
+]
+
+export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
+  const mountRef = useRef<HTMLDivElement>(null)
+  const joystickRef = useRef<HTMLDivElement>(null)
+  const moveRef = useRef({ x: 0, y: 0 })
+  const lookRef = useRef({ yaw: 0, pitch: 0, pointer: -1, lastX: 0, lastY: 0 })
+  const [stick, setStick] = useState({ x: 0, y: 0 })
+  const [experienceOpen, setExperienceOpen] = useState(false)
+  const [experienceIndex, setExperienceIndex] = useState(0)
+  const [notice, setNotice] = useState('Explora el andén. El tren llegará automáticamente.')
+
+  useEffect(() => {
+    const mount = mountRef.current
+    if (!mount) return
+    let active = true
+    let frame = 0
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color('#111c2b')
+    scene.fog = new THREE.Fog('#111c2b', 18, 62)
+    const camera = new THREE.PerspectiveCamera(72, 1, 0.1, 100)
+    camera.position.set(0, 1.68, 8)
+    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'low-power' })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15))
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    renderer.shadowMap.enabled = false
+    mount.appendChild(renderer.domElement)
+
+    scene.add(new THREE.HemisphereLight(0xb9d7ee, 0x252a35, 1.65))
+    const ceilingLight = new THREE.PointLight(0xffe6bd, 1.35, 24)
+    ceilingLight.position.set(0, 5.2, 1)
+    scene.add(ceilingLight)
+    const fillLight = new THREE.PointLight(0x83b8db, 0.8, 30)
+    fillLight.position.set(-9, 3.4, -2)
+    scene.add(fillLight)
+
+    const mat = (color: string, roughness = 0.82, metalness = 0) =>
+      new THREE.MeshStandardMaterial({ color, roughness, metalness })
+    const floorMat = mat('#343d49')
+    const wallMat = mat('#4b5664')
+    const ceilingMat = mat('#202a38')
+    const trimMat = mat('#d4d8d9')
+    const darkMat = mat('#151c27')
+    const yellowMat = mat('#e8bd52')
+    const glassMat = new THREE.MeshStandardMaterial({ color: '#8fb8c9', roughness: 0.28, metalness: 0.12 })
+    const trainMat = mat('#d9e0e2', 0.48, 0.18)
+    const redMat = mat('#a84c48', 0.52, 0.12)
+    const seatMat = mat('#496d7b')
+    const whiteMat = mat('#f2eee3')
+    const box = (parent: THREE.Object3D, w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material)
+      mesh.position.set(x, y, z)
+      parent.add(mesh)
+      return mesh
+    }
+
+    // Station shell: one compact, reusable low-poly environment.
+    box(scene, 48, 0.35, 28, floorMat, 0, -0.2, 0)
+    box(scene, 48, 0.4, 28, ceilingMat, 0, 6.2, 0)
+    box(scene, 48, 5.8, 0.45, wallMat, 0, 2.7, -13.8)
+    box(scene, 48, 5.8, 0.45, wallMat, 0, 2.7, 13.8)
+    box(scene, 0.45, 5.8, 28, wallMat, -24, 2.7, 0)
+    box(scene, 0.45, 5.8, 28, wallMat, 24, 2.7, 0)
+    box(scene, 48, 0.16, 0.55, yellowMat, 0, 0.03, -1.55)
+    box(scene, 48, 0.12, 0.22, trimMat, 0, 0.08, -1.95)
+
+    // Track bed, rails and sleepers.
+    box(scene, 48, 0.25, 5.1, darkMat, 0, -0.04, -5.6)
+    for (let x = -22; x <= 22; x += 1.5) box(scene, 0.18, 0.12, 4.3, mat('#6a7074'), x, 0.1, -5.6)
+    box(scene, 48, 0.18, 0.18, mat('#9da5aa', 0.35, 0.65), 0, 0.2, -7.0)
+    box(scene, 48, 0.18, 0.18, mat('#9da5aa', 0.35, 0.65), 0, 0.2, -4.2)
+
+    // Pillars, wall lights, signs and benches.
+    for (let x = -20; x <= 20; x += 8) {
+      box(scene, 0.7, 5.6, 0.7, trimMat, x, 2.75, 3.2)
+      box(scene, 1.15, 0.16, 0.9, darkMat, x, 5.55, 3.2)
+      const lamp = new THREE.PointLight(0xffdfad, 0.72, 13)
+      lamp.position.set(x, 5.45, 0.2)
+      scene.add(lamp)
+      box(scene, 3.2, 0.16, 0.52, darkMat, x, 1.0, 5.4)
+      box(scene, 3.2, 0.72, 0.18, seatMat, x, 1.42, 5.62)
+      for (let leg = -1; leg <= 1; leg += 2) box(scene, 0.12, 0.9, 0.12, darkMat, x + leg * 1.2, 0.5, 5.4)
+    }
+    box(scene, 7.4, 0.5, 0.22, darkMat, 0, 4.65, 13.45)
+    box(scene, 7.1, 0.12, 0.12, yellowMat, 0, 4.35, 13.3)
+    box(scene, 4.2, 1.25, 0.6, darkMat, -17, 0.7, 10.7)
+    box(scene, 3.7, 0.12, 0.7, trimMat, -17, 1.38, 10.7)
+    box(scene, 4.2, 1.25, 0.6, darkMat, 17, 0.7, 10.7)
+    box(scene, 3.7, 0.12, 0.7, trimMat, 17, 1.38, 10.7)
+
+    // Train model with windows, doors and simple interior details.
+    const train = new THREE.Group()
+    scene.add(train)
+    const trainBody = box(train, 19, 3.35, 2.65, trainMat, 0, 1.95, -5.6)
+    box(train, 19.05, 0.48, 2.7, redMat, 0, 0.82, -5.6)
+    box(train, 18.8, 0.12, 2.72, trimMat, 0, 3.52, -5.6)
+    for (let x = -8.1; x <= 8.1; x += 2.7) {
+      box(train, 1.85, 1.12, 0.055, glassMat, x, 2.42, -4.255)
+      box(train, 0.12, 1.35, 0.08, darkMat, x - 1.0, 2.42, -4.2)
+    }
+    const doorLeft = box(train, 0.92, 2.35, 0.08, trainMat, -0.49, 1.95, -4.2)
+    const doorRight = box(train, 0.92, 2.35, 0.08, trainMat, 0.49, 1.95, -4.2)
+    box(train, 0.1, 2.4, 0.1, darkMat, 0, 1.95, -4.17)
+    for (let x = -7.2; x <= 7.2; x += 2.4) {
+      box(train, 0.16, 0.75, 0.16, darkMat, x, 0.25, -5.6)
+    }
+    const headlight = new THREE.PointLight(0xffe5b7, 0.55, 7)
+    headlight.position.set(9.3, 2.1, -4.2)
+    train.add(headlight)
+    train.position.x = -25
+    let trainStopped = false
+    let trainArrival = 0
+    let doorOpen = false
+
+    const clock = new THREE.Clock()
+    let lastTrainMove = 0
+    const resize = () => {
+      const width = Math.max(1, mount.clientWidth)
+      const height = Math.max(1, mount.clientHeight)
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+      renderer.setSize(width, height, false)
+    }
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(mount)
+
+    const keyDown = (event: KeyboardEvent) => {
+      if (event.key === 'w' || event.key === 'ArrowUp') moveRef.current.y = 1
+      if (event.key === 's' || event.key === 'ArrowDown') moveRef.current.y = -1
+      if (event.key === 'a' || event.key === 'ArrowLeft') moveRef.current.x = -1
+      if (event.key === 'd' || event.key === 'ArrowRight') moveRef.current.x = 1
+    }
+    const keyUp = (event: KeyboardEvent) => {
+      if (['w','s','ArrowUp','ArrowDown'].includes(event.key)) moveRef.current.y = 0
+      if (['a','d','ArrowLeft','ArrowRight'].includes(event.key)) moveRef.current.x = 0
+    }
+    window.addEventListener('keydown', keyDown)
+    window.addEventListener('keyup', keyUp)
+
+    const animate = () => {
+      if (!active) return
+      frame = requestAnimationFrame(animate)
+      const delta = Math.min(clock.getDelta(), 0.04)
+      const t = clock.elapsedTime
+      if (!trainStopped) {
+        train.position.x = Math.min(0, train.position.x + delta * 4.2)
+        if (train.position.x >= 0) { trainStopped = true; trainArrival = t }
+      } else {
+        const elapsed = t - trainArrival
+        const opening = elapsed > 2.5 && elapsed < 5.5
+        const closing = elapsed > 12 && elapsed < 14.8
+        const target = opening ? 0.58 : 0
+        const speed = 1.6 * delta
+        doorLeft.position.x = THREE.MathUtils.damp(doorLeft.position.x, -0.49 - target, speed, delta)
+        doorRight.position.x = THREE.MathUtils.damp(doorRight.position.x, 0.49 + target, speed, delta)
+        doorOpen = opening
+        if (closing && train.position.x === 0) lastTrainMove = t
+        if (t - lastTrainMove > 15 && t - trainArrival > 15) {
+          train.position.x = -25
+          doorLeft.position.x = -0.49
+          doorRight.position.x = 0.49
+          trainStopped = false
+          trainArrival = 0
+          lastTrainMove = t
+        }
+      }
+
+      const yaw = lookRef.current.yaw
+      const forward = moveRef.current.y
+      const sideways = moveRef.current.x
+      const direction = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw))
+      const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw))
+      camera.position.addScaledVector(direction, forward * delta * 3.2)
+      camera.position.addScaledVector(right, sideways * delta * 3.2)
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -21.5, 21.5)
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z, -11.5, 11.5)
+      camera.position.y = 1.68
+      camera.rotation.order = 'YXZ'
+      camera.rotation.y = yaw
+      camera.rotation.x = lookRef.current.pitch
+      renderer.render(scene, camera)
+    }
+    animate()
+
+    const onPointerDown = (event: PointerEvent) => {
+      if ((event.target as HTMLElement).closest('button, .metro-joystick')) return
+      lookRef.current.pointer = event.pointerId
+      lookRef.current.lastX = event.clientX
+      lookRef.current.lastY = event.clientY
+      mount.setPointerCapture?.(event.pointerId)
+    }
+    const onPointerMove = (event: PointerEvent) => {
+      if (lookRef.current.pointer !== event.pointerId) return
+      const dx = event.clientX - lookRef.current.lastX
+      const dy = event.clientY - lookRef.current.lastY
+      lookRef.current.lastX = event.clientX
+      lookRef.current.lastY = event.clientY
+      lookRef.current.yaw -= dx * 0.004
+      lookRef.current.pitch = THREE.MathUtils.clamp(lookRef.current.pitch - dy * 0.003, -0.85, 0.85)
+    }
+    const onPointerUp = (event: PointerEvent) => {
+      if (lookRef.current.pointer === event.pointerId) lookRef.current.pointer = -1
+    }
+    mount.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+
+    return () => {
+      active = false
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      window.removeEventListener('keydown', keyDown)
+      window.removeEventListener('keyup', keyUp)
+      mount.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      scene.traverse(object => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose()
+          const materials = Array.isArray(object.material) ? object.material : [object.material]
+          materials.forEach(material => material.dispose())
+        }
+      })
+      renderer.dispose()
+      if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement)
+    }
+  }, [])
+
+  const updateJoystick = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const radius = rect.width * 0.36
+    const dx = event.clientX - (rect.left + rect.width / 2)
+    const dy = event.clientY - (rect.top + rect.height / 2)
+    const length = Math.hypot(dx, dy) || 1
+    const scale = Math.min(1, radius / length)
+    const x = dx * scale
+    const y = dy * scale
+    setStick({ x, y })
+    moveRef.current = { x: x / radius, y: -y / radius }
+  }
+  const endJoystick = () => {
+    setStick({ x: 0, y: 0 })
+    moveRef.current = { x: 0, y: 0 }
+  }
+  const currentStage = EXPERIENCE[experienceIndex]
+
+  return (
+    <main className="hospital-game metro-game">
+      <div className="hospital-view metro-view" ref={mountRef} />
+      <header className="game-hud metro-hud">
+        <button className="hud-back" onClick={onBack}>← Casa</button>
+        <div><strong>METRO</strong><span>Estación central · FAMILY LIFE</span></div>
+        <button className="hud-back" onClick={() => { setExperienceIndex(0); setExperienceOpen(true) }}>🎬 Experiencia</button>
+      </header>
+      <div className="metro-sign">LÍNEA FAMILIAR <span>·</span> ANDÉN 01</div>
+      <div className="metro-message">{notice}</div>
+      <div className="metro-joystick" ref={joystickRef} aria-label="Joystick del metro"
+        onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); updateJoystick(event) }}
+        onPointerMove={event => { if (event.buttons) updateJoystick(event) }}
+        onPointerUp={endJoystick} onPointerCancel={endJoystick}>
+        <div className="metro-joystick-thumb" style={{ transform: \`translate(calc(-50% + \${stick.x}px), calc(-50% + \${stick.y}px))\` }} />
+      </div>
+      <div className="metro-look-hint">Desliza para mirar · Joystick para caminar</div>
+      {experienceOpen && (
+        <section className="metro-experience" role="dialog" aria-modal="true" aria-label="Experiencia cinematográfica del metro">
+          <button className="metro-experience-close" onClick={() => setExperienceOpen(false)}>×</button>
+          <span className="metro-experience-kicker">FAMILY LIFE · EXPERIENCIA ESPECIAL</span>
+          <h2>{currentStage.title}</h2>
+          {currentStage.lines.map(line => <p key={line}>{line}</p>)}
+          <div className="metro-experience-progress"><i style={{ width: ((experienceIndex + 1) / EXPERIENCE.length * 100) + '%' }} /></div>
+          <div className="metro-experience-controls">
+            <button onClick={() => setExperienceIndex(index => Math.max(0, index - 1))} disabled={experienceIndex === 0}>Anterior</button>
+            <span>{experienceIndex + 1} / {EXPERIENCE.length}</span>
+            {experienceIndex < EXPERIENCE.length - 1
+              ? <button onClick={() => setExperienceIndex(index => Math.min(EXPERIENCE.length - 1, index + 1))}>Continuar</button>
+              : <button onClick={() => { setExperienceOpen(false); setNotice('Experiencia finalizada. Puedes seguir explorando el metro.') }}>Finalizar</button>}
+          </div>
+          <small>La secuencia visual está preparada; la pista musical original se integrará cuando esté disponible.</small>
+        </section>
+      )}
+    </main>
+  )
+}
