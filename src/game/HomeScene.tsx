@@ -21,7 +21,7 @@ function getBabyOutfitPalette(): { main: string; accent: string; detail: string 
   return { main: '#d98eaa', accent: '#fff0f4', detail: '#a94e79' }
 }
 
-type HomeSceneProps = { babyName: string; onBackToHospital: () => void; onGoMarket: () => void; onGoDistrict: () => void }
+type HomeSceneProps = { babyName: string; onBackToHospital: () => void; onGoMarket: () => void; onGoDistrict: () => void; onGoMetro: () => void }
 
 function readHousehold(): HouseholdSave {
   try {
@@ -32,7 +32,7 @@ function readHousehold(): HouseholdSave {
   } catch { return INITIAL_HOUSEHOLD }
 }
 
-export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGoDistrict }: HomeSceneProps) {
+export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGoDistrict, onGoMetro }: HomeSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const joystickRef = useRef<HTMLDivElement>(null)
   const joystickPointer = useRef<number | null>(null)
@@ -1427,7 +1427,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       <header className="game-hud">
         <button className="hud-back" onClick={onBackToHospital}>← Hospital</button>
         <div><strong>MI CASA</strong><span>Un hogar para crecer juntos</span></div>
-        <button className="hud-back" onClick={onGoMarket}>🛒 Supermercado</button>
+        <button className="hud-back" onClick={onGoMetro}>🚇 Metro</button>
       </header>
       <div className="game-message">{message}</div>
       <button className="hud-back" style={{position:'absolute',top:76,right:12,zIndex:25}} onClick={togglePerspective}>{playerPerspective==='mother'?'👧 Jugar como '+babyName:'👩 Volver a mamá'}</button>
