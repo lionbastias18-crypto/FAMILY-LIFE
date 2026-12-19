@@ -124,6 +124,32 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     for (let x = -7.2; x <= 7.2; x += 2.4) {
       box(train, 0.16, 0.75, 0.16, darkMat, x, 0.25, -5.6)
     }
+    // Personaje 3D de la experiencia: pasa de estar de pie a quedar recostado.
+    const passenger = new THREE.Group()
+    passenger.position.set(0, 0.96, 2.25)
+    scene.add(passenger)
+    const passengerTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.72, 4, 10), mat('#d58ca7'))
+    passenger.add(passengerTorso)
+    const passengerHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), mat('#edc1a7'))
+    passengerHead.position.set(0, 0.72, 0)
+    passenger.add(passengerHead)
+    const passengerHair = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), mat('#493b3b'))
+    passengerHair.position.set(0, 0.79, -0.035)
+    passenger.add(passengerHair)
+    const passengerLegs = new THREE.Group()
+    passengerLegs.position.set(0, -0.48, 0)
+    passenger.add(passengerLegs)
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.48, 3, 8), mat('#465a70'))
+      leg.position.set(side * 0.13, -0.35, 0)
+      passengerLegs.add(leg)
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.38, 3, 8), mat('#d58ca7'))
+      arm.position.set(side * 0.34, 0.02, 0)
+      arm.rotation.z = side * -0.22
+      passenger.add(arm)
+    }
+    const passengerPivot = passenger
+
     const headlight = new THREE.PointLight(0xffe5b7, 0.55, 7)
     headlight.position.set(9.3, 2.1, -4.2)
     train.add(headlight)
@@ -199,6 +225,17 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
       camera.rotation.x = lookRef.current.pitch
       if (cinematicActiveRef.current) {
         const phase = cinematicStageRef.current
+        const phaseProgress = THREE.MathUtils.clamp((performance.now() - cinematicStageStartedRef.current) / STAGE_DURATIONS[phase], 0, 1)
+        if (phase <= 1) {
+          passengerPivot.position.y = 0.96
+          passengerPivot.rotation.z = Math.sin(t * (phase === 0 ? 2.2 : 4.2)) * (phase === 0 ? 0.025 : 0.07)
+        } else if (phase === 2 || phase === 3) {
+          passengerPivot.position.y = THREE.MathUtils.lerp(0.96, 0.76, phaseProgress)
+          passengerPivot.rotation.z = Math.sin(t * 7) * 0.1
+        } else {
+          passengerPivot.position.y = THREE.MathUtils.lerp(0.76, 0.36, phase === 4 ? phaseProgress : 1)
+          passengerPivot.rotation.z = THREE.MathUtils.lerp(0, Math.PI / 2, phase === 4 ? phaseProgress : 1)
+        }
         const elapsed = performance.now() - cinematicStageStartedRef.current
         const progress = THREE.MathUtils.clamp(elapsed / STAGE_DURATIONS[phase], 0, 1)
         if (phase === 0) camera.position.y = 1.68 + Math.sin(t * 9) * 0.025
@@ -314,7 +351,6 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
       <header className="game-hud metro-hud">
         <button className="hud-back" onClick={onBack}>← Casa</button>
         <div><strong>METRO</strong><span>Estación central · FAMILY LIFE</span></div>
-        <button className="hud-back" onClick={() => { setExperienceIndex(0); setLineIndex(0); setExperienceOpen(true) }}>↻ Repetir</button>
       </header>
       <div className="metro-sign">LÍNEA FAMILIAR <span>·</span> ANDÉN 01</div>
       <div className="metro-message">{notice}</div>
@@ -327,7 +363,6 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
       <div className="metro-look-hint">Desliza para mirar · Joystick para caminar</div>
       {experienceOpen && (
         <section className="metro-experience" role="dialog" aria-modal="true" aria-label="Experiencia cinematográfica del metro">
-          <button className="metro-experience-close" onClick={() => setExperienceOpen(false)}>×</button>
           <span className="metro-experience-kicker">FAMILY LIFE · EXPERIENCIA ESPECIAL</span>
           <h2>{currentStage.title}</h2>
           <p key={currentStage.title + lineIndex} className="metro-cinematic-caption">{currentStage.lines[lineIndex]}</p>
