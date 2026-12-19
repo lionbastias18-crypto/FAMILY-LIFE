@@ -270,7 +270,7 @@ export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
         onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); updateJoystick(event) }}
         onPointerMove={event => { if (event.buttons) updateJoystick(event) }}
         onPointerUp={endJoystick} onPointerCancel={endJoystick}>
-        <div className="metro-joystick-thumb" style={{ transform: \`translate(calc(-50% + \${stick.x}px), calc(-50% + \${stick.y}px))\` }} />
+        <div className="metro-joystick-thumb" style={{ transform: 'translate(calc(-50% + ' + stick.x + 'px), calc(-50% + ' + stick.y + 'px))' }} />
       </div>
       <div className="metro-look-hint">Desliza para mirar · Joystick para caminar</div>
       {experienceOpen && (
