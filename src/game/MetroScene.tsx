@@ -21,7 +21,7 @@ export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
   const [stick, setStick] = useState({ x: 0, y: 0 })
   const [experienceOpen, setExperienceOpen] = useState(false)
   const [experienceIndex, setExperienceIndex] = useState(0)
-  const [notice, setNotice] = useState('Explora el andén. El tren llegará automáticamente.')
+  const [notice, setNotice] = useState(() => `Explora el andén con ${babyName}. El tren llegará automáticamente.`)
 
   useEffect(() => {
     const mount = mountRef.current
