@@ -5,9 +5,10 @@ import SupermarketScene from './game/SupermarketScene'
 import ShoppingDistrictScene from './game/ShoppingDistrictScene'
 import HospitalDepartureScene from './game/HospitalDepartureScene'
 import MetroScene from './game/MetroScene'
+import RecoveryScene from './game/RecoveryScene'
 import { scheduleBirthdayReminders } from './birthdayNotifications'
 
-type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district' | 'metro'
+type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district' | 'metro' | 'recovery'
 
 function BirthdayCelebration({ onClose }: { onClose: () => void }) {
   return (
@@ -42,7 +43,7 @@ export default function App() {
   const [scene, setScene] = useState<GameScene>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('family-life-progress-v1') || 'null')
-      if (saved?.scene && ['hospital','departure','home','market','district','metro'].includes(saved.scene)) return saved.scene === 'departure' ? 'home' : saved.scene as GameScene
+      if (saved?.scene && ['hospital','departure','home','market','district','metro','recovery'].includes(saved.scene)) return saved.scene === 'departure' ? 'home' : saved.scene as GameScene
     } catch { /* Start at the menu when the save is invalid. */ }
     return 'menu'
   })
@@ -117,7 +118,8 @@ export default function App() {
   if (scene === 'home') return <>{saveControl}{birthdayButton}{birthdayLayer}<HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} onGoMetro={() => setScene('metro')} /></>
   if (scene === 'market') return <>{saveControl}{birthdayButton}{birthdayLayer}<SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} /></>
   if (scene === 'district') return <>{saveControl}{birthdayButton}{birthdayLayer}<ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} /></>
-  if (scene === 'metro') return <>{saveControl}{birthdayButton}{birthdayLayer}<MetroScene babyName={babyName} onBack={() => setScene('home')} /></>
+  if (scene === 'metro') return <>{saveControl}{birthdayButton}{birthdayLayer}<MetroScene babyName={babyName} onBack={() => setScene('home')} onRecovery={() => setScene('recovery')} /></>
+  if (scene === 'recovery') return <>{saveControl}{birthdayButton}{birthdayLayer}<RecoveryScene babyName={babyName} onBackHome={() => setScene('home')} /></>
 
   return (
     <>
