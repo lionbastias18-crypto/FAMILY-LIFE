@@ -25,6 +25,8 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
   const lookRef = useRef({ yaw: 0, pitch: 0, pointer: -1, lastX: 0, lastY: 0 })
   const [stick, setStick] = useState({ x: 0, y: 0 })
   const [experienceOpen, setExperienceOpen] = useState(false)
+  const onRecoveryRef = useRef(onRecovery)
+  onRecoveryRef.current = onRecovery
   const [experienceIndex, setExperienceIndex] = useState(0)
   const [lineIndex, setLineIndex] = useState(0)
   const [notice] = useState(() => `Explora el andén con ${babyName}. El tren llegará automáticamente.`)
@@ -282,6 +284,11 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     moveRef.current = { x: 0, y: 0 }
   }
   useEffect(() => {
+    const startTimer = window.setTimeout(() => setExperienceOpen(true), 900)
+    return () => window.clearTimeout(startTimer)
+  }, [])
+
+  useEffect(() => {
     cinematicActiveRef.current = experienceOpen
     cinematicStageRef.current = experienceIndex
     cinematicStageStartedRef.current = performance.now()
@@ -290,13 +297,13 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     const duration = STAGE_DURATIONS[experienceIndex]
     const advance = window.setTimeout(() => {
       if (experienceIndex < EXPERIENCE.length - 1) setExperienceIndex(index => index + 1)
-      else { setExperienceOpen(false); onRecovery() }
+      else { setExperienceOpen(false); onRecoveryRef.current() }
     }, duration)
     const captions = window.setInterval(() => {
       setLineIndex(index => Math.min(index + 1, EXPERIENCE[experienceIndex].lines.length - 1))
     }, Math.max(1800, duration / Math.max(1, EXPERIENCE[experienceIndex].lines.length)))
     return () => { window.clearTimeout(advance); window.clearInterval(captions) }
-  }, [experienceOpen, experienceIndex, onRecovery])
+  }, [experienceOpen, experienceIndex])
 
   const currentStage = EXPERIENCE[experienceIndex]
 
@@ -307,7 +314,7 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
       <header className="game-hud metro-hud">
         <button className="hud-back" onClick={onBack}>← Casa</button>
         <div><strong>METRO</strong><span>Estación central · FAMILY LIFE</span></div>
-        <button className="hud-back" onClick={() => { setExperienceIndex(0); setLineIndex(0); setExperienceOpen(true) }}>🎬 Experiencia</button>
+        <button className="hud-back" onClick={() => { setExperienceIndex(0); setLineIndex(0); setExperienceOpen(true) }}>↻ Repetir</button>
       </header>
       <div className="metro-sign">LÍNEA FAMILIAR <span>·</span> ANDÉN 01</div>
       <div className="metro-message">{notice}</div>
