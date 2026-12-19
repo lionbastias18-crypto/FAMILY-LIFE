@@ -440,3 +440,40 @@ h1 span { color: #f4bd7e; }
 .home-eating button:disabled{opacity:.55;cursor:default}
 .home-eating button{transition:transform .15s ease,filter .15s ease}
 .home-eating button:not(:disabled):active{transform:scale(.96);filter:brightness(.96)}
+
+
+/* Explorable Metro scene */
+.metro-game { background: #111c2b; color: #fff; }
+.metro-view { background: #111c2b; touch-action: none; }
+.metro-view canvas { display: block; width: 100%; height: 100%; }
+.metro-hud .hud-back { background: #edf1edee; color: #263447; border-color: #ffffffaa; }
+.metro-hud > div { color: #f5f3e9; text-shadow: 0 2px 8px #000; }
+.metro-sign { position: absolute; top: max(76px, calc(env(safe-area-inset-top) + 76px)); left: 50%; transform: translateX(-50%); padding: 8px 14px; border: 1px solid #ffffff55; border-radius: 8px; background: #182638d9; color: #f7e7bd; font-size: 10px; font-weight: 850; letter-spacing: 2px; white-space: nowrap; pointer-events: none; }
+.metro-sign span { color: #e6b75d; padding: 0 4px; }
+.metro-message { position: absolute; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(72%, 420px); padding: 9px 13px; border: 1px solid #ffffff3d; border-radius: 12px; background: #101a29d9; color: #edf1f4; text-align: center; font-size: 11px; line-height: 1.35; pointer-events: none; }
+.metro-joystick { position: absolute; left: 20px; bottom: max(105px, calc(env(safe-area-inset-bottom) + 105px)); width: 112px; height: 112px; border: 2px solid #ffffff88; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #eaf4ff55, #18263899); box-shadow: inset 0 4px 18px #0005, 0 5px 20px #0005; touch-action: none; }
+.metro-joystick-thumb { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; border: 2px solid #ffffffdd; border-radius: 50%; background: linear-gradient(145deg, #f4e6c8, #b6c3ca); box-shadow: 0 4px 12px #0007; pointer-events: none; }
+.metro-look-hint { position: absolute; right: 18px; bottom: max(118px, calc(env(safe-area-inset-bottom) + 118px)); color: #f2f4f5; background: #101a29aa; border-radius: 10px; padding: 8px 10px; font-size: 10px; pointer-events: none; }
+.metro-experience { position: absolute; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(88%, 470px); max-height: min(78dvh, 620px); overflow: auto; padding: 26px 22px 20px; border: 1px solid #ffffff55; border-radius: 22px; background: linear-gradient(150deg, #1d2c3eeF, #101722f5); color: #f5f4ef; text-align: center; box-shadow: 0 24px 80px #000a; }
+.metro-experience-close { position: absolute; top: 8px; right: 12px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #ffffff1a; color: #fff; font-size: 26px; }
+.metro-experience-kicker { color: #e7c58d; font-size: 9px; font-weight: 850; letter-spacing: 2px; }
+.metro-experience h2 { margin: 18px 0 14px; font-size: clamp(28px, 8vw, 42px); letter-spacing: 3px; }
+.metro-experience p { margin: 9px 0; font-size: clamp(15px, 3.8vw, 19px); line-height: 1.4; }
+.metro-experience-progress { height: 5px; margin: 22px 0 16px; overflow: hidden; border-radius: 99px; background: #ffffff26; }
+.metro-experience-progress i { display: block; height: 100%; border-radius: inherit; background: #e7c58d; transition: width .2s ease; }
+.metro-experience-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.metro-experience-controls button { min-height: 42px; border: 1px solid #ffffff44; border-radius: 11px; padding: 0 14px; background: #e7c58d; color: #202b39; font-weight: 800; }
+.metro-experience-controls button:disabled { opacity: .35; }
+.metro-experience-controls span { color: #cbd3db; font-size: 12px; font-variant-numeric: tabular-nums; }
+.metro-experience small { display: block; margin-top: 16px; color: #b9c4d0; font-size: 10px; line-height: 1.45; }
+@media (max-width: 420px) {
+  .metro-hud { left: 8px; right: 8px; gap: 5px; }
+  .metro-hud .hud-back { padding: 9px 8px; font-size: 11px; }
+  .metro-hud > div { min-width: 78px; }
+  .metro-hud strong { font-size: 10px; }
+  .metro-hud div span { font-size: 8px; }
+  .metro-joystick { left: 12px; width: 100px; height: 100px; }
+  .metro-joystick-thumb { width: 44px; height: 44px; }
+  .metro-look-hint { right: 10px; max-width: 130px; font-size: 9px; }
+  .metro-message { width: 62%; left: 59%; font-size: 10px; }
+}
