@@ -6,19 +6,22 @@ type MetroSceneProps = { babyName: string; onBack: () => void; onRecovery: () =>
 const STAGE_DURATIONS = [4000, 5000, 4500, 3500, 3500, 12000, 6500]
 
 const EXPERIENCE = [
-  { title: 'HOT', lines: ["You're standing. It's hot.", 'Your heart speeds up.'] },
-  { title: 'LEGS', lines: ['Your blood sinks into your legs.', 'Your body should push it back up.', 'Instead, it hits the brakes.'] },
+  { title: 'HOT', lines: ["You're standing. It's hot.", 'Your heart speeds up.', '127 → 140 BPM'] },
+  { title: 'LEGS', lines: ['Your blood sinks into your legs.', 'Your body should push it back up.', 'Instead, it hits the brakes.', '118 → 82 mmHg'] },
   { title: 'GREY', lines: ['First you lose colour.', 'Then the edges.'] },
   { title: 'SILENCE', lines: ['Then the sound.', 'And then your legs.'] },
   { title: 'FALL', lines: ['The fall does.'] },
   { title: '12 SEC', lines: ["You're out for about 12 seconds.", '6 in 10 people see or hear things.', "9 in 10 twitch. That's normal.", 'So what wakes you up?'] },
-  { title: 'FLOOR', lines: ['Lying down, blood reaches your brain.', '1 in 3 people faint at least once.', '124 BPM'] }
+  { title: 'FLOOR', lines: ['Lying down, blood reaches your brain.', '66 → 122 mmHg', '1 in 3 people faint at least once.', '124 BPM'] }
 ]
 
 export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const joystickRef = useRef<HTMLDivElement>(null)
   const moveRef = useRef({ x: 0, y: 0 })
+  const cinematicStageRef = useRef(0)
+  const cinematicActiveRef = useRef(false)
+  const cinematicStageStartedRef = useRef(0)
   const lookRef = useRef({ yaw: 0, pitch: 0, pointer: -1, lastX: 0, lastY: 0 })
   const [stick, setStick] = useState({ x: 0, y: 0 })
   const [experienceOpen, setExperienceOpen] = useState(false)
@@ -192,6 +195,28 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
       camera.rotation.order = 'YXZ'
       camera.rotation.y = yaw
       camera.rotation.x = lookRef.current.pitch
+      if (cinematicActiveRef.current) {
+        const phase = cinematicStageRef.current
+        const elapsed = performance.now() - cinematicStageStartedRef.current
+        const progress = THREE.MathUtils.clamp(elapsed / STAGE_DURATIONS[phase], 0, 1)
+        if (phase === 0) camera.position.y = 1.68 + Math.sin(t * 9) * 0.025
+        if (phase === 1) camera.position.y = 1.62 - progress * 0.12
+        if (phase === 2 || phase === 3) camera.position.y = 1.48
+        if (phase === 4) {
+          camera.position.y = THREE.MathUtils.lerp(1.48, 0.68, progress)
+          camera.rotation.x = THREE.MathUtils.lerp(0, -0.32, progress)
+        }
+        if (phase === 5) {
+          camera.position.y = 0.68
+          camera.rotation.y = yaw + progress * Math.PI * 2
+          camera.rotation.x = -0.12
+        }
+        if (phase === 6) {
+          camera.position.y = THREE.MathUtils.lerp(0.68, 1.68, progress)
+          camera.rotation.y = yaw
+          camera.rotation.x = THREE.MathUtils.lerp(-0.12, 0, progress)
+        }
+      }
       renderer.render(scene, camera)
     }
     animate()
@@ -257,6 +282,9 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     moveRef.current = { x: 0, y: 0 }
   }
   useEffect(() => {
+    cinematicActiveRef.current = experienceOpen
+    cinematicStageRef.current = experienceIndex
+    cinematicStageStartedRef.current = performance.now()
     if (!experienceOpen) return
     setLineIndex(0)
     const duration = STAGE_DURATIONS[experienceIndex]
@@ -274,7 +302,7 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
 
 
   return (
-    <main className="hospital-game metro-game">
+    <main className={"hospital-game metro-game " + (experienceOpen ? "metro-stage-" + experienceIndex : "metro-stage-idle")}>
       <div className="hospital-view metro-view" ref={mountRef} />
       <header className="game-hud metro-hud">
         <button className="hud-back" onClick={onBack}>← Casa</button>
