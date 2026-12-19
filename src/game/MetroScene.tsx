@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import * as THREE from 'three'
 
 type MetroSceneProps = { babyName: string; onBack: () => void }
@@ -104,7 +104,7 @@ export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
     // Train model with windows, doors and simple interior details.
     const train = new THREE.Group()
     scene.add(train)
-    const trainBody = box(train, 19, 3.35, 2.65, trainMat, 0, 1.95, -5.6)
+    box(train, 19, 3.35, 2.65, trainMat, 0, 1.95, -5.6)
     box(train, 19.05, 0.48, 2.7, redMat, 0, 0.82, -5.6)
     box(train, 18.8, 0.12, 2.72, trimMat, 0, 3.52, -5.6)
     for (let x = -8.1; x <= 8.1; x += 2.7) {
@@ -123,7 +123,6 @@ export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
     train.position.x = -25
     let trainStopped = false
     let trainArrival = 0
-    let doorOpen = false
 
     const clock = new THREE.Clock()
     let lastTrainMove = 0
@@ -167,7 +166,6 @@ export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
         const speed = 1.6 * delta
         doorLeft.position.x = THREE.MathUtils.damp(doorLeft.position.x, -0.49 - target, speed, delta)
         doorRight.position.x = THREE.MathUtils.damp(doorRight.position.x, 0.49 + target, speed, delta)
-        doorOpen = opening
         if (closing && train.position.x === 0) lastTrainMove = t
         if (t - lastTrainMove > 15 && t - trainArrival > 15) {
           train.position.x = -25
@@ -240,7 +238,7 @@ export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
     }
   }, [])
 
-  const updateJoystick = (event: React.PointerEvent<HTMLDivElement>) => {
+  const updateJoystick = (event: ReactPointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect()
     const radius = rect.width * 0.36
     const dx = event.clientX - (rect.left + rect.width / 2)
