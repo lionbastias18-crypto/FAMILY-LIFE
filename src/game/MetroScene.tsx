@@ -59,7 +59,6 @@ export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
     const trainMat = mat('#d9e0e2', 0.48, 0.18)
     const redMat = mat('#a84c48', 0.52, 0.12)
     const seatMat = mat('#496d7b')
-    const whiteMat = mat('#f2eee3')
     const box = (parent: THREE.Object3D, w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material)
       mesh.position.set(x, y, z)
