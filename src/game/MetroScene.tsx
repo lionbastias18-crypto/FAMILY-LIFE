@@ -3,6 +3,8 @@ import * as THREE from 'three'
 
 type MetroSceneProps = { babyName: string; onBack: () => void; onRecovery: () => void }
 
+const STAGE_DURATIONS = [4000, 5000, 4500, 3500, 3500, 12000, 6500]
+
 const EXPERIENCE = [
   { title: 'HOT', lines: ["You're standing. It's hot.", 'Your heart speeds up.'] },
   { title: 'LEGS', lines: ['Your blood sinks into your legs.', 'Your body should push it back up.', 'Instead, it hits the brakes.'] },
@@ -22,8 +24,7 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
   const [experienceOpen, setExperienceOpen] = useState(false)
   const [experienceIndex, setExperienceIndex] = useState(0)
   const [lineIndex, setLineIndex] = useState(0)
-  const stageDurations = [4000, 5000, 4500, 3500, 3500, 12000, 6500]
-  const [notice, setNotice] = useState(() => `Explora el andén con ${babyName}. El tren llegará automáticamente.`)
+  const [notice] = useState(() => `Explora el andén con ${babyName}. El tren llegará automáticamente.`)
 
   useEffect(() => {
     const mount = mountRef.current
@@ -258,7 +259,7 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
   useEffect(() => {
     if (!experienceOpen) return
     setLineIndex(0)
-    const duration = stageDurations[experienceIndex]
+    const duration = STAGE_DURATIONS[experienceIndex]
     const advance = window.setTimeout(() => {
       if (experienceIndex < EXPERIENCE.length - 1) setExperienceIndex(index => index + 1)
       else { setExperienceOpen(false); onRecovery() }
