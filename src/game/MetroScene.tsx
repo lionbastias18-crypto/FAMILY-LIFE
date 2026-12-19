@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import * as THREE from 'three'
 
-type MetroSceneProps = { babyName: string; onBack: () => void }
+type MetroSceneProps = { babyName: string; onBack: () => void; onRecovery: () => void }
 
 const EXPERIENCE = [
   { title: 'HOT', lines: ["You're standing. It's hot.", 'Your heart speeds up.'] },
@@ -13,7 +13,7 @@ const EXPERIENCE = [
   { title: 'FLOOR', lines: ['Lying down, blood reaches your brain.', '1 in 3 people faint at least once.', '124 BPM'] }
 ]
 
-export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
+export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const joystickRef = useRef<HTMLDivElement>(null)
   const moveRef = useRef({ x: 0, y: 0 })
@@ -21,6 +21,8 @@ export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
   const [stick, setStick] = useState({ x: 0, y: 0 })
   const [experienceOpen, setExperienceOpen] = useState(false)
   const [experienceIndex, setExperienceIndex] = useState(0)
+  const [lineIndex, setLineIndex] = useState(0)
+  const stageDurations = [4000, 5000, 4500, 3500, 3500, 12000, 6500]
   const [notice, setNotice] = useState(() => `Explora el andén con ${babyName}. El tren llegará automáticamente.`)
 
   useEffect(() => {
@@ -253,7 +255,22 @@ export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
     setStick({ x: 0, y: 0 })
     moveRef.current = { x: 0, y: 0 }
   }
+  useEffect(() => {
+    if (!experienceOpen) return
+    setLineIndex(0)
+    const duration = stageDurations[experienceIndex]
+    const advance = window.setTimeout(() => {
+      if (experienceIndex < EXPERIENCE.length - 1) setExperienceIndex(index => index + 1)
+      else { setExperienceOpen(false); onRecovery() }
+    }, duration)
+    const captions = window.setInterval(() => {
+      setLineIndex(index => Math.min(index + 1, EXPERIENCE[experienceIndex].lines.length - 1))
+    }, Math.max(1800, duration / Math.max(1, EXPERIENCE[experienceIndex].lines.length)))
+    return () => { window.clearTimeout(advance); window.clearInterval(captions) }
+  }, [experienceOpen, experienceIndex, onRecovery])
+
   const currentStage = EXPERIENCE[experienceIndex]
+
 
   return (
     <main className="hospital-game metro-game">
@@ -261,7 +278,7 @@ export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
       <header className="game-hud metro-hud">
         <button className="hud-back" onClick={onBack}>← Casa</button>
         <div><strong>METRO</strong><span>Estación central · FAMILY LIFE</span></div>
-        <button className="hud-back" onClick={() => { setExperienceIndex(0); setExperienceOpen(true) }}>🎬 Experiencia</button>
+        <button className="hud-back" onClick={() => { setExperienceIndex(0); setLineIndex(0); setExperienceOpen(true) }}>🎬 Experiencia</button>
       </header>
       <div className="metro-sign">LÍNEA FAMILIAR <span>·</span> ANDÉN 01</div>
       <div className="metro-message">{notice}</div>
@@ -277,16 +294,10 @@ export default function MetroScene({ babyName, onBack }: MetroSceneProps) {
           <button className="metro-experience-close" onClick={() => setExperienceOpen(false)}>×</button>
           <span className="metro-experience-kicker">FAMILY LIFE · EXPERIENCIA ESPECIAL</span>
           <h2>{currentStage.title}</h2>
-          {currentStage.lines.map(line => <p key={line}>{line}</p>)}
+          <p key={currentStage.title + lineIndex} className="metro-cinematic-caption">{currentStage.lines[lineIndex]}</p>
           <div className="metro-experience-progress"><i style={{ width: ((experienceIndex + 1) / EXPERIENCE.length * 100) + '%' }} /></div>
-          <div className="metro-experience-controls">
-            <button onClick={() => setExperienceIndex(index => Math.max(0, index - 1))} disabled={experienceIndex === 0}>Anterior</button>
-            <span>{experienceIndex + 1} / {EXPERIENCE.length}</span>
-            {experienceIndex < EXPERIENCE.length - 1
-              ? <button onClick={() => setExperienceIndex(index => Math.min(EXPERIENCE.length - 1, index + 1))}>Continuar</button>
-              : <button onClick={() => { setExperienceOpen(false); setNotice('Experiencia finalizada. Puedes seguir explorando el metro.') }}>Finalizar</button>}
-          </div>
-          <small>La secuencia visual está preparada; la pista musical original se integrará cuando esté disponible.</small>
+          <span className="metro-auto-label">REPRODUCCIÓN AUTOMÁTICA · {experienceIndex + 1} / {EXPERIENCE.length}</span>
+          <small>La experiencia continúa automáticamente.</small>
         </section>
       )}
     </main>
