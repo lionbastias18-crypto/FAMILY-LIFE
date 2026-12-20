@@ -519,3 +519,5 @@ h1 span { color: #f4bd7e; }
 /* El botón de experiencia solo aparece tras subir al vagón. */
 .metro-start-experience { position:absolute; z-index:1002; left:50%; bottom:max(28px,calc(env(safe-area-inset-bottom) + 28px)); transform:translateX(-50%); min-width:190px; min-height:54px; border:1px solid #b9f1ff; border-radius:14px; padding:12px 24px; background:linear-gradient(135deg,#18506a,#172c54); color:#f2fbff; font-size:15px; font-weight:900; letter-spacing:2px; box-shadow:0 0 24px #58c9ff66,0 8px 26px #0008; }
 .metro-start-experience:active { transform:translateX(-50%) scale(.97); }
+
+.recovery-final-question { display:block; margin-top:10px; color:#526f87; font-size:clamp(13px,3vw,17px); letter-spacing:.3px; }
