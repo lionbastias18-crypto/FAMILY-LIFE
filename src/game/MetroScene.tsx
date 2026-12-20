@@ -132,6 +132,7 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     // Protagonista bebé: el mismo personaje que luego aparece descansando en la camilla.
     // Proporciones pequeñas y ropa de bebé; no crear una segunda mamá en el andén.
     const passenger = new THREE.Group()
+    passenger.visible = false // El POV es la protagonista; evita duplicar a la bebé en el andén.
     passenger.position.set(0, 0.72, 2.25)
     scene.add(passenger)
     const babyBodyMat = mat('#d98eaa')
@@ -250,7 +251,7 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
         if (stage === 1) displayedPressure = 118 - Math.min(36, Math.floor(stageProgress * 37))
         if (stage === 6) displayedPressure = 66 + Math.min(56, Math.floor(stageProgress * 57))
         if (t - screenDrawAt > 0.12) {
-          drawDisplay(stage, experienceIndex, displayedBpm, displayedPressure)
+          drawDisplay(stage, Math.min(EXPERIENCE[stage].lines.length - 1, Math.floor(stageProgress * EXPERIENCE[stage].lines.length)), displayedBpm, displayedPressure)
           screenDrawAt = t
         }
       }
