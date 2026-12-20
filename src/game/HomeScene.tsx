@@ -21,7 +21,7 @@ function getBabyOutfitPalette(): { main: string; accent: string; detail: string 
   return { main: '#d98eaa', accent: '#fff0f4', detail: '#a94e79' }
 }
 
-type HomeSceneProps = { babyName: string; onBackToHospital: () => void; onGoMarket: () => void; onGoDistrict: () => void; onGoMetro: () => void }
+type HomeSceneProps = { babyName: string; onBackToHospital: () => void; onGoMarket: () => void; onGoDistrict: () => void; onGoMetro: () => void; onOpenLicenses: () => void }
 
 function readHousehold(): HouseholdSave {
   try {
@@ -32,7 +32,7 @@ function readHousehold(): HouseholdSave {
   } catch { return INITIAL_HOUSEHOLD }
 }
 
-export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGoDistrict, onGoMetro }: HomeSceneProps) {
+export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGoDistrict, onGoMetro, onOpenLicenses }: HomeSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const joystickRef = useRef<HTMLDivElement>(null)
   const joystickPointer = useRef<number | null>(null)
@@ -455,8 +455,33 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     // Pared transversal del dormitorio, con hueco exacto para la puerta.
     box(scene,3.5,innerH,0.16,wall,3.85,innerY,1.9)
     box(scene,2.2,innerH,0.16,wall,7.9,innerY,1.9)
-    // Cielo interior un poco más alto que los tabiques.
+    // Cielo interior y molduras para que la casa tenga una arquitectura más terminada.
     box(scene,21.7,0.16,13.7,material('#eee9df'),2,4.32,0)
+    const ceilingTrim = material('#d6c8b2')
+    box(scene,21.65,0.12,0.16,ceilingTrim,2,4.12,-6.82)
+    box(scene,21.65,0.12,0.16,ceilingTrim,2,4.12,6.82)
+    box(scene,0.16,0.12,13.65,ceilingTrim,-8.82,4.12,0)
+    box(scene,0.16,0.12,13.65,ceilingTrim,12.82,4.12,0)
+    // Iluminación cálida por zonas: luces suaves sin sombras costosas para tablets.
+    const homeLights = [
+      {x:-5.1,z:0.1,color:0xffdfb2,intensity:0.72,range:8},
+      {x:4.7,z:-4.8,color:0xffe7c4,intensity:0.62,range:7},
+      {x:3.6,z:4.4,color:0xe5dcff,intensity:0.48,range:7},
+      {x:-5.2,z:-4.8,color:0xffdce8,intensity:0.5,range:6}
+    ]
+    for (const lightData of homeLights) {
+      const glow = new THREE.PointLight(lightData.color,lightData.intensity,lightData.range,2)
+      glow.position.set(lightData.x,3.25,lightData.z)
+      scene.add(glow)
+      const fixture = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.32,0.12,10),material('#f1dfbd'))
+      fixture.position.set(lightData.x,4.02,lightData.z)
+      scene.add(fixture)
+    }
+    // Zócalos continuos y pequeños detalles de acabado en las paredes interiores.
+    for (const [x,z,w,d] of [[-5.2,-6.84,7.1,0.08],[4.8,-6.84,8.2,0.08],[-8.84,0,0.08,12.8],[12.84,0,0.08,12.8]] as number[][]) {
+      const skirting = box(scene,w,0.16,d,material('#d9cbb7'),x,0.08,z)
+      skirting.userData.noCollision = true
+    }
     // Puertas orientadas en el mismo eje que el tabique donde están instaladas.
     const houseDoors:{hinge:THREE.Group;axis:'z'|'x';x:number;z:number}[]=[]
     const addDoor=(x:number,z:number,axis:'z'|'x')=>{
@@ -1429,6 +1454,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         <div><strong>MI CASA</strong><span>Un hogar para crecer juntos</span></div>
         <button className="hud-back" onClick={onGoMetro}>🚇 Metro</button>
       </header>
+      <button className="home-license-button" onClick={onOpenLicenses}>LICENSE CENTER</button>
       <div className="game-message">{message}</div>
       <button className="hud-back" style={{position:'absolute',top:76,right:12,zIndex:25}} onClick={togglePerspective}>{playerPerspective==='mother'?'👧 Jugar como '+babyName:'👩 Volver a mamá'}</button>
       {playerPerspective==='mother' && <button className="hud-back" style={{position:'absolute',top:122,right:12,zIndex:25}} onClick={toggleCameraMode}>{cameraMode==='first'?'🎥 Tercera persona':cameraMode==='third-back'?'↪ Cámara frontal':'👁 Primera persona'}</button>}
