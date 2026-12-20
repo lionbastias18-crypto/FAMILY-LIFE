@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 
-type MetroSceneProps = { babyName: string; onBack: () => void; onRecovery: () => void }
+type MetroSceneProps = { babyName: string; onRecovery: () => void }
 
 const STAGE_DURATIONS = [14000, 9000, 7000, 6500, 9000, 12000, 12000, 6500]
 
@@ -17,20 +17,18 @@ const EXPERIENCE = [
   { title: 'DESPERTAR', lines: ['Have you ever fainted?'] }
 ]
 
-export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneProps) {
+export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
-  const joystickRef = useRef<HTMLDivElement>(null)
   const moveRef = useRef({ x: 0, y: 0 })
   const cinematicStageRef = useRef(0)
   const cinematicActiveRef = useRef(false)
   const cinematicStageStartedRef = useRef(0)
   const lookRef = useRef({ yaw: 0, pitch: 0, pointer: -1, lastX: 0, lastY: 0 })
-  const [stick, setStick] = useState({ x: 0, y: 0 })
   const [experienceOpen, setExperienceOpen] = useState(false)
   const onRecoveryRef = useRef(onRecovery)
   onRecoveryRef.current = onRecovery
   const [experienceIndex, setExperienceIndex] = useState(0)
-  const [notice] = useState(() => `Explora el andén con ${babyName}. El tren llegará automáticamente.`)
+  const [notice] = useState(() => `El tren llega automáticamente. ${babyName}`)
 
   useEffect(() => {
     const mount = mountRef.current
@@ -276,7 +274,7 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
         if (stage === 0) displayedBpm = 127 + Math.min(13, Math.floor(stageProgress * 14))
         if (stage >= 4) displayedBpm = 124
         if (stage === 1) displayedPressure = 118 - Math.min(36, Math.floor(stageProgress * 37))
-        if (stage === 6) displayedPressure = 66 + Math.min(56, Math.floor(stageProgress * 57))
+        if (stage === 6) displayedPressure = 66
         if (t - screenDrawAt > 0.12) {
           drawDisplay(stage, Math.min(EXPERIENCE[stage].lines.length - 1, Math.floor(stageProgress * EXPERIENCE[stage].lines.length)), displayedBpm, displayedPressure)
           screenDrawAt = t
@@ -311,6 +309,7 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
           const progress = THREE.MathUtils.clamp((t - boardingStart) / 2.8, 0, 1)
           const eased = progress * progress * (3 - 2 * progress)
           camera.position.lerpVectors(boardingFrom, boardingTo, eased)
+          camera.position.y += Math.sin(progress * Math.PI * 18) * 0.025 * (1 - progress)
           lookRef.current.yaw = 0
           lookRef.current.pitch = 0
           if (progress >= 1) {
@@ -448,22 +447,6 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     }
   }, [])
 
-  const updateJoystick = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect()
-    const radius = rect.width * 0.36
-    const dx = event.clientX - (rect.left + rect.width / 2)
-    const dy = event.clientY - (rect.top + rect.height / 2)
-    const length = Math.hypot(dx, dy) || 1
-    const scale = Math.min(1, radius / length)
-    const x = dx * scale
-    const y = dy * scale
-    setStick({ x, y })
-    moveRef.current = { x: x / radius, y: -y / radius }
-  }
-  const endJoystick = () => {
-    setStick({ x: 0, y: 0 })
-    moveRef.current = { x: 0, y: 0 }
-  }
   useEffect(() => {
     cinematicActiveRef.current = experienceOpen
     cinematicStageRef.current = experienceIndex
@@ -482,18 +465,9 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     <main className={"hospital-game metro-game " + (experienceOpen ? "metro-stage-" + experienceIndex : "metro-stage-idle")}>
       <div className="hospital-view metro-view" ref={mountRef} />
       <header className="game-hud metro-hud">
-        <button className="hud-back" onClick={onBack}>← Casa</button>
         <div><strong>METRO</strong><span>Estación central · FAMILY LIFE</span></div>
       </header>
       <div className="metro-sign">LÍNEA FAMILIAR <span>·</span> ANDÉN 01</div>
-      <div className="metro-message">{notice}</div>
-      <div className="metro-joystick" ref={joystickRef} aria-label="Joystick del metro"
-        onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); updateJoystick(event) }}
-        onPointerMove={event => { if (event.buttons) updateJoystick(event) }}
-        onPointerUp={endJoystick} onPointerCancel={endJoystick}>
-        <div className="metro-joystick-thumb" style={{ transform: 'translate(calc(-50% + ' + stick.x + 'px), calc(-50% + ' + stick.y + 'px))' }} />
-      </div>
-      <div className="metro-look-hint">Desliza para mirar · Joystick para caminar</div>
       {experienceOpen && <div className="metro-auto-label">SECUENCIA AUTOMÁTICA · {experienceIndex + 1} / {EXPERIENCE.length}</div>}
     </main>
   )
