@@ -31,6 +31,8 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
   const onRecoveryRef = useRef(onRecovery)
   onRecoveryRef.current = onRecovery
   const [experienceIndex, setExperienceIndex] = useState(0)
+  const [cinematicCaption, setCinematicCaption] = useState('')
+  const [countdown, setCountdown] = useState(30)
 
   useEffect(() => {
     const mount = mountRef.current
@@ -204,6 +206,44 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     display.position.set(3.6, 2.65, -5.6)
     display.rotation.y = -Math.PI / 2
     train.add(display)
+    // Escena vascular: el tren se transforma en un túnel orgánico durante LEGS.
+    const vesselWorld = new THREE.Group()
+    vesselWorld.position.set(0, 1.2, -5.25)
+    scene.add(vesselWorld)
+    const vesselShell = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 4.8, 34, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x6f101b, side: THREE.BackSide, transparent: true, opacity: 0.76 }))
+    vesselShell.rotation.x = Math.PI / 2
+    vesselShell.position.z = -12
+    vesselWorld.add(vesselShell)
+    const vesselCells: THREE.Mesh[] = []
+    const vesselCellMat = [0xb51f32, 0xe13b49, 0x851526].map(color => new THREE.MeshStandardMaterial({ color, roughness: 0.45, emissive: color, emissiveIntensity: 0.18 }))
+    for (let i = 0; i < 42; i++) {
+      const cell = new THREE.Mesh(new THREE.SphereGeometry(0.2 + (i % 4) * 0.035, 10, 8), vesselCellMat[i % vesselCellMat.length])
+      cell.scale.set(1.55, 0.62, 1)
+      cell.position.set(Math.sin(i * 2.1) * 3.5, Math.cos(i * 1.3) * 2.8, -1 - ((i * 7) % 30))
+      vesselWorld.add(cell)
+      vesselCells.push(cell)
+    }
+    vesselWorld.visible = false
+
+    // Túnel abstracto violeta/celeste para la sección YOU ARE OUT.
+    const neonTunnel = new THREE.Group()
+    neonTunnel.position.set(0, 1.1, -5.25)
+    scene.add(neonTunnel)
+    const neonMaterials = [0x9a5cff, 0x54dfff, 0xff72d2, 0x7d8bff].map(color => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.72 }))
+    for (let i = 0; i < 12; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(2.5 + (i % 3) * 0.22, 0.045, 6, 36), neonMaterials[i % neonMaterials.length])
+      ring.position.z = -i * 2.7
+      ring.scale.set(1 + Math.sin(i) * 0.12, 1 + Math.cos(i) * 0.12, 1)
+      neonTunnel.add(ring)
+    }
+    const tunnelLights = [0x9a5cff, 0x54dfff, 0xff72d2].map((color, i) => {
+      const light = new THREE.PointLight(color, 2.1, 15)
+      light.position.set((i - 1) * 2.1, (i % 2 ? 1.8 : -1.6), -7 - i * 7)
+      neonTunnel.add(light)
+      return light
+    })
+    neonTunnel.visible = false
+
     const bloodCells = new THREE.Group()
     train.add(bloodCells)
     const bloodCellMaterials = ['#c92338', '#9a5cff', '#56dfff', '#64f09a'].map(color => new THREE.MeshStandardMaterial({ color, roughness: .48, emissive: color, emissiveIntensity: .18 }))
@@ -244,6 +284,11 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       displayContext.fillText(bpm + ' BPM', 64, 345)
       displayContext.fillStyle = '#72e5b2'
       displayContext.fillText(pressure + ' mmHg', 570, 345)
+      if (stage === 0) {
+        displayContext.fillStyle = '#ffffff'
+        displayContext.font = 'bold 34px Arial'
+        displayContext.fillText('YOU WILL FAINT IN ' + Math.max(0, 30 - Math.floor(audioRef.current?.currentTime ?? 0)) + ' SECONDS', 48, 130)
+      }
       if (stage === 5 || stage === 6) {
         const colorProgress = stage === 5 ? THREE.MathUtils.clamp((progress - 0.08) / 0.84, 0, 1) : THREE.MathUtils.clamp(progress, 0, 1)
         const percent = Math.round((stage === 5 ? 30 : 0) + (stage === 5 ? 70 : 100) * colorProgress)
@@ -435,7 +480,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
         } else if (phase === 1) {
           camera.position.y = 1.62 - progress * 0.12
           camera.rotation.z = Math.sin(t * 5) * 0.012
-          renderer.domElement.style.filter = 'blur(0.4px) saturate(1)'
+          renderer.domElement.style.filter = 'blur(0.4px) saturate(1.35) contrast(1.08)'
         } else if (phase === 2) {
           camera.position.y = 1.48
           renderer.domElement.style.filter = 'grayscale(' + progress + ') brightness(' + (1 - progress * 0.22) + ')'
@@ -450,7 +495,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
           renderer.domElement.style.filter = 'grayscale(1) blur(' + (progress * 1.4) + 'px) brightness(' + (1 - progress * 0.35) + ')'
         }
         if (phase === 5) {
-          camera.position.y = 0.68
+          camera.position.y = 1.1 + Math.sin(t * 1.4) * 0.08
           const turnWindow = THREE.MathUtils.smoothstep(progress, 0.46, 0.50) * (1 - THREE.MathUtils.smoothstep(progress, 0.60, 0.64))
           camera.rotation.y = yaw + turnWindow * Math.PI * 2
           camera.rotation.x = -0.12
@@ -475,7 +520,18 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
         camera.rotation.z = 0
         renderer.domElement.style.filter = 'none'
       }
-      bloodCells.visible = cinematicActiveRef.current && cinematicStageRef.current === 5
+      const activeStage = cinematicStageRef.current
+      vesselWorld.visible = cinematicActiveRef.current && activeStage === 1
+      neonTunnel.visible = cinematicActiveRef.current && activeStage === 5
+      vesselCells.forEach((cell, index) => {
+        cell.position.z += delta * (activeStage === 1 ? 2.2 : 0)
+        if (cell.position.z > 2) cell.position.z = -30
+        cell.position.x += Math.sin(t * 1.2 + index) * delta * 0.12
+        cell.rotation.z += delta * 0.35
+      })
+      neonTunnel.rotation.z = cinematicActiveRef.current && activeStage === 5 ? Math.sin(t * 0.55) * 0.08 : 0
+      neonTunnel.children.forEach((object, index) => { if (object instanceof THREE.Mesh) object.rotation.z += delta * (index % 2 ? 0.18 : -0.14) })
+      bloodCells.visible = cinematicActiveRef.current && activeStage === 5
       if (bloodCells.visible) bloodCellMeshes.forEach((cell, index) => { cell.position.x = Math.sin(t * .65 + index * 1.7) * (2.4 + index % 5); cell.position.y = .65 + (index % 5) * .48 + Math.sin(t * 1.3 + index) * .16; cell.rotation.z += delta * .5 })
       if (cinematicActiveRef.current && cinematicStageRef.current === 5) {
         const glow = (Math.sin(t * 2.1) + 1) * 0.5
@@ -571,8 +627,20 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     const audio = audioRef.current
     if (!audio) return
     const boundaries = [0, 7.12, 15.78, 21.42, 28.30, 33.44, 47.54, 61.30]
+    const cues: Array<[number, string]> = [
+      [0, 'YOU WILL FAINT IN 30 SECONDS'], [3.1, "YOU'RE STANDING. IT'S HOT"],
+      [7.12, 'YOUR BLOOD SINKS INTO YOUR LEGS'], [12.1, 'YOUR BODY SHOULD PUSH IT BACK UP'],
+      [15.78, 'INSTEAD, IT HITS THE BRAKES'], [21.42, 'THEN THE EDGES'], [25.0, 'THEN THE SOUND'],
+      [28.3, 'AND THEN YOUR LEGS'], [33.44, 'YOU ARE OUT'], [37.0, '6 IN 10 PEOPLE SEE OR HEAR THINGS'],
+      [41.0, "9 IN 10 TWITCH. THAT'S NORMAL"], [45.0, 'SO WHAT WAKES YOU UP?'],
+      [47.54, 'THE FALL DOES'], [52.0, 'LYING DOWN, BLOOD REACHES YOUR BRAIN'],
+      [57.0, '1 IN 3 PEOPLE FAINT AT LEAST ONCE'], [61.3, 'HAVE YOU EVER FAINTED?']
+    ]
     const syncStage = () => {
       const time = audio.currentTime
+      const cue = [...cues].reverse().find(([at]) => time >= at)?.[1] ?? ''
+      setCinematicCaption(current => current === cue ? current : cue)
+      setCountdown(Math.max(0, 30 - Math.floor(time)))
       let next = 0
       for (let i = boundaries.length - 1; i >= 0; i--) {
         if (time >= boundaries[i]) { next = i; break }
@@ -606,6 +674,8 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     void audio.play().catch(error => { console.error('Metro narration playback failed:', error); setExperienceOpen(false) })
     setCanStartExperience(false)
     setExperienceIndex(0)
+    setCinematicCaption('YOU WILL FAINT IN 30 SECONDS')
+    setCountdown(30)
     setExperienceOpen(true)
   }
 
@@ -617,7 +687,11 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       </header>
       <div className="metro-sign">LÍNEA FAMILIAR <span>·</span> ANDÉN 01</div>
       {canStartExperience && !experienceOpen && <button className="metro-start-experience" onClick={startExperience}>EXPERIENCIA</button>}
-      {experienceOpen && <div className="metro-auto-label">SECUENCIA AUTOMÁTICA · {experienceIndex + 1} / {EXPERIENCE.length}</div>}
+      {experienceOpen && <>
+        <div className="metro-auto-label">SECUENCIA AUTOMÁTICA · {experienceIndex + 1} / {EXPERIENCE.length}</div>
+        <div aria-live="polite" style={{ position: 'absolute', zIndex: 8, left: '5%', right: '5%', bottom: '12%', textAlign: 'center', pointerEvents: 'none', color: '#fff', fontWeight: 900, fontSize: 'clamp(17px, 4.2vw, 30px)', lineHeight: 1.12, letterSpacing: '0.035em', textShadow: '0 2px 5px #000, 0 0 14px #000', padding: '8px 12px' }}>{cinematicCaption}</div>
+        {experienceIndex === 0 && <div style={{ position: 'absolute', zIndex: 7, top: '18%', right: '6%', color: '#fff', fontWeight: 900, fontSize: 'clamp(16px, 3vw, 24px)', textShadow: '0 2px 6px #000', pointerEvents: 'none' }}>{countdown}s · {127 + Math.min(13, Math.floor((30 - countdown) * 13 / 7))} BPM</div>}
+      </>}
     </main>
   )
 }
