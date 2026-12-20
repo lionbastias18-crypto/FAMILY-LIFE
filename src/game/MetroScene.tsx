@@ -124,28 +124,33 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     for (let x = -7.2; x <= 7.2; x += 2.4) {
       box(train, 0.16, 0.75, 0.16, darkMat, x, 0.25, -5.6)
     }
-    // Personaje 3D de la experiencia: pasa de estar de pie a quedar recostado.
+    // Protagonista bebé: el mismo personaje que luego aparece descansando en la camilla.
+    // Proporciones pequeñas y ropa de bebé; no crear una segunda mamá en el andén.
     const passenger = new THREE.Group()
-    passenger.position.set(0, 0.96, 2.25)
+    passenger.position.set(0, 0.72, 2.25)
     scene.add(passenger)
-    const passengerTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.72, 4, 10), mat('#d58ca7'))
+    const babyBodyMat = mat('#d98eaa')
+    const babySkinMat = mat('#edc1a7')
+    const passengerTorso = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.42, 4, 9), babyBodyMat)
+    passengerTorso.position.y = 0.02
     passenger.add(passengerTorso)
-    const passengerHead = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), mat('#edc1a7'))
-    passengerHead.position.set(0, 0.72, 0)
+    const passengerHead = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), babySkinMat)
+    passengerHead.position.set(0, 0.48, 0)
     passenger.add(passengerHead)
-    const passengerHair = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), mat('#493b3b'))
-    passengerHair.position.set(0, 0.79, -0.035)
-    passenger.add(passengerHair)
+    const babyHairTuft = new THREE.Mesh(new THREE.SphereGeometry(0.105, 9, 7), mat('#493b3b'))
+    babyHairTuft.scale.set(1.2, 0.55, 0.8)
+    babyHairTuft.position.set(0, 0.7, -0.04)
+    passenger.add(babyHairTuft)
     const passengerLegs = new THREE.Group()
-    passengerLegs.position.set(0, -0.48, 0)
+    passengerLegs.position.set(0, -0.2, 0)
     passenger.add(passengerLegs)
     for (const side of [-1, 1]) {
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.48, 3, 8), mat('#465a70'))
-      leg.position.set(side * 0.13, -0.35, 0)
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.25, 3, 7), mat('#e7dce2'))
+      leg.position.set(side * 0.1, -0.2, 0)
       passengerLegs.add(leg)
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.38, 3, 8), mat('#d58ca7'))
-      arm.position.set(side * 0.34, 0.02, 0)
-      arm.rotation.z = side * -0.22
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.24, 3, 7), babyBodyMat)
+      arm.position.set(side * 0.23, 0.02, 0)
+      arm.rotation.z = side * -0.28
       passenger.add(arm)
     }
     const passengerPivot = passenger
