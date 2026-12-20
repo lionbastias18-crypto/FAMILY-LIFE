@@ -522,7 +522,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       }
       const activeStage = cinematicStageRef.current
       train.visible = !(cinematicActiveRef.current && activeStage === 1)
-      if (!cinematicActiveRef.current || activeStage !== 5) scene.background.set('#111c2b')
+      if (!cinematicActiveRef.current || activeStage !== 5) scene.background = new THREE.Color('#111c2b')
       vesselWorld.visible = cinematicActiveRef.current && activeStage === 1
       neonTunnel.visible = cinematicActiveRef.current && activeStage === 5
       vesselCells.forEach((cell, index) => {
