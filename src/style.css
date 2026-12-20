@@ -496,26 +496,26 @@ h1 span { color: #f4bd7e; }
 @media(max-width:520px) { .recovery-message { width:calc(100% - 24px); padding:12px 14px; } .recovery-message p { font-size:11px; } }
 
 
-/* Color and camera mood changes for each automatic cinematic chapter. */
-.metro-game .metro-view canvas { transition:filter .8s ease; }
-.metro-stage-2 .metro-view canvas { filter:grayscale(1) saturate(0); }
-.metro-stage-3 .metro-view canvas { filter:grayscale(1) brightness(.58) saturate(0); }
-.metro-stage-4 .metro-view canvas { filter:grayscale(1) brightness(.42) saturate(0); }
-.metro-stage-5 .metro-view canvas { filter:brightness(0) grayscale(1); }
-.metro-stage-6 .metro-view canvas { animation:metro-color-return 6.5s ease-out both; }
-@keyframes metro-color-return {
-  0% { filter:brightness(.12) grayscale(1) saturate(0); }
-  42% { filter:brightness(.58) grayscale(.8) saturate(.25); }
-  100% { filter:brightness(1) grayscale(0) saturate(1); }
-}
-
-
-/* 12 SEC: conservar los colores del tren y los glóbulos rojos durante la escena. */
-.metro-stage-5 .metro-view canvas { filter: saturate(1.35) contrast(1.08) brightness(1); }
+/* Cinemática sincronizada: desaturación, silencio visual, caída a negro y retorno de color. */
+.metro-game .metro-view { position:absolute; overflow:hidden; }
+.metro-game .metro-view::after { content:""; position:absolute; inset:0; z-index:1; pointer-events:none; opacity:0; background:radial-gradient(ellipse at center,transparent 28%,#02040a 100%); }
+.metro-game .metro-view canvas { transition:filter .35s linear; }
+.metro-stage-2 .metro-view canvas { animation:metro-grey-in 6s ease-out both; }
+.metro-stage-2 .metro-view::after { opacity:.12; }
+.metro-stage-3 .metro-view canvas { filter:grayscale(1) brightness(.62) saturate(0); }
+.metro-stage-3 .metro-view::after { opacity:.7; background:radial-gradient(ellipse at center,transparent 12%,#03060d 92%); }
+.metro-stage-4 .metro-view canvas { filter:grayscale(1) brightness(.38) saturate(0); }
+.metro-stage-4 .metro-view::after { opacity:.88; background:radial-gradient(ellipse at center,#03060d 0%,#02040a 100%); }
+.metro-stage-5 .metro-view canvas { animation:metro-fade-black 14s ease-in-out both; }
+.metro-stage-5 .metro-view::after { animation:metro-overlay-black 14s ease-in-out both; }
+.metro-stage-6 .metro-view canvas { animation:metro-color-return 14s ease-out both; }
+.metro-stage-6 .metro-view::after { animation:metro-overlay-return 14s ease-out both; }
+@keyframes metro-grey-in { from { filter:grayscale(0) saturate(1); } to { filter:grayscale(1) saturate(0); } }
+@keyframes metro-fade-black { 0%,55% { filter:saturate(1.2) contrast(1.08) brightness(1); } 100% { filter:brightness(0) grayscale(1); } }
+@keyframes metro-overlay-black { 0%,55% { opacity:0; } 100% { opacity:1; } }
+@keyframes metro-color-return { 0% { filter:brightness(0) grayscale(1) saturate(0); } 45% { filter:brightness(.58) grayscale(.8) saturate(.25); } 100% { filter:brightness(1) grayscale(0) saturate(1); } }
+@keyframes metro-overlay-return { 0% { opacity:1; } 100% { opacity:0; } }
 .metro-auto-label { position:absolute; left:50%; bottom:max(12px,env(safe-area-inset-bottom)); transform:translateX(-50%); padding:7px 12px; border:1px solid #ffffff45; border-radius:999px; background:#071522bb; color:#d9f5ff; font-size:9px; letter-spacing:1px; pointer-events:none; white-space:nowrap; }
-.recovery-final-question { display:block; margin-top:10px; color:#526f87; font-size:clamp(13px,3vw,17px); letter-spacing:.3px; }
-
-
 /* El botón de experiencia solo aparece tras subir al vagón. */
 .metro-start-experience { position:absolute; z-index:1002; left:50%; bottom:max(28px,calc(env(safe-area-inset-bottom) + 28px)); transform:translateX(-50%); min-width:190px; min-height:54px; border:1px solid #b9f1ff; border-radius:14px; padding:12px 24px; background:linear-gradient(135deg,#18506a,#172c54); color:#f2fbff; font-size:15px; font-weight:900; letter-spacing:2px; box-shadow:0 0 24px #58c9ff66,0 8px 26px #0008; }
 .metro-start-experience:active { transform:translateX(-50%) scale(.97); }
