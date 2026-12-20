@@ -17,7 +17,7 @@ export const GAME_SPEEDS = {
 } as const
 export type GameSpeed = keyof typeof GAME_SPEEDS
 export const DEFAULT_GAME_SPEED: GameSpeed = 'fast'
-export const GAME_DAYS_PER_YEAR = 360
+export const GAME_DAYS_PER_YEAR = 60
 export const GAME_MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 export const INITIAL_GAME_CALENDAR: GameCalendar = {
