@@ -172,7 +172,9 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     displayTexture.colorSpace = THREE.SRGBColorSpace
     const displayMaterial = new THREE.MeshBasicMaterial({ map: displayTexture })
     const display = new THREE.Mesh(new THREE.PlaneGeometry(3.25, 1.62), displayMaterial)
-    display.position.set(0, 2.65, -6.70)
+    // Panel montado en el mamparo delantero del vagón y orientado hacia el interior.
+    display.position.set(8.75, 2.65, -5.6)
+    display.rotation.y = -Math.PI / 2
     train.add(display)
     const bloodCells = new THREE.Group()
     train.add(bloodCells)
@@ -356,7 +358,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       }
       camera.position.y = 1.68
       camera.rotation.order = 'YXZ'
-      camera.rotation.y = yaw + (cinematicActiveRef.current ? trainForwardYaw : 0)
+      camera.rotation.y = yaw
       camera.rotation.x = lookRef.current.pitch
       if (cinematicActiveRef.current) {
         const phase = cinematicStageRef.current
@@ -388,17 +390,17 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
         if (phase === 5) {
           camera.position.y = 0.68
           const turnWindow = THREE.MathUtils.smoothstep(progress, 0.46, 0.50) * (1 - THREE.MathUtils.smoothstep(progress, 0.60, 0.64))
-          camera.rotation.y = yaw + trainForwardYaw + turnWindow * Math.PI * 2
+          camera.rotation.y = yaw + turnWindow * Math.PI * 2
           camera.rotation.x = -0.12
         }
         if (phase === 6) {
           camera.position.y = THREE.MathUtils.lerp(0.68, 1.15, progress)
-          camera.rotation.y = yaw + trainForwardYaw
+          camera.rotation.y = yaw
           camera.rotation.x = THREE.MathUtils.lerp(-0.12, 0, progress)
         }
         if (phase === 7) {
           camera.position.y = 1.15
-          camera.rotation.y = yaw + trainForwardYaw
+          camera.rotation.y = yaw
           camera.rotation.x = 0
         }
       }
