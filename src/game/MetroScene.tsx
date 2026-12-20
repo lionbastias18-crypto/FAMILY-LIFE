@@ -28,7 +28,6 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
   const onRecoveryRef = useRef(onRecovery)
   onRecoveryRef.current = onRecovery
   const [experienceIndex, setExperienceIndex] = useState(0)
-  const [notice] = useState(() => `El tren llega automáticamente. ${babyName}`)
 
   useEffect(() => {
     const mount = mountRef.current
@@ -462,7 +461,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
 
 
   return (
-    <main className={"hospital-game metro-game " + (experienceOpen ? "metro-stage-" + experienceIndex : "metro-stage-idle")}>
+    <main aria-label={"Metro FAMILY LIFE · " + babyName} className={"hospital-game metro-game " + (experienceOpen ? "metro-stage-" + experienceIndex : "metro-stage-idle")}>
       <div className="hospital-view metro-view" ref={mountRef} />
       <header className="game-hud metro-hud">
         <div><strong>METRO</strong><span>Estación central · FAMILY LIFE</span></div>
