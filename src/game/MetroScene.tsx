@@ -198,9 +198,9 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     const displayTexture = new THREE.CanvasTexture(displayCanvas)
     displayTexture.colorSpace = THREE.SRGBColorSpace
     const displayMaterial = new THREE.MeshBasicMaterial({ map: displayTexture })
-    const display = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.7), displayMaterial)
+    const display = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.8), displayMaterial)
     // Panel montado sobre el mamparo frontal x=9.5 y orientado hacia el interior.
-    display.position.set(9.39, 2.65, -5.6)
+    display.position.set(3.6, 2.65, -5.6)
     display.rotation.y = -Math.PI / 2
     train.add(display)
     const bloodCells = new THREE.Group()
@@ -231,18 +231,18 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       displayContext.lineWidth = 10
       displayContext.strokeRect(12, 12, 1000, 488)
       displayContext.fillStyle = '#8de8ff'
-      displayContext.font = 'bold 52px Arial'
+      displayContext.font = 'bold 38px Arial'
       displayContext.fillText('FAMILY LIFE  ·  ' + (EXPERIENCE[stage]?.title ?? '12 SEC'), 48, 76)
       displayContext.fillStyle = '#ffffff'
       displayContext.textAlign = 'center'
-      displayContext.font = 'bold 92px Arial'
-      displayContext.fillText(EXPERIENCE[stage]?.lines[line] ?? '', 512, 220, 940)
+      displayContext.font = 'bold 58px Arial'
+      displayContext.fillText(EXPERIENCE[stage]?.lines[line] ?? '', 512, 215, 900)
       displayContext.textAlign = 'left'
       displayContext.fillStyle = '#ff6474'
-      displayContext.font = 'bold 88px Arial'
-      displayContext.fillText(bpm + ' BPM', 64, 355)
+      displayContext.font = 'bold 58px Arial'
+      displayContext.fillText(bpm + ' BPM', 64, 345)
       displayContext.fillStyle = '#72e5b2'
-      displayContext.fillText(pressure + ' mmHg', 570, 355)
+      displayContext.fillText(pressure + ' mmHg', 570, 345)
       displayContext.fillStyle = '#9bb8c8'
       displayContext.font = '28px Arial'
       displayContext.fillText('SIMULACIÓN NARRATIVA', 48, 450)
