@@ -3,16 +3,17 @@ import * as THREE from 'three'
 
 type MetroSceneProps = { babyName: string; onBack: () => void; onRecovery: () => void }
 
-const STAGE_DURATIONS = [4000, 5000, 4500, 3500, 3500, 12000, 6500]
+const STAGE_DURATIONS = [14000, 9000, 7000, 6500, 9000, 12000, 12000, 6500]
 
 const EXPERIENCE = [
-  { title: 'MUCHO CALOR', lines: ['Estás de pie dentro del tren.', 'Empiezas a sentir mucho calor.', 'Tu corazón late cada vez más rápido.'] },
-  { title: 'LAS PIERNAS', lines: ['Sientes las piernas pesadas.', 'Te cuesta mantenerte firme.', 'La vista comienza a cambiar.'] },
-  { title: 'LA VISTA', lines: ['Los colores se apagan poco a poco.', 'Los bordes de la pantalla se vuelven grises.'] },
-  { title: 'EL SILENCIO', lines: ['Los sonidos se escuchan lejanos.', 'Todo parece quedar en silencio.'] },
-  { title: 'LA CAÍDA', lines: ['Pierdes el equilibrio.', 'La escena cambia mientras caes.'] },
-  { title: '12 SEGUNDOS', lines: ['La experiencia queda en negro por unos instantes.', 'La pantalla indica que han pasado unos 12 segundos.', 'La escena comienza a volver.'] },
-  { title: 'DESPERTAR', lines: ['Vuelves a estar en el suelo.', 'Poco a poco recuperas la conciencia.', 'Después, la historia continúa en el hospital.'] }
+  { title: 'HOT', lines: ['127 BPM','128 BPM','129 BPM','130 BPM','131 BPM','132 BPM','133 BPM','134 BPM','135 BPM','136 BPM','137 BPM','138 BPM','139 BPM','140 BPM'] },
+  { title: 'LEGS', lines: ['118 mmHg','114 mmHg','110 mmHg','106 mmHg','102 mmHg','98 mmHg','94 mmHg','90 mmHg','86 mmHg','82 mmHg'] },
+  { title: 'GREY', lines: ['First you lose colour','Then the edges'] },
+  { title: 'SILENCE', lines: ['Then the sound.','And then your legs.'] },
+  { title: 'FALL', lines: ['The fall does','1 in 3 people faint at least once','PULSE 124 BPM','25%','Lying down, blood reaches your brain'] },
+  { title: '12 SEC', lines: ["You're out for about 12 seconds",'30%','6 in 10 people','See or hear things','50%','9 in 10','Twitch',"That's normal",'So what wakes you up?'] },
+  { title: 'FLOOR', lines: ['66 mmHg','La presión comienza a recuperarse','122 mmHg','PULSE 124 BPM'] },
+  { title: 'DESPERTAR', lines: ['Have you ever fainted?'] }
 ]
 
 export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneProps) {
@@ -111,7 +112,11 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     // Train model with windows, doors and simple interior details.
     const train = new THREE.Group()
     scene.add(train)
-    box(train, 19, 3.35, 2.65, trainMat, 0, 1.95, -5.6)
+    // Carrocería hueca: interior transitable, no un bloque sólido.
+    box(train, 19, 0.22, 2.62, trainMat, 0, 0.18, -5.6)
+    box(train, 19, 0.22, 2.62, trainMat, 0, 3.72, -5.6)
+    box(train, 19, 3.35, 0.18, trainMat, 0, 1.95, -6.82)
+    box(train, 19, 3.35, 0.18, trainMat, 0, 1.95, -4.30)
     box(train, 19.05, 0.48, 2.7, redMat, 0, 0.82, -5.6)
     box(train, 18.8, 0.12, 2.72, trimMat, 0, 3.52, -5.6)
     for (let x = -8.1; x <= 8.1; x += 2.7) {
@@ -155,10 +160,48 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     }
     const passengerPivot = passenger
 
+    // Pantalla informativa 3D dentro del vagón (CanvasTexture, no overlay HTML).
+    const displayCanvas = document.createElement('canvas')
+    displayCanvas.width = 1024
+    displayCanvas.height = 512
+    const displayContext = displayCanvas.getContext('2d')!
+    const displayTexture = new THREE.CanvasTexture(displayCanvas)
+    displayTexture.colorSpace = THREE.SRGBColorSpace
+    const displayMaterial = new THREE.MeshBasicMaterial({ map: displayTexture })
+    const display = new THREE.Mesh(new THREE.PlaneGeometry(3.25, 1.62), displayMaterial)
+    display.position.set(0, 2.65, -6.70)
+    train.add(display)
+    const drawDisplay = (stage: number, line: number, bpm: number, pressure: number) => {
+      displayContext.fillStyle = '#071522'
+      displayContext.fillRect(0, 0, 1024, 512)
+      displayContext.strokeStyle = '#54c9e8'
+      displayContext.lineWidth = 10
+      displayContext.strokeRect(12, 12, 1000, 488)
+      displayContext.fillStyle = '#8de8ff'
+      displayContext.font = 'bold 42px Arial'
+      displayContext.fillText('FAMILY LIFE  ·  ' + (EXPERIENCE[stage]?.title ?? '12 SEC'), 48, 76)
+      displayContext.fillStyle = '#ffffff'
+      displayContext.textAlign = 'center'
+      displayContext.font = 'bold 66px Arial'
+      displayContext.fillText(EXPERIENCE[stage]?.lines[line] ?? '', 512, 210, 900)
+      displayContext.textAlign = 'left'
+      displayContext.fillStyle = '#ff6474'
+      displayContext.font = 'bold 58px Arial'
+      displayContext.fillText(bpm + ' BPM', 64, 330)
+      displayContext.fillStyle = '#72e5b2'
+      displayContext.fillText(pressure + ' mmHg', 570, 330)
+      displayContext.fillStyle = '#9bb8c8'
+      displayContext.font = '28px Arial'
+      displayContext.fillText('SIMULACIÓN NARRATIVA', 48, 450)
+      displayTexture.needsUpdate = true
+    }
     const headlight = new THREE.PointLight(0xffe5b7, 0.55, 7)
     headlight.position.set(9.3, 2.1, -4.2)
     train.add(headlight)
     train.position.x = -25
+    let screenDrawAt = 0
+    let displayedBpm = 127
+    let displayedPressure = 118
     let trainStopped = false
     let trainArrival = 0
     let boardingStarted = false
@@ -198,6 +241,19 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
       frame = requestAnimationFrame(animate)
       const delta = Math.min(clock.getDelta(), 0.04)
       const t = clock.elapsedTime
+      if (cinematicActiveRef.current) {
+        const stage = cinematicStageRef.current
+        const stageStart = cinematicStageStartedRef.current
+        const elapsedStage = Math.max(0, performance.now() - stageStart)
+        const stageProgress = THREE.MathUtils.clamp(elapsedStage / STAGE_DURATIONS[stage], 0, 1)
+        if (stage === 0) displayedBpm = 127 + Math.min(13, Math.floor(stageProgress * 14))
+        if (stage === 1) displayedPressure = 118 - Math.min(36, Math.floor(stageProgress * 37))
+        if (stage === 6) displayedPressure = 66 + Math.min(56, Math.floor(stageProgress * 57))
+        if (t - screenDrawAt > 0.12) {
+          drawDisplay(stage, experienceIndex, displayedBpm, displayedPressure)
+          screenDrawAt = t
+        }
+      }
       if (!trainStopped) {
         train.position.x = Math.min(0, train.position.x + delta * 4.2)
         if (train.position.x >= 0) { trainStopped = true; trainArrival = t }
@@ -274,16 +330,29 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
           camera.position.y = THREE.MathUtils.lerp(1.48, 0.68, progress)
           camera.rotation.x = THREE.MathUtils.lerp(0, -0.32, progress)
         }
+        if (phase === 4) {
+          camera.position.y = THREE.MathUtils.lerp(1.48, 0.68, progress)
+          camera.rotation.x = THREE.MathUtils.lerp(0, -0.32, progress)
+        }
         if (phase === 5) {
           camera.position.y = 0.68
           camera.rotation.y = yaw + progress * Math.PI * 2
           camera.rotation.x = -0.12
         }
         if (phase === 6) {
-          camera.position.y = THREE.MathUtils.lerp(0.68, 1.68, progress)
+          camera.position.y = THREE.MathUtils.lerp(0.68, 1.15, progress)
           camera.rotation.y = yaw
           camera.rotation.x = THREE.MathUtils.lerp(-0.12, 0, progress)
         }
+        if (phase === 7) {
+          camera.position.y = 1.15
+          camera.rotation.y = yaw
+          camera.rotation.x = 0
+        }
+      }
+      if (cinematicActiveRef.current && cinematicStageRef.current === 5) {
+        const glow = (Math.sin(t * 2.1) + 1) * 0.5
+        scene.background = new THREE.Color().setRGB(0.08 + glow * 0.12, 0.12 + glow * 0.18, 0.22 + glow * 0.2)
       }
       renderer.render(scene, camera)
     }
@@ -328,6 +397,8 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
           materials.forEach(material => material.dispose())
         }
       })
+      displayTexture.dispose()
+      displayMaterial.dispose()
       renderer.dispose()
       if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement)
     }
@@ -362,7 +433,7 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     }, duration)
     const captions = window.setInterval(() => {
       setLineIndex(index => Math.min(index + 1, EXPERIENCE[experienceIndex].lines.length - 1))
-    }, Math.max(1800, duration / Math.max(1, EXPERIENCE[experienceIndex].lines.length)))
+    }, Math.max(650, duration / Math.max(1, EXPERIENCE[experienceIndex].lines.length)))
     return () => { window.clearTimeout(advance); window.clearInterval(captions) }
   }, [experienceOpen, experienceIndex])
 
@@ -385,16 +456,7 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
         <div className="metro-joystick-thumb" style={{ transform: 'translate(calc(-50% + ' + stick.x + 'px), calc(-50% + ' + stick.y + 'px))' }} />
       </div>
       <div className="metro-look-hint">Desliza para mirar · Joystick para caminar</div>
-      {experienceOpen && (
-        <section className="metro-experience" role="dialog" aria-modal="true" aria-label="Experiencia cinematográfica del metro">
-          <span className="metro-experience-kicker">PANTALLA DEL TREN · FAMILY LIFE</span>
-          <h2>{currentStage.title}</h2>
-          <p key={currentStage.title + lineIndex} className="metro-cinematic-caption">{currentStage.lines[lineIndex]}</p>
-          <div className="metro-experience-progress"><i style={{ width: ((experienceIndex + 1) / EXPERIENCE.length * 100) + '%' }} /></div>
-          <span className="metro-auto-label">REPRODUCCIÓN AUTOMÁTICA · {experienceIndex + 1} / {EXPERIENCE.length}</span>
-          <small>Secuencia automática · No necesitas pulsar nada.</small>
-        </section>
-      )}
+      {experienceOpen && <div className="metro-auto-label">SECUENCIA AUTOMÁTICA · {experienceIndex + 1} / {EXPERIENCE.length}</div>}
     </main>
   )
 }
