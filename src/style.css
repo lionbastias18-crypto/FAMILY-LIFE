@@ -521,3 +521,22 @@ h1 span { color: #f4bd7e; }
 .metro-start-experience:active { transform:translateX(-50%) scale(.97); }
 
 .recovery-final-question { display:block; margin-top:10px; color:#526f87; font-size:clamp(13px,3vw,17px); letter-spacing:.3px; }
+
+
+/* License Center + house/train visual polish. */
+.home-license-button{position:absolute;z-index:26;top:max(170px,calc(env(safe-area-inset-top) + 170px));right:12px;min-height:36px;padding:8px 12px;border:1px solid #d8e7df;border-radius:10px;background:#f7faf0ee;color:#34465a;font-size:10px;font-weight:900;letter-spacing:1px;box-shadow:0 4px 14px #26344730}
+.license-screen{min-height:100dvh;overflow:auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 22px);background:radial-gradient(ellipse at 50% 0%,#29445a,#111c2b 66%);color:#f4f6f4}
+.license-wrap{width:min(900px,100%);margin:0 auto}
+.license-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.license-top button{min-height:38px;padding:8px 12px;border:1px solid #ffffff44;border-radius:10px;background:#ffffff12;color:#fff;font-weight:800}
+.license-kicker{color:#83d5f2;font-size:10px;font-weight:900;letter-spacing:2px}
+.license-screen h1{margin:7px 0;color:#f4d38f;font-size:clamp(26px,6vw,42px);letter-spacing:1px}
+.license-intro{max-width:680px;color:#d0dbe2;font-size:13px;line-height:1.55}
+.license-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:20px}
+.license-card{padding:15px;border:1px solid #ffffff24;border-radius:15px;background:#ffffff0d;box-shadow:0 8px 24px #0002}
+.license-card h2{margin:0 0 8px;color:#e8d5aa;font-size:14px}
+.license-card p{margin:6px 0;color:#d3dce2;font-size:11px;line-height:1.5}
+.license-id{color:#8de8ff;font-size:9px;font-weight:900;letter-spacing:1px}
+.license-status{display:inline-block;margin-top:8px;padding:5px 8px;border:1px solid #e5c47a55;border-radius:99px;color:#f0d69b;font-size:9px;font-weight:800}
+.license-note{margin-top:16px;padding:13px;border-left:3px solid #83d5f2;border-radius:8px;background:#ffffff0c;color:#cdd8df;font-size:11px;line-height:1.55}
+@media(max-width:560px){.license-grid{grid-template-columns:1fr}.home-license-button{top:max(164px,calc(env(safe-area-inset-top) + 164px));right:8px;font-size:9px;padding:7px 9px}}
