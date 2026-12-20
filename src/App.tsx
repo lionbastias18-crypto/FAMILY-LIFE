@@ -115,7 +115,8 @@ export default function App() {
 
   if (scene === 'hospital') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
   if (scene === 'departure') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} /></>
-  if (scene === 'home') return <>{saveControl}{birthdayButton}{birthdayLayer}<HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} onGoMetro={() => setScene('metro')} /></>
+  if (scene === 'home') return <>{saveControl}{birthdayButton}{birthdayLayer}<HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} onGoMetro={() => setScene('metro')} onOpenLicenses={() => setScene('licenses')} /></>
+  if (scene === 'licenses') return <><LicenseCenter onBack={() => setScene('home')} /></>
   if (scene === 'market') return <>{saveControl}{birthdayButton}{birthdayLayer}<SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} /></>
   if (scene === 'district') return <>{saveControl}{birthdayButton}{birthdayLayer}<ShoppingDistrictScene onBack={() => setScene('home')} onGoMarket={() => setScene('market')} /></>
   if (scene === 'metro') return <>{saveControl}{birthdayButton}{birthdayLayer}<MetroScene babyName={babyName} onRecovery={() => setScene('recovery')} /></>
