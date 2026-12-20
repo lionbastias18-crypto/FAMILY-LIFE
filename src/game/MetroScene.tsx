@@ -205,10 +205,10 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     train.add(display)
     const bloodCells = new THREE.Group()
     train.add(bloodCells)
-    const bloodCellMaterial = new THREE.MeshStandardMaterial({ color: '#c92338', roughness: .48, emissive: '#5b0715' })
+    const bloodCellMaterials = ['#c92338', '#9a5cff', '#56dfff', '#64f09a'].map(color => new THREE.MeshStandardMaterial({ color, roughness: .48, emissive: color, emissiveIntensity: .18 }))
     const bloodCellMeshes: THREE.Mesh[] = []
     for (let i = 0; i < 22; i++) {
-      const cell = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), bloodCellMaterial)
+      const cell = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), bloodCellMaterials[i % bloodCellMaterials.length])
       cell.scale.set(1.55, .72, 1)
       cell.position.set(Math.sin(i * 2.4) * 7.8, .7 + (i % 5) * .55, -4.8 - ((i * 7) % 18) * .1)
       bloodCells.add(cell)
@@ -224,7 +224,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     colorLights[1].position.set(0, 2.5, -5.5)
     colorLights[2].position.set(5, 2.5, -5.5)
     colorLights.forEach(light => train.add(light))
-    const drawDisplay = (stage: number, line: number, bpm: number, pressure: number) => {
+    const drawDisplay = (stage: number, line: number, bpm: number, pressure: number, progress: number) => {
       displayContext.fillStyle = '#071522'
       displayContext.fillRect(0, 0, 1024, 512)
       displayContext.strokeStyle = '#54c9e8'
@@ -243,9 +243,25 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       displayContext.fillText(bpm + ' BPM', 64, 345)
       displayContext.fillStyle = '#72e5b2'
       displayContext.fillText(pressure + ' mmHg', 570, 345)
-      displayContext.fillStyle = '#9bb8c8'
-      displayContext.font = '28px Arial'
-      displayContext.fillText('SIMULACIÓN NARRATIVA', 48, 450)
+      if (stage === 5 || stage === 6) {
+        const colorProgress = stage === 5 ? THREE.MathUtils.clamp((progress - 0.08) / 0.84, 0, 1) : THREE.MathUtils.clamp(progress, 0, 1)
+        const percent = Math.round((stage === 5 ? 30 : 0) + (stage === 5 ? 70 : 100) * colorProgress)
+        displayContext.fillStyle = '#243746'
+        displayContext.fillRect(64, 390, 896, 22)
+        const gradient = displayContext.createLinearGradient(64, 0, 960, 0)
+        gradient.addColorStop(0, '#9a5cff')
+        gradient.addColorStop(0.5, '#56dfff')
+        gradient.addColorStop(1, '#64f09a')
+        displayContext.fillStyle = gradient
+        displayContext.fillRect(64, 390, 896 * colorProgress, 22)
+        displayContext.fillStyle = '#ffffff'
+        displayContext.font = 'bold 30px Arial'
+        displayContext.fillText('COLOR ' + percent + '%', 64, 452)
+      } else {
+        displayContext.fillStyle = '#9bb8c8'
+        displayContext.font = '28px Arial'
+        displayContext.fillText('SIMULACIÓN NARRATIVA', 48, 450)
+      }
       displayTexture.needsUpdate = true
     }
     const headlight = new THREE.PointLight(0xffe5b7, 0.8, 9)
@@ -321,7 +337,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
           else audio.volume = 1
         }
         if (t - screenDrawAt > 0.12) {
-          drawDisplay(stage, Math.min(EXPERIENCE[stage].lines.length - 1, Math.floor(stageProgress * EXPERIENCE[stage].lines.length)), displayedBpm, displayedPressure)
+          drawDisplay(stage, Math.min(EXPERIENCE[stage].lines.length - 1, Math.floor(stageProgress * EXPERIENCE[stage].lines.length)), displayedBpm, displayedPressure, stageProgress)
           screenDrawAt = t
         }
       }
@@ -354,7 +370,9 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
           const progress = THREE.MathUtils.clamp((t - boardingStart) / 2.8, 0, 1)
           const eased = progress * progress * (3 - 2 * progress)
           camera.position.lerpVectors(boardingFrom, boardingTo, eased)
-          camera.position.y += Math.sin(progress * Math.PI * 18) * 0.025 * (1 - progress)
+          // Entrada automática corriendo por las puertas del vagón.
+          camera.position.y += Math.sin(progress * Math.PI * 22) * 0.055 * (1 - progress)
+          camera.position.x += Math.sin(progress * Math.PI * 10) * 0.035 * (1 - progress)
           lookRef.current.yaw = trainForwardYaw
           lookRef.current.pitch = 0
           physicsPlayer?.teleport(camera.position.x, camera.position.y, camera.position.z)
@@ -409,33 +427,52 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
         }
         const elapsed = (audioRef.current?.currentTime ?? 0) - STAGE_AUDIO_TIMES[phase]
         const progress = THREE.MathUtils.clamp(elapsed / Math.max(0.01, STAGE_AUDIO_TIMES[phase + 1] - STAGE_AUDIO_TIMES[phase]), 0, 1)
-        if (phase === 0) camera.position.y = 1.68 + Math.sin(t * 9) * 0.025
-        if (phase === 1) camera.position.y = 1.62 - progress * 0.12
-        if (phase === 2 || phase === 3) camera.position.y = 1.48
-        if (phase === 4) {
-          camera.position.y = THREE.MathUtils.lerp(1.48, 0.68, progress)
-          camera.rotation.x = THREE.MathUtils.lerp(0, -0.32, progress)
+        if (phase === 0) {
+          camera.position.y = 1.68 + Math.sin(t * 9) * 0.045
+          camera.rotation.z = Math.sin(t * 7.5) * 0.018
+          renderer.domElement.style.filter = 'blur(1.2px) saturate(1.25)'
+        } else if (phase === 1) {
+          camera.position.y = 1.62 - progress * 0.12
+          camera.rotation.z = Math.sin(t * 5) * 0.012
+          renderer.domElement.style.filter = 'blur(0.4px) saturate(1)'
+        } else if (phase === 2) {
+          camera.position.y = 1.48
+          renderer.domElement.style.filter = 'grayscale(' + progress + ') brightness(' + (1 - progress * 0.22) + ')'
+        } else if (phase === 3) {
+          camera.position.y = 1.48
+          renderer.domElement.style.filter = 'grayscale(1) brightness(0.72)'
         }
         if (phase === 4) {
           camera.position.y = THREE.MathUtils.lerp(1.48, 0.68, progress)
           camera.rotation.x = THREE.MathUtils.lerp(0, -0.32, progress)
+          camera.rotation.z = THREE.MathUtils.lerp(0, 0.16, progress)
+          renderer.domElement.style.filter = 'grayscale(1) blur(' + (progress * 1.4) + 'px) brightness(' + (1 - progress * 0.35) + ')'
         }
         if (phase === 5) {
           camera.position.y = 0.68
           const turnWindow = THREE.MathUtils.smoothstep(progress, 0.46, 0.50) * (1 - THREE.MathUtils.smoothstep(progress, 0.60, 0.64))
           camera.rotation.y = yaw + turnWindow * Math.PI * 2
           camera.rotation.x = -0.12
+          camera.rotation.z = 0
+          const blackout = THREE.MathUtils.smoothstep(progress, 0.91, 0.99)
+          renderer.domElement.style.filter = 'grayscale(' + (1 - THREE.MathUtils.clamp((progress - 0.08) / 0.84, 0, 1)) + ') brightness(' + (1 - blackout) + ')'
         }
         if (phase === 6) {
           camera.position.y = THREE.MathUtils.lerp(0.68, 1.15, progress)
           camera.rotation.y = yaw
           camera.rotation.x = THREE.MathUtils.lerp(-0.12, 0, progress)
+          camera.rotation.z = 0
+          renderer.domElement.style.filter = 'grayscale(' + (1 - progress) + ') brightness(' + (0.72 + progress * 0.28) + ')'
         }
         if (phase === 7) {
           camera.position.y = 1.15
           camera.rotation.y = yaw
           camera.rotation.x = 0
+          renderer.domElement.style.filter = 'none'
         }
+      } else {
+        camera.rotation.z = 0
+        renderer.domElement.style.filter = 'none'
       }
       bloodCells.visible = cinematicActiveRef.current && cinematicStageRef.current === 5
       if (bloodCells.visible) bloodCellMeshes.forEach((cell, index) => { cell.position.x = Math.sin(t * .65 + index * 1.7) * (2.4 + index % 5); cell.position.y = .65 + (index % 5) * .48 + Math.sin(t * 1.3 + index) * .16; cell.rotation.z += delta * .5 })
@@ -491,7 +528,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       physicsPlayer?.dispose()
       displayTexture.dispose()
       displayMaterial.dispose()
-      bloodCellMaterial.dispose()
+      bloodCellMaterials.forEach(material => material.dispose())
       renderer.dispose()
       if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement)
     }
