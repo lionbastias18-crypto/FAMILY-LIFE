@@ -153,11 +153,9 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(mount)
-    const clock = new THREE.Clock()
     const animate = () => {
       if (!active) return
       frame = requestAnimationFrame(animate)
-      const t = clock.getElapsedTime()
       renderer.render(scene, camera)
     }
     animate()
