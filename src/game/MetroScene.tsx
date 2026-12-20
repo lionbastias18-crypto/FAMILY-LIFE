@@ -30,7 +30,6 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
   const onRecoveryRef = useRef(onRecovery)
   onRecoveryRef.current = onRecovery
   const [experienceIndex, setExperienceIndex] = useState(0)
-  const [lineIndex, setLineIndex] = useState(0)
   const [notice] = useState(() => `Explora el andén con ${babyName}. El tren llegará automáticamente.`)
 
   useEffect(() => {
@@ -275,6 +274,7 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
         const elapsedStage = Math.max(0, performance.now() - stageStart)
         const stageProgress = THREE.MathUtils.clamp(elapsedStage / STAGE_DURATIONS[stage], 0, 1)
         if (stage === 0) displayedBpm = 127 + Math.min(13, Math.floor(stageProgress * 14))
+        if (stage >= 4) displayedBpm = 124
         if (stage === 1) displayedPressure = 118 - Math.min(36, Math.floor(stageProgress * 37))
         if (stage === 6) displayedPressure = 66 + Math.min(56, Math.floor(stageProgress * 57))
         if (t - screenDrawAt > 0.12) {
@@ -469,19 +469,13 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     cinematicStageRef.current = experienceIndex
     cinematicStageStartedRef.current = performance.now()
     if (!experienceOpen) return
-    setLineIndex(0)
     const duration = STAGE_DURATIONS[experienceIndex]
     const advance = window.setTimeout(() => {
       if (experienceIndex < EXPERIENCE.length - 1) setExperienceIndex(index => index + 1)
       else { setExperienceOpen(false); onRecoveryRef.current() }
     }, duration)
-    const captions = window.setInterval(() => {
-      setLineIndex(index => Math.min(index + 1, EXPERIENCE[experienceIndex].lines.length - 1))
-    }, Math.max(650, duration / Math.max(1, EXPERIENCE[experienceIndex].lines.length)))
-    return () => { window.clearTimeout(advance); window.clearInterval(captions) }
+    return () => window.clearTimeout(advance)
   }, [experienceOpen, experienceIndex])
-
-  const currentStage = EXPERIENCE[experienceIndex]
 
 
   return (
