@@ -198,7 +198,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     const displayTexture = new THREE.CanvasTexture(displayCanvas)
     displayTexture.colorSpace = THREE.SRGBColorSpace
     const displayMaterial = new THREE.MeshBasicMaterial({ map: displayTexture })
-    const display = new THREE.Mesh(new THREE.PlaneGeometry(3.25, 1.62), displayMaterial)
+    const display = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.7), displayMaterial)
     // Panel montado sobre el mamparo frontal x=9.5 y orientado hacia el interior.
     display.position.set(9.39, 2.65, -5.6)
     display.rotation.y = -Math.PI / 2
@@ -231,18 +231,18 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       displayContext.lineWidth = 10
       displayContext.strokeRect(12, 12, 1000, 488)
       displayContext.fillStyle = '#8de8ff'
-      displayContext.font = 'bold 42px Arial'
+      displayContext.font = 'bold 52px Arial'
       displayContext.fillText('FAMILY LIFE  ·  ' + (EXPERIENCE[stage]?.title ?? '12 SEC'), 48, 76)
       displayContext.fillStyle = '#ffffff'
       displayContext.textAlign = 'center'
-      displayContext.font = 'bold 66px Arial'
-      displayContext.fillText(EXPERIENCE[stage]?.lines[line] ?? '', 512, 210, 900)
+      displayContext.font = 'bold 92px Arial'
+      displayContext.fillText(EXPERIENCE[stage]?.lines[line] ?? '', 512, 220, 940)
       displayContext.textAlign = 'left'
       displayContext.fillStyle = '#ff6474'
-      displayContext.font = 'bold 58px Arial'
-      displayContext.fillText(bpm + ' BPM', 64, 330)
+      displayContext.font = 'bold 88px Arial'
+      displayContext.fillText(bpm + ' BPM', 64, 355)
       displayContext.fillStyle = '#72e5b2'
-      displayContext.fillText(pressure + ' mmHg', 570, 330)
+      displayContext.fillText(pressure + ' mmHg', 570, 355)
       displayContext.fillStyle = '#9bb8c8'
       displayContext.font = '28px Arial'
       displayContext.fillText('SIMULACIÓN NARRATIVA', 48, 450)
