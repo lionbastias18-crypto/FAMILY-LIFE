@@ -126,9 +126,18 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
       dad.add(arm)
     }
 
-    // Bedside monitor and a quiet, steady indicator.
-    block(scene, .72, .9, .55, dark, 4.8, 1.2, -1.6)
-    block(scene, .58, .42, .04, mat('#b8e4d6'), 4.8, 1.42, -1.29)
+    // Monitor médico 3D con presión progresiva, pulso y onda ECG animada.
+    block(scene, .82, 1.02, .62, dark, 4.8, 1.2, -1.6)
+    const monitorCanvas = document.createElement('canvas')
+    monitorCanvas.width = 512
+    monitorCanvas.height = 384
+    const monitorCtx = monitorCanvas.getContext('2d')!
+    const monitorTexture = new THREE.CanvasTexture(monitorCanvas)
+    monitorTexture.colorSpace = THREE.SRGBColorSpace
+    const monitorScreenMaterial = new THREE.MeshBasicMaterial({ map: monitorTexture })
+    const monitorScreen = new THREE.Mesh(new THREE.PlaneGeometry(.72, .54), monitorScreenMaterial)
+    monitorScreen.position.set(4.8, 1.48, -1.275)
+    scene.add(monitorScreen)
     const monitorDot = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 8), mat('#8de0b2'))
     monitorDot.position.set(4.8, 1.42, -1.24)
     scene.add(monitorDot)
@@ -153,9 +162,42 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(mount)
+    const recoveryStarted = performance.now()
     const animate = () => {
       if (!active) return
       frame = requestAnimationFrame(animate)
+      const elapsed = Math.max(0, (performance.now() - recoveryStarted) / 1000)
+      const progress = THREE.MathUtils.clamp(elapsed / 12, 0, 1)
+      const pressure = Math.round(66 + 56 * progress)
+      const bpm = 124
+      monitorCtx.fillStyle = '#06151d'
+      monitorCtx.fillRect(0, 0, 512, 384)
+      monitorCtx.fillStyle = '#72efc0'
+      monitorCtx.font = 'bold 30px Arial'
+      monitorCtx.fillText('RECOVERY', 22, 42)
+      monitorCtx.font = 'bold 70px Arial'
+      monitorCtx.fillText(String(pressure), 22, 132)
+      monitorCtx.font = 'bold 24px Arial'
+      monitorCtx.fillText('mmHg', 210, 130)
+      monitorCtx.fillStyle = '#ff7885'
+      monitorCtx.font = 'bold 40px Arial'
+      monitorCtx.fillText(String(bpm) + ' BPM', 22, 190)
+      monitorCtx.strokeStyle = '#62f0b7'
+      monitorCtx.lineWidth = 4
+      monitorCtx.beginPath()
+      const phase = elapsed * 4.2
+      for (let x = 0; x < 480; x += 2) {
+        const p = (x / 480 * Math.PI * 4 + phase) % (Math.PI * 2)
+        const spike = Math.exp(-Math.pow((p - 1.7) / .11, 2)) * 52
+        const y = 282 - Math.sin(p) * 5 - spike
+        if (x === 0) monitorCtx.moveTo(16 + x, y)
+        else monitorCtx.lineTo(16 + x, y)
+      }
+      monitorCtx.stroke()
+      monitorCtx.fillStyle = '#b7d4dd'
+      monitorCtx.font = '18px Arial'
+      monitorCtx.fillText('66 → 122 mmHg · SIMULADO', 22, 350)
+      monitorTexture.needsUpdate = true
       renderer.render(scene, camera)
     }
     animate()
@@ -170,6 +212,8 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
           materials.forEach(material => material.dispose())
         }
       })
+      monitorTexture.dispose()
+      monitorScreenMaterial.dispose()
       renderer.dispose()
       if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement)
     }
@@ -186,6 +230,7 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
         <span>FAMILY LIFE · RECUPERACIÓN DE {babyName}</span>
         <h2>Todo está bien.</h2>
         <p>Tú estás descansando en la camilla. Mamá y papá están contigo.</p>
+        <strong className="recovery-final-question">Have you ever fainted?</strong>
       </section>
     </main>
   )
