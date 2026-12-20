@@ -25,6 +25,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
   const cinematicStageStartedRef = useRef(0)
   const lookRef = useRef({ yaw: 0, pitch: 0, pointer: -1, lastX: 0, lastY: 0 })
   const [experienceOpen, setExperienceOpen] = useState(false)
+  const [canStartExperience, setCanStartExperience] = useState(false)
   const onRecoveryRef = useRef(onRecovery)
   onRecoveryRef.current = onRecovery
   const [experienceIndex, setExperienceIndex] = useState(0)
@@ -313,7 +314,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
           lookRef.current.pitch = 0
           if (progress >= 1) {
             screenShown = true
-            window.setTimeout(() => setExperienceOpen(true), 650)
+            if (babyName.trim()) setCanStartExperience(true)
           }
         }
         if (closing && train.position.x === 0) lastTrainMove = t
@@ -467,6 +468,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
         <div><strong>METRO</strong><span>Estación central · FAMILY LIFE</span></div>
       </header>
       <div className="metro-sign">LÍNEA FAMILIAR <span>·</span> ANDÉN 01</div>
+      {canStartExperience && !experienceOpen && <button className="metro-start-experience" onClick={() => { setCanStartExperience(false); setExperienceIndex(0); setExperienceOpen(true) }}>EXPERIENCIA</button>}
       {experienceOpen && <div className="metro-auto-label">SECUENCIA AUTOMÁTICA · {experienceIndex + 1} / {EXPERIENCE.length}</div>}
     </main>
   )
