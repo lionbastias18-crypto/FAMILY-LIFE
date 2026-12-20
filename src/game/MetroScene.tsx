@@ -4,7 +4,7 @@ import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 
 type MetroSceneProps = { babyName: string; onRecovery: () => void }
 
-const STAGE_DURATIONS = [14000, 9000, 7000, 6500, 9000, 12000, 12000, 6500]
+const STAGE_DURATIONS = [7000, 8000, 6000, 7000, 5000, 14000, 14000, 6500]
 
 const EXPERIENCE = [
   { title: 'HOT', lines: ['127 BPM','128 BPM','129 BPM','130 BPM','131 BPM','132 BPM','133 BPM','134 BPM','135 BPM','136 BPM','137 BPM','138 BPM','139 BPM','140 BPM'] },
@@ -12,13 +12,14 @@ const EXPERIENCE = [
   { title: 'GREY', lines: ['First you lose colour','Then the edges'] },
   { title: 'SILENCE', lines: ['Then the sound.','And then your legs.'] },
   { title: 'FALL', lines: ['The fall does','1 in 3 people faint at least once','PULSE 124 BPM','25%','Lying down, blood reaches your brain'] },
-  { title: '12 SEC', lines: ["You're out for about 12 seconds",'30%','6 in 10 people','See or hear things','50%','9 in 10','Twitch',"That's normal",'So what wakes you up?'] },
+  { title: '12 SEC', lines: ["You're out for about 12 seconds",'30%','6 in 10 people','See or hear things','50%','9 in 10','Twitch',"That's normal",'So what wakes you up?','12%'] },
   { title: 'FLOOR', lines: ['66 mmHg','La presión comienza a recuperarse','122 mmHg','PULSE 124 BPM'] },
-  { title: 'DESPERTAR', lines: ['Have you ever fainted?'] }
+  { title: 'FINAL', lines: ['Have you ever fainted?'] }
 ]
 
 export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
   const moveRef = useRef({ x: 0, y: 0 })
   const cinematicStageRef = useRef(0)
   const cinematicActiveRef = useRef(false)
@@ -274,7 +275,16 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
         if (stage === 0) displayedBpm = 127 + Math.min(13, Math.floor(stageProgress * 14))
         if (stage >= 4) displayedBpm = 124
         if (stage === 1) displayedPressure = 118 - Math.min(36, Math.floor(stageProgress * 37))
-        if (stage === 6) displayedPressure = 66
+        if (stage === 6) displayedPressure = Math.round(66 + 56 * stageProgress)
+        const audio = audioRef.current
+        if (audio) {
+          if (stage <= 1) audio.volume = 1
+          else if (stage === 2) audio.volume = 1 - 0.65 * stageProgress
+          else if (stage === 3) audio.volume = 0.35 - 0.25 * stageProgress
+          else if (stage === 4 || stage === 5) audio.volume = 0.1
+          else if (stage === 6) audio.volume = 0.1 + 0.9 * stageProgress
+          else audio.volume = 1
+        }
         if (t - screenDrawAt > 0.12) {
           drawDisplay(stage, Math.min(EXPERIENCE[stage].lines.length - 1, Math.floor(stageProgress * EXPERIENCE[stage].lines.length)), displayedBpm, displayedPressure)
           screenDrawAt = t
@@ -438,6 +448,8 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
           materials.forEach(material => material.dispose())
         }
       })
+      audioRef.current?.pause()
+      audioRef.current = null
       physicsPlayer?.dispose()
       displayTexture.dispose()
       displayMaterial.dispose()
@@ -461,6 +473,17 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
   }, [experienceOpen, experienceIndex])
 
 
+  const startExperience = () => {
+    const audio = new Audio('/audio/This%20is%20what%20happens%20right%20before%20you%20faint%20%23medicalfacts%20%23science%20%23fainting.mp3')
+    audio.preload = 'auto'
+    audio.volume = 1
+    audioRef.current = audio
+    void audio.play().catch(error => console.error('Metro narration playback failed:', error))
+    setCanStartExperience(false)
+    setExperienceIndex(0)
+    setExperienceOpen(true)
+  }
+
   return (
     <main aria-label={"Metro FAMILY LIFE · " + babyName} className={"hospital-game metro-game " + (experienceOpen ? "metro-stage-" + experienceIndex : "metro-stage-idle")}>
       <div className="hospital-view metro-view" ref={mountRef} />
@@ -468,7 +491,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
         <div><strong>METRO</strong><span>Estación central · FAMILY LIFE</span></div>
       </header>
       <div className="metro-sign">LÍNEA FAMILIAR <span>·</span> ANDÉN 01</div>
-      {canStartExperience && !experienceOpen && <button className="metro-start-experience" onClick={() => { setCanStartExperience(false); setExperienceIndex(0); setExperienceOpen(true) }}>EXPERIENCIA</button>}
+      {canStartExperience && !experienceOpen && <button className="metro-start-experience" onClick={startExperience}>EXPERIENCIA</button>}
       {experienceOpen && <div className="metro-auto-label">SECUENCIA AUTOMÁTICA · {experienceIndex + 1} / {EXPERIENCE.length}</div>}
     </main>
   )
