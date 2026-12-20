@@ -6,13 +6,13 @@ type MetroSceneProps = { babyName: string; onBack: () => void; onRecovery: () =>
 const STAGE_DURATIONS = [4000, 5000, 4500, 3500, 3500, 12000, 6500]
 
 const EXPERIENCE = [
-  { title: 'HOT', lines: ["You're standing. It's hot.", 'Your heart speeds up.', '127 → 140 BPM'] },
-  { title: 'LEGS', lines: ['Your blood sinks into your legs.', 'Your body should push it back up.', 'Instead, it hits the brakes.', '118 → 82 mmHg'] },
-  { title: 'GREY', lines: ['First you lose colour.', 'Then the edges.'] },
-  { title: 'SILENCE', lines: ['Then the sound.', 'And then your legs.'] },
-  { title: 'FALL', lines: ['The fall does.'] },
-  { title: '12 SEC', lines: ["You're out for about 12 seconds.", '6 in 10 people see or hear things.', "9 in 10 twitch. That's normal.", 'So what wakes you up?'] },
-  { title: 'FLOOR', lines: ['Lying down, blood reaches your brain.', '66 → 122 mmHg', '1 in 3 people faint at least once.', '124 BPM'] }
+  { title: 'MUCHO CALOR', lines: ['Estás de pie dentro del tren.', 'Empiezas a sentir mucho calor.', 'Tu corazón late cada vez más rápido.'] },
+  { title: 'LAS PIERNAS', lines: ['Sientes las piernas pesadas.', 'Te cuesta mantenerte firme.', 'La vista comienza a cambiar.'] },
+  { title: 'LA VISTA', lines: ['Los colores se apagan poco a poco.', 'Los bordes de la pantalla se vuelven grises.'] },
+  { title: 'EL SILENCIO', lines: ['Los sonidos se escuchan lejanos.', 'Todo parece quedar en silencio.'] },
+  { title: 'LA CAÍDA', lines: ['Pierdes el equilibrio.', 'La escena cambia mientras caes.'] },
+  { title: '12 SEGUNDOS', lines: ['La experiencia queda en negro por unos instantes.', 'La pantalla indica que han pasado unos 12 segundos.', 'La escena comienza a volver.'] },
+  { title: 'DESPERTAR', lines: ['Vuelves a estar en el suelo.', 'Poco a poco recuperas la conciencia.', 'Después, la historia continúa en el hospital.'] }
 ]
 
 export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneProps) {
@@ -161,6 +161,11 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     train.position.x = -25
     let trainStopped = false
     let trainArrival = 0
+    let boardingStarted = false
+    let screenShown = false
+    let boardingStart = 0
+    let boardingFrom: THREE.Vector3 | null = null
+    const boardingTo = new THREE.Vector3(0, 1.68, -5.25)
 
     const clock = new THREE.Clock()
     let lastTrainMove = 0
@@ -204,14 +209,33 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
         const speed = 1.6 * delta
         doorLeft.position.x = THREE.MathUtils.damp(doorLeft.position.x, -0.49 - target, speed, delta)
         doorRight.position.x = THREE.MathUtils.damp(doorRight.position.x, 0.49 + target, speed, delta)
+        if (elapsed > 5.5 && !boardingStarted) {
+          boardingStarted = true
+          boardingStart = t
+          boardingFrom = camera.position.clone()
+        }
+        if (boardingStarted && !screenShown && boardingFrom) {
+          const progress = THREE.MathUtils.clamp((t - boardingStart) / 2.8, 0, 1)
+          const eased = progress * progress * (3 - 2 * progress)
+          camera.position.lerpVectors(boardingFrom, boardingTo, eased)
+          lookRef.current.yaw = 0
+          lookRef.current.pitch = 0
+          if (progress >= 1) {
+            screenShown = true
+            window.setTimeout(() => setExperienceOpen(true), 650)
+          }
+        }
         if (closing && train.position.x === 0) lastTrainMove = t
-        if (t - lastTrainMove > 15 && t - trainArrival > 15) {
+        if (t - lastTrainMove > 15 && t - trainArrival > 15 && !boardingStarted) {
           train.position.x = -25
           doorLeft.position.x = -0.49
           doorRight.position.x = 0.49
           trainStopped = false
           trainArrival = 0
           lastTrainMove = t
+          boardingStarted = false
+          screenShown = false
+          boardingFrom = null
         }
       }
 
@@ -326,11 +350,6 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     moveRef.current = { x: 0, y: 0 }
   }
   useEffect(() => {
-    const startTimer = window.setTimeout(() => setExperienceOpen(true), 900)
-    return () => window.clearTimeout(startTimer)
-  }, [])
-
-  useEffect(() => {
     cinematicActiveRef.current = experienceOpen
     cinematicStageRef.current = experienceIndex
     cinematicStageStartedRef.current = performance.now()
@@ -368,12 +387,12 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
       <div className="metro-look-hint">Desliza para mirar · Joystick para caminar</div>
       {experienceOpen && (
         <section className="metro-experience" role="dialog" aria-modal="true" aria-label="Experiencia cinematográfica del metro">
-          <span className="metro-experience-kicker">FAMILY LIFE · EXPERIENCIA ESPECIAL</span>
+          <span className="metro-experience-kicker">PANTALLA DEL TREN · FAMILY LIFE</span>
           <h2>{currentStage.title}</h2>
           <p key={currentStage.title + lineIndex} className="metro-cinematic-caption">{currentStage.lines[lineIndex]}</p>
           <div className="metro-experience-progress"><i style={{ width: ((experienceIndex + 1) / EXPERIENCE.length * 100) + '%' }} /></div>
           <span className="metro-auto-label">REPRODUCCIÓN AUTOMÁTICA · {experienceIndex + 1} / {EXPERIENCE.length}</span>
-          <small>La experiencia continúa automáticamente.</small>
+          <small>Secuencia automática · No necesitas pulsar nada.</small>
         </section>
       )}
     </main>
