@@ -11,9 +11,9 @@ const EXPERIENCE = [
   { title: 'LEGS', lines: ['118 mmHg','114 mmHg','110 mmHg','106 mmHg','102 mmHg','98 mmHg','94 mmHg','90 mmHg','86 mmHg','82 mmHg'] },
   { title: 'GREY', lines: ['First you lose colour','Then the edges'] },
   { title: 'SILENCE', lines: ['Then the sound.','And then your legs.'] },
-  { title: 'FALL', lines: ['The fall does','1 in 3 people faint at least once','PULSE 124 BPM','25%','Lying down, blood reaches your brain'] },
+  { title: 'FALL', lines: ['The last wobble','The vision fades','Falling'] },
   { title: '12 SEC', lines: ["You're out for about 12 seconds",'30%','6 in 10 people','See or hear things','50%','9 in 10','Twitch',"That's normal",'So what wakes you up?','12%'] },
-  { title: 'FLOOR', lines: ['66 mmHg','La presión comienza a recuperarse','122 mmHg','PULSE 124 BPM'] },
+  { title: 'FLOOR', lines: ['The fall does','Lying down, blood reaches your brain','66 mmHg','122 mmHg','PULSE 124 BPM'] },
   { title: 'FINAL', lines: ['Have you ever fainted?'] }
 ]
 
