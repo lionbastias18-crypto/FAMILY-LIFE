@@ -4,7 +4,8 @@ import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 
 type MetroSceneProps = { babyName: string; onRecovery: () => void }
 
-const STAGE_DURATIONS = [7000, 8000, 6000, 7000, 5000, 14000, 14000, 6500]
+const STAGE_DURATIONS = [7120, 8660, 5640, 6880, 5140, 14100, 13760, 1640]
+const STAGE_AUDIO_TIMES = [0, 7.12, 15.78, 21.42, 28.30, 33.44, 47.54, 61.30, 62.94]
 
 const EXPERIENCE = [
   { title: 'HOT', lines: ['127 BPM','128 BPM','129 BPM','130 BPM','131 BPM','132 BPM','133 BPM','134 BPM','135 BPM','136 BPM','137 BPM','138 BPM','139 BPM','140 BPM'] },
@@ -272,7 +273,8 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
         const stage = cinematicStageRef.current
         const stageStart = cinematicStageStartedRef.current
         const elapsedStage = Math.max(0, performance.now() - stageStart)
-        const stageProgress = THREE.MathUtils.clamp(elapsedStage / STAGE_DURATIONS[stage], 0, 1)
+        const audioTime = audioRef.current?.currentTime ?? 0
+        const stageProgress = THREE.MathUtils.clamp((audioTime - STAGE_AUDIO_TIMES[stage]) / Math.max(0.01, STAGE_AUDIO_TIMES[stage + 1] - STAGE_AUDIO_TIMES[stage]), 0, 1)
         if (stage === 0) displayedBpm = 127 + Math.min(13, Math.floor(stageProgress * 14))
         if (stage >= 4) displayedBpm = 124
         if (stage === 1) displayedPressure = 118 - Math.min(36, Math.floor(stageProgress * 37))
@@ -361,7 +363,8 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       camera.rotation.x = lookRef.current.pitch
       if (cinematicActiveRef.current) {
         const phase = cinematicStageRef.current
-        const phaseProgress = THREE.MathUtils.clamp((performance.now() - cinematicStageStartedRef.current) / STAGE_DURATIONS[phase], 0, 1)
+        const phaseAudioTime = audioRef.current?.currentTime ?? 0
+        const phaseProgress = THREE.MathUtils.clamp((phaseAudioTime - STAGE_AUDIO_TIMES[phase]) / Math.max(0.01, STAGE_AUDIO_TIMES[phase + 1] - STAGE_AUDIO_TIMES[phase]), 0, 1)
         if (phase <= 1) {
           passengerPivot.position.y = 0.96
           passengerPivot.rotation.z = Math.sin(t * (phase === 0 ? 2.2 : 4.2)) * (phase === 0 ? 0.025 : 0.07)
@@ -372,8 +375,8 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
           passengerPivot.position.y = THREE.MathUtils.lerp(0.76, 0.36, phase === 4 ? phaseProgress : 1)
           passengerPivot.rotation.z = THREE.MathUtils.lerp(0, Math.PI / 2, phase === 4 ? phaseProgress : 1)
         }
-        const elapsed = performance.now() - cinematicStageStartedRef.current
-        const progress = THREE.MathUtils.clamp(elapsed / STAGE_DURATIONS[phase], 0, 1)
+        const elapsed = (audioRef.current?.currentTime ?? 0) - STAGE_AUDIO_TIMES[phase]
+        const progress = THREE.MathUtils.clamp(elapsed / Math.max(0.01, STAGE_AUDIO_TIMES[phase + 1] - STAGE_AUDIO_TIMES[phase]), 0, 1)
         if (phase === 0) camera.position.y = 1.68 + Math.sin(t * 9) * 0.025
         if (phase === 1) camera.position.y = 1.62 - progress * 0.12
         if (phase === 2 || phase === 3) camera.position.y = 1.48
