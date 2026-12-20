@@ -49,7 +49,7 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
     block(scene, .12, 2.2, .12, white, -6.9, 3.25, -4.8)
     block(scene, .12, 2.2, .12, white, -3.7, 3.25, -4.8)
 
-    // Hospital bed: mother is visibly lying flat on the mattress.
+    // Hospital bed: the baby protagonist is visibly lying flat on the mattress.
     const bed = new THREE.Group()
     bed.position.set(-1.6, 0, .4)
     scene.add(bed)
@@ -93,25 +93,14 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
     block(crib, .1, .65, 1.1, white, -.82, 1.18, 0)
     block(crib, .1, .65, 1.1, white, .82, 1.18, 0)
     block(crib, 1.25, .12, .82, mat('#f7f0e8'), 0, .96, 0)
-    const baby = new THREE.Group()
-    baby.position.set(0, 1.12, 0)
-    crib.add(baby)
-    const babyBody = new THREE.Mesh(new THREE.CapsuleGeometry(.13, .3, 4, 9), pink)
-    babyBody.rotation.z = Math.PI / 2
-    babyBody.position.set(.1, .04, 0)
-    baby.add(babyBody)
-    const babyHead = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 10), skin)
-    babyHead.position.set(-.2, .1, 0)
-    baby.add(babyHead)
-    const babyBlanket = new THREE.Mesh(new THREE.BoxGeometry(.72, .12, .52), mat('#e7d9ed'))
-    babyBlanket.position.set(.2, .13, 0)
-    baby.add(babyBlanket)
+    // La cuna queda vacía: el único personaje bebé es el protagonista de la camilla.
+    block(crib, 1.25, .12, .82, mat('#e7d9ed'), 0, 1.04, 0)
     for (const x of [-.5, .5]) {
       const foot = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .65, 8), wood)
       foot.position.set(x, .35, 0); crib.add(foot)
     }
 
-    // Father sitting beside the bed, keeping watch over mother and newborn.
+    // Father sitting beside the bed, accompanying the protagonist.
     const dad = new THREE.Group()
     dad.position.set(-4.1, 0, 2.1)
     scene.add(dad)
@@ -169,7 +158,6 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
       if (!active) return
       frame = requestAnimationFrame(animate)
       const t = clock.getElapsedTime()
-      baby.position.y = 1.12 + Math.sin(t * 1.4) * .018
       renderer.render(scene, camera)
     }
     animate()
@@ -197,7 +185,7 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
         <div><strong>HOSPITAL</strong><span>Recuperación · FAMILY LIFE</span></div>
       </header>
       <section className="recovery-message">
-        <span>FAMILY LIFE · RECUPERACIÓN</span>
+        <span>FAMILY LIFE · RECUPERACIÓN DE {babyName}</span>
         <h2>Todo está bien.</h2>
         <p>Tú estás descansando en la camilla. Mamá y papá están contigo.</p>
       </section>
