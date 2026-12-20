@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 
 type RecoverySceneProps = { babyName: string; onBackHome: () => void }
 
 export default function RecoveryScene({ babyName, onBackHome }: RecoverySceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
+  const [showFinalQuestion, setShowFinalQuestion] = useState(false)
 
   useEffect(() => {
     const mount = mountRef.current
@@ -163,6 +164,7 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
     const observer = new ResizeObserver(resize)
     observer.observe(mount)
     const recoveryStarted = performance.now()
+    const finalQuestionTimer = window.setTimeout(() => setShowFinalQuestion(true), 12000)
     const animate = () => {
       if (!active) return
       frame = requestAnimationFrame(animate)
@@ -203,6 +205,7 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
     animate()
     return () => {
       active = false
+      window.clearTimeout(finalQuestionTimer)
       cancelAnimationFrame(frame)
       observer.disconnect()
       scene.traverse(object => {
@@ -230,7 +233,7 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
         <span>FAMILY LIFE · RECUPERACIÓN DE {babyName}</span>
         <h2>Todo está bien.</h2>
         <p>Tú estás descansando en la camilla. Mamá y papá están contigo.</p>
-        <strong className="recovery-final-question">Have you ever fainted?</strong>
+        {showFinalQuestion && <strong className="recovery-final-question">Have you ever fainted?</strong>}
       </section>
     </main>
   )
