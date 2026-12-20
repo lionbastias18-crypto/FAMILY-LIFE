@@ -128,7 +128,7 @@ jobs:
       - name: Upload signed APK artifact
         uses: actions/upload-artifact@v5
         with:
-          name: FAMILY-LIFE-release-apk-${{ github.run_number }}-${{ github.sha }}
+          name: FAMILY-LIFE-${{ github.run_id }}-attempt-${{ github.run_attempt }}
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
