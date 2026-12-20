@@ -236,7 +236,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       ring.scale.set(1 + Math.sin(i) * 0.12, 1 + Math.cos(i) * 0.12, 1)
       neonTunnel.add(ring)
     }
-    const tunnelLights = [0x9a5cff, 0x54dfff, 0xff72d2].map((color, i) => {
+    ;[0x9a5cff, 0x54dfff, 0xff72d2].forEach((color, i) => {
       const light = new THREE.PointLight(color, 2.1, 15)
       light.position.set((i - 1) * 2.1, (i % 2 ? 1.8 : -1.6), -7 - i * 7)
       neonTunnel.add(light)
