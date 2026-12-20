@@ -115,6 +115,8 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     box(train, 19, 0.22, 2.62, trainMat, 0, 0.18, -5.6)
     box(train, 19, 0.22, 2.62, trainMat, 0, 3.72, -5.6)
     box(train, 19, 3.35, 0.18, trainMat, 0, 1.95, -6.82)
+    // Mamparo frontal real: la pantalla queda fijada a una superficie y no flotando.
+    box(train, 0.18, 3.35, 2.62, trainMat, 9.5, 1.95, -5.6)
     box(train, 7.2, 3.35, 0.18, trainMat, -5.9, 1.95, -4.30)
     box(train, 7.2, 3.35, 0.18, trainMat, 5.9, 1.95, -4.30)
     box(train, 19.05, 0.48, 2.7, redMat, 0, 0.82, -5.6)
@@ -163,6 +165,31 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     }
     const passengerPivot = passenger
 
+    // Interior mejorado: pasamanos, barras de sujeción y luminarias lineales de bajo coste.
+    const railMat = mat('#aeb9bd',0.34,0.72)
+    for (const x of [-7.8,-5.2,-2.6,0,2.6,5.2,7.8]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.045,2.35,7),railMat)
+      pole.position.set(x,2.0,-5.55)
+      train.add(pole)
+      const grip = new THREE.Mesh(new THREE.TorusGeometry(0.13,0.025,5,10),yellowMat)
+      grip.position.set(x,3.02,-5.55)
+      train.add(grip)
+    }
+    for (const x of [-6,0,6]) {
+      const lampPanel = box(train,2.25,0.055,0.32,trimMat,x,3.56,-5.55)
+      lampPanel.userData.noCollision = true
+      const interiorLamp = new THREE.PointLight(0xd9f1ff,0.42,5)
+      interiorLamp.position.set(x,3.25,-5.55)
+      train.add(interiorLamp)
+    }
+    // Molduras de ventanas y franjas de seguridad junto a las puertas.
+    for (let x=-8.1;x<=8.1;x+=2.7) {
+      box(train,1.94,0.075,0.07,trimMat,x,3.02,-4.2)
+      box(train,1.94,0.075,0.07,trimMat,x,1.82,-4.2)
+    }
+    box(train,0.08,2.42,0.08,yellowMat,-1.02,1.95,-4.18)
+    box(train,0.08,2.42,0.08,yellowMat,1.02,1.95,-4.18)
+
     // Pantalla informativa 3D dentro del vagón (CanvasTexture, no overlay HTML).
     const displayCanvas = document.createElement('canvas')
     displayCanvas.width = 1024
@@ -172,8 +199,8 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     displayTexture.colorSpace = THREE.SRGBColorSpace
     const displayMaterial = new THREE.MeshBasicMaterial({ map: displayTexture })
     const display = new THREE.Mesh(new THREE.PlaneGeometry(3.25, 1.62), displayMaterial)
-    // Panel montado en el mamparo delantero del vagón y orientado hacia el interior.
-    display.position.set(8.75, 2.65, -5.6)
+    // Panel montado sobre el mamparo frontal x=9.5 y orientado hacia el interior.
+    display.position.set(9.39, 2.65, -5.6)
     display.rotation.y = -Math.PI / 2
     train.add(display)
     const bloodCells = new THREE.Group()
@@ -221,9 +248,15 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       displayContext.fillText('SIMULACIÓN NARRATIVA', 48, 450)
       displayTexture.needsUpdate = true
     }
-    const headlight = new THREE.PointLight(0xffe5b7, 0.55, 7)
+    const headlight = new THREE.PointLight(0xffe5b7, 0.8, 9)
     headlight.position.set(9.3, 2.1, -4.2)
     train.add(headlight)
+    const frontMarker = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.24,0.48),new THREE.MeshBasicMaterial({color:'#dff7ff'}))
+    frontMarker.position.set(9.36,1.25,-4.55)
+    train.add(frontMarker)
+    const rearMarker = new THREE.Mesh(new THREE.BoxGeometry(0.12,0.24,0.48),new THREE.MeshBasicMaterial({color:'#ff6c68'}))
+    rearMarker.position.set(-9.36,1.25,-4.55)
+    train.add(rearMarker)
     train.position.x = -25
     let screenDrawAt = 0
     let physicsPlayer: RapierPlayer | null = null
