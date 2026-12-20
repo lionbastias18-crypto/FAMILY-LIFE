@@ -508,3 +508,9 @@ h1 span { color: #f4bd7e; }
   42% { filter:brightness(.58) grayscale(.8) saturate(.25); }
   100% { filter:brightness(1) grayscale(0) saturate(1); }
 }
+
+
+/* 12 SEC: conservar los colores del tren y los glóbulos rojos durante la escena. */
+.metro-stage-5 .metro-view canvas { filter: saturate(1.35) contrast(1.08) brightness(1); }
+.metro-auto-label { position:absolute; left:50%; bottom:max(12px,env(safe-area-inset-bottom)); transform:translateX(-50%); padding:7px 12px; border:1px solid #ffffff45; border-radius:999px; background:#071522bb; color:#d9f5ff; font-size:9px; letter-spacing:1px; pointer-events:none; white-space:nowrap; }
+.recovery-final-question { display:block; margin-top:10px; color:#526f87; font-size:clamp(13px,3vw,17px); letter-spacing:.3px; }
