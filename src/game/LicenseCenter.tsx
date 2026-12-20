@@ -1,5 +1,3 @@
-import React from 'react'
-
 type LicenseCenterProps = { onBack: () => void }
 
 type LicenseRecord = { id: string; title: string; scope: string; details: string; status: string }
