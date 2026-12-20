@@ -235,6 +235,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     let boardingStart = 0
     let boardingFrom: THREE.Vector3 | null = null
     const boardingTo = new THREE.Vector3(0, 1.68, -5.25)
+    const trainForwardYaw = -Math.PI / 2
 
     const clock = new THREE.Clock()
     let lastTrainMove = 0
@@ -320,8 +321,9 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
           const eased = progress * progress * (3 - 2 * progress)
           camera.position.lerpVectors(boardingFrom, boardingTo, eased)
           camera.position.y += Math.sin(progress * Math.PI * 18) * 0.025 * (1 - progress)
-          lookRef.current.yaw = 0
+          lookRef.current.yaw = trainForwardYaw
           lookRef.current.pitch = 0
+          physicsPlayer?.teleport(camera.position.x, camera.position.y, camera.position.z)
           if (progress >= 1) {
             screenShown = true
             if (babyName.trim()) setCanStartExperience(true)
@@ -355,7 +357,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       }
       camera.position.y = 1.68
       camera.rotation.order = 'YXZ'
-      camera.rotation.y = yaw
+      camera.rotation.y = yaw + (cinematicActiveRef.current ? trainForwardYaw : 0)
       camera.rotation.x = lookRef.current.pitch
       if (cinematicActiveRef.current) {
         const phase = cinematicStageRef.current
@@ -385,17 +387,18 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
         }
         if (phase === 5) {
           camera.position.y = 0.68
-          camera.rotation.y = yaw + progress * Math.PI * 2
+          const turnWindow = THREE.MathUtils.smoothstep(progress, 0.46, 0.50) * (1 - THREE.MathUtils.smoothstep(progress, 0.60, 0.64))
+          camera.rotation.y = yaw + trainForwardYaw + turnWindow * Math.PI * 2
           camera.rotation.x = -0.12
         }
         if (phase === 6) {
           camera.position.y = THREE.MathUtils.lerp(0.68, 1.15, progress)
-          camera.rotation.y = yaw
+          camera.rotation.y = yaw + trainForwardYaw
           camera.rotation.x = THREE.MathUtils.lerp(-0.12, 0, progress)
         }
         if (phase === 7) {
           camera.position.y = 1.15
-          camera.rotation.y = yaw
+          camera.rotation.y = yaw + trainForwardYaw
           camera.rotation.x = 0
         }
       }
@@ -463,14 +466,36 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     cinematicActiveRef.current = experienceOpen
     cinematicStageRef.current = experienceIndex
     cinematicStageStartedRef.current = performance.now()
-    if (!experienceOpen) return
-    const duration = STAGE_DURATIONS[experienceIndex]
-    const advance = window.setTimeout(() => {
-      if (experienceIndex < EXPERIENCE.length - 1) setExperienceIndex(index => index + 1)
-      else { setExperienceOpen(false); onRecoveryRef.current() }
-    }, duration)
-    return () => window.clearTimeout(advance)
   }, [experienceOpen, experienceIndex])
+
+  // El audio original es el único reloj de la cinemática. Los cortes usan
+  // las entradas reales de la narración para que texto, cámara y efectos no se desfasen.
+  useEffect(() => {
+    if (!experienceOpen) return
+    const audio = audioRef.current
+    if (!audio) return
+    const boundaries = [0, 7.12, 15.78, 21.42, 28.30, 33.44, 47.54, 61.30]
+    const syncStage = () => {
+      const time = audio.currentTime
+      let next = 0
+      for (let i = boundaries.length - 1; i >= 0; i--) {
+        if (time >= boundaries[i]) { next = i; break }
+      }
+      setExperienceIndex(current => current === next ? current : next)
+    }
+    const interval = window.setInterval(syncStage, 40)
+    const finish = () => {
+      window.clearInterval(interval)
+      setExperienceOpen(false)
+      onRecoveryRef.current()
+    }
+    audio.addEventListener('ended', finish, { once: true })
+    syncStage()
+    return () => {
+      window.clearInterval(interval)
+      audio.removeEventListener('ended', finish)
+    }
+  }, [experienceOpen])
 
 
   const startExperience = () => {
@@ -478,7 +503,7 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     audio.preload = 'auto'
     audio.volume = 1
     audioRef.current = audio
-    void audio.play().catch(error => console.error('Metro narration playback failed:', error))
+    void audio.play().catch(error => { console.error('Metro narration playback failed:', error); setExperienceOpen(false) })
     setCanStartExperience(false)
     setExperienceIndex(0)
     setExperienceOpen(true)
