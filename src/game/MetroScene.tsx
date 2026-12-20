@@ -20,6 +20,7 @@ const EXPERIENCE = [
 export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const beepContextRef = useRef<AudioContext | null>(null)
   const moveRef = useRef({ x: 0, y: 0 })
   const cinematicStageRef = useRef(0)
   const cinematicActiveRef = useRef(false)
@@ -525,6 +526,10 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       })
       audioRef.current?.pause()
       audioRef.current = null
+      if (beepContextRef.current) {
+        void beepContextRef.current.close()
+        beepContextRef.current = null
+      }
       physicsPlayer?.dispose()
       displayTexture.dispose()
       displayMaterial.dispose()
@@ -538,6 +543,25 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     cinematicActiveRef.current = experienceOpen
     cinematicStageRef.current = experienceIndex
     cinematicStageStartedRef.current = performance.now()
+  }, [experienceOpen, experienceIndex])
+
+  // Pitido breve y suave al entrar en SILENCE, sincronizado con la narración.
+  useEffect(() => {
+    const context = beepContextRef.current
+    if (!experienceOpen || experienceIndex !== 3 || !context) return
+    if (context.state === 'suspended') void context.resume()
+    const oscillator = context.createOscillator()
+    const gain = context.createGain()
+    oscillator.type = 'sine'
+    oscillator.frequency.value = 880
+    gain.gain.setValueAtTime(0.0001, context.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.075, context.currentTime + 0.08)
+    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 1.35)
+    oscillator.connect(gain)
+    gain.connect(context.destination)
+    oscillator.start()
+    oscillator.stop(context.currentTime + 1.4)
+    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect() }
   }, [experienceOpen, experienceIndex])
 
   // El audio original es el único reloj de la cinemática. Los cortes usan
@@ -575,6 +599,10 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
     audio.preload = 'auto'
     audio.volume = 1
     audioRef.current = audio
+    if (typeof window.AudioContext !== 'undefined') {
+      if (!beepContextRef.current || beepContextRef.current.state === 'closed') beepContextRef.current = new window.AudioContext()
+      if (beepContextRef.current.state === 'suspended') void beepContextRef.current.resume()
+    }
     void audio.play().catch(error => { console.error('Metro narration playback failed:', error); setExperienceOpen(false) })
     setCanStartExperience(false)
     setExperienceIndex(0)
