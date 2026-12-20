@@ -4,7 +4,6 @@ import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 
 type MetroSceneProps = { babyName: string; onRecovery: () => void }
 
-const STAGE_DURATIONS = [7120, 8660, 5640, 6880, 5140, 14100, 13760, 1640]
 const STAGE_AUDIO_TIMES = [0, 7.12, 15.78, 21.42, 28.30, 33.44, 47.54, 61.30, 62.94]
 
 const EXPERIENCE = [
@@ -271,8 +270,6 @@ export default function MetroScene({ babyName, onRecovery }: MetroSceneProps) {
       const t = clock.elapsedTime
       if (cinematicActiveRef.current) {
         const stage = cinematicStageRef.current
-        const stageStart = cinematicStageStartedRef.current
-        const elapsedStage = Math.max(0, performance.now() - stageStart)
         const audioTime = audioRef.current?.currentTime ?? 0
         const stageProgress = THREE.MathUtils.clamp((audioTime - STAGE_AUDIO_TIMES[stage]) / Math.max(0.01, STAGE_AUDIO_TIMES[stage + 1] - STAGE_AUDIO_TIMES[stage]), 0, 1)
         if (stage === 0) displayedBpm = 127 + Math.min(13, Math.floor(stageProgress * 14))
