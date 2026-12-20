@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import * as THREE from 'three'
+import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 
 type MetroSceneProps = { babyName: string; onBack: () => void; onRecovery: () => void }
 
@@ -116,7 +117,8 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     box(train, 19, 0.22, 2.62, trainMat, 0, 0.18, -5.6)
     box(train, 19, 0.22, 2.62, trainMat, 0, 3.72, -5.6)
     box(train, 19, 3.35, 0.18, trainMat, 0, 1.95, -6.82)
-    box(train, 19, 3.35, 0.18, trainMat, 0, 1.95, -4.30)
+    box(train, 7.2, 3.35, 0.18, trainMat, -5.9, 1.95, -4.30)
+    box(train, 7.2, 3.35, 0.18, trainMat, 5.9, 1.95, -4.30)
     box(train, 19.05, 0.48, 2.7, redMat, 0, 0.82, -5.6)
     box(train, 18.8, 0.12, 2.72, trimMat, 0, 3.52, -5.6)
     for (let x = -8.1; x <= 8.1; x += 2.7) {
@@ -125,6 +127,8 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     }
     const doorLeft = box(train, 0.92, 2.35, 0.08, trainMat, -0.49, 1.95, -4.2)
     const doorRight = box(train, 0.92, 2.35, 0.08, trainMat, 0.49, 1.95, -4.2)
+    doorLeft.userData.noCollision = true
+    doorRight.userData.noCollision = true
     box(train, 0.1, 2.4, 0.1, darkMat, 0, 1.95, -4.17)
     for (let x = -7.2; x <= 7.2; x += 2.4) {
       box(train, 0.16, 0.75, 0.16, darkMat, x, 0.25, -5.6)
@@ -172,6 +176,27 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     const display = new THREE.Mesh(new THREE.PlaneGeometry(3.25, 1.62), displayMaterial)
     display.position.set(0, 2.65, -6.70)
     train.add(display)
+    const bloodCells = new THREE.Group()
+    train.add(bloodCells)
+    const bloodCellMaterial = new THREE.MeshStandardMaterial({ color: '#c92338', roughness: .48, emissive: '#5b0715' })
+    const bloodCellMeshes: THREE.Mesh[] = []
+    for (let i = 0; i < 22; i++) {
+      const cell = new THREE.Mesh(new THREE.SphereGeometry(.13, 10, 8), bloodCellMaterial)
+      cell.scale.set(1.55, .72, 1)
+      cell.position.set(Math.sin(i * 2.4) * 7.8, .7 + (i % 5) * .55, -4.8 - ((i * 7) % 18) * .1)
+      bloodCells.add(cell)
+      bloodCellMeshes.push(cell)
+    }
+    bloodCells.visible = false
+    const colorLights = [
+      new THREE.PointLight(0x9a5cff, 1.8, 13),
+      new THREE.PointLight(0x56dfff, 1.8, 13),
+      new THREE.PointLight(0x64f09a, 1.8, 13)
+    ]
+    colorLights[0].position.set(-5, 2.5, -5.5)
+    colorLights[1].position.set(0, 2.5, -5.5)
+    colorLights[2].position.set(5, 2.5, -5.5)
+    colorLights.forEach(light => train.add(light))
     const drawDisplay = (stage: number, line: number, bpm: number, pressure: number) => {
       displayContext.fillStyle = '#071522'
       displayContext.fillRect(0, 0, 1024, 512)
@@ -201,6 +226,8 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
     train.add(headlight)
     train.position.x = -25
     let screenDrawAt = 0
+    let physicsPlayer: RapierPlayer | null = null
+    let physicsStarting = false
     let displayedBpm = 127
     let displayedPressure = 118
     let trainStopped = false
@@ -257,7 +284,16 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
       }
       if (!trainStopped) {
         train.position.x = Math.min(0, train.position.x + delta * 4.2)
-        if (train.position.x >= 0) { trainStopped = true; trainArrival = t }
+        if (train.position.x >= 0) {
+          trainStopped = true
+          trainArrival = t
+          if (!physicsStarting) {
+            physicsStarting = true
+            void createRapierPlayer(scene, camera, { minX: -21.5, maxX: 21.5, minZ: -11.5, maxZ: 11.5 }, { ignoreSpawnOverlapRadius: 1.1 })
+              .then(player => { if (active) physicsPlayer = player; else player.dispose() })
+              .catch(error => console.error('Metro physics initialization failed:', error))
+          }
+        }
       } else {
         const elapsed = t - trainArrival
         const opening = elapsed > 2.5 && elapsed < 5.5
@@ -301,10 +337,13 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
       const sideways = moveRef.current.x
       const direction = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw))
       const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw))
-      camera.position.addScaledVector(direction, forward * delta * 3.2)
-      camera.position.addScaledVector(right, sideways * delta * 3.2)
-      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -21.5, 21.5)
-      camera.position.z = THREE.MathUtils.clamp(camera.position.z, -11.5, 11.5)
+      const moveX = (direction.x * forward + right.x * sideways) * delta * 3.2
+      const moveZ = (direction.z * forward + right.z * sideways) * delta * 3.2
+      if (physicsPlayer && !cinematicActiveRef.current) physicsPlayer.move(moveX, moveZ)
+      else if (!physicsPlayer) {
+        camera.position.x = THREE.MathUtils.clamp(camera.position.x + moveX, -21.5, 21.5)
+        camera.position.z = THREE.MathUtils.clamp(camera.position.z + moveZ, -11.5, 11.5)
+      }
       camera.position.y = 1.68
       camera.rotation.order = 'YXZ'
       camera.rotation.y = yaw
@@ -351,6 +390,8 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
           camera.rotation.x = 0
         }
       }
+      bloodCells.visible = cinematicActiveRef.current && cinematicStageRef.current === 5
+      if (bloodCells.visible) bloodCellMeshes.forEach((cell, index) => { cell.position.x = Math.sin(t * .65 + index * 1.7) * (2.4 + index % 5); cell.position.y = .65 + (index % 5) * .48 + Math.sin(t * 1.3 + index) * .16; cell.rotation.z += delta * .5 })
       if (cinematicActiveRef.current && cinematicStageRef.current === 5) {
         const glow = (Math.sin(t * 2.1) + 1) * 0.5
         scene.background = new THREE.Color().setRGB(0.08 + glow * 0.12, 0.12 + glow * 0.18, 0.22 + glow * 0.2)
@@ -398,8 +439,10 @@ export default function MetroScene({ babyName, onBack, onRecovery }: MetroSceneP
           materials.forEach(material => material.dispose())
         }
       })
+      physicsPlayer?.dispose()
       displayTexture.dispose()
       displayMaterial.dispose()
+      bloodCellMaterial.dispose()
       renderer.dispose()
       if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement)
     }
