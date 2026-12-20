@@ -6,9 +6,10 @@ import ShoppingDistrictScene from './game/ShoppingDistrictScene'
 import HospitalDepartureScene from './game/HospitalDepartureScene'
 import MetroScene from './game/MetroScene'
 import RecoveryScene from './game/RecoveryScene'
+import LicenseCenter from './game/LicenseCenter'
 import { scheduleBirthdayReminders } from './birthdayNotifications'
 
-type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district' | 'metro' | 'recovery'
+type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district' | 'metro' | 'recovery' | 'licenses'
 
 function BirthdayCelebration({ onClose }: { onClose: () => void }) {
   return (
@@ -43,7 +44,7 @@ export default function App() {
   const [scene, setScene] = useState<GameScene>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('family-life-progress-v1') || 'null')
-      if (saved?.scene && ['hospital','departure','home','market','district','metro','recovery'].includes(saved.scene)) return saved.scene === 'departure' ? 'home' : saved.scene as GameScene
+      if (saved?.scene && ['hospital','departure','home','market','district','metro','recovery','licenses'].includes(saved.scene)) return saved.scene === 'departure' ? 'home' : saved.scene as GameScene
     } catch { /* Start at the menu when the save is invalid. */ }
     return 'menu'
   })
