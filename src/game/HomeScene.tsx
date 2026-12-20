@@ -142,6 +142,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   type DaughterNeeds = { hunger:number; happiness:number; energy:number; thirst:number; hygiene:number; preparedBottle:boolean; mealsPrepared:number }
   const [babyCare, setBabyCare] = useState<DaughterNeeds>(() => { const defaults:DaughterNeeds={hunger:58,happiness:76,energy:82,thirst:90,hygiene:90,preparedBottle:false,mealsPrepared:0}; try { return { ...defaults, ...(JSON.parse(localStorage.getItem('family-life-baby-care-v1') || '{}')) } } catch { return defaults } })
   const [tableMealServed, setTableMealServed] = useState(false)
+  const [dirtyDishes, setDirtyDishes] = useState(false)
   const [bathing, setBathing] = useState(false)
   const [playerPerspective, setPlayerPerspective] = useState<'mother'|'daughter'>('mother')
   const [cameraMode, setCameraMode] = useState<'first'|'third-back'|'third-front'>('first')
@@ -231,6 +232,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
   const eatTableMeal = () => {
     if(!tableMealServed){setMessage('Primero sirve una comida en la mesa.');return}
     setTableMealServed(false)
+    setDirtyDishes(true)
     setBabyCare(v=>({...v,mealsPrepared:Math.max(0,v.mealsPrepared-1),hunger:Math.min(100,v.hunger+24),happiness:Math.min(100,v.happiness+8)}))
     setMessage('😋 ¡Comida terminada! La familia disfrutó su plato.')
     playHomeSound(720)
@@ -240,14 +242,14 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     applianceLock.current=true
     setApplianceBusy(appliance)
     const actions:Record<typeof appliance,{start:string;done:string;tone:number}> = {
-      sink:{start:'🚰 Abriendo el grifo y lavando los platos…',done:'🫧 ¡Platos limpios! La zona del lavaplatos quedó ordenada.',tone:590},
-      microwave:{start:'📡 Calentando la comida en el microondas…',done:'🍲 ¡La comida está caliente y lista para servir!',tone:680},
-      oven:{start:'🔥 Precalentando el horno y horneando…',done:'🥧 ¡Horneado terminado! El horno está listo para otro uso.',tone:740},
+      sink:{start:'🚰 Lavando los platos usados…',done:dirtyDishes?'🫧 ¡Platos limpios! La cocina quedó ordenada.':'🫧 El lavaplatos está limpio; todavía no hay platos usados.',tone:590},
+      microwave:{start:'📡 Revisando y calentando la comida…',done:babyCare.mealsPrepared>0?'🍲 ¡La porción está caliente y lista para servir!':'El microondas está listo, pero primero prepara una porción.',tone:680},
+      oven:{start:'🔥 Encendiendo el horno…',done:'🔥 El horno alcanzó la temperatura. Ahora puedes cocinar una receta.',tone:740},
       fridge:{start:'🧊 Revisando el refrigerador…',done:`🧊 Refrigerador: ${pantryCount} unidades de alimentos guardadas en la despensa.`,tone:520}
     }
     setMessage(actions[appliance].start)
     playHomeSound(460)
-    window.setTimeout(()=>{applianceLock.current=false;setApplianceBusy(null);setMessage(actions[appliance].done);playHomeSound(actions[appliance].tone)},2200)
+    window.setTimeout(()=>{applianceLock.current=false;setApplianceBusy(null);setMessage(actions[appliance].done);if(appliance==='sink')setDirtyDishes(false);if(appliance==='microwave'&&babyCare.mealsPrepared>0)setMessage('🍲 La comida está caliente. Puedes servirla en la mesa.');playHomeSound(actions[appliance].tone)},2200)
   }
   useEffect(()=>{window.dispatchEvent(new CustomEvent('family-life-table-meal',{detail:{served:tableMealServed}}))},[tableMealServed])
   const requestFamilyInteraction = (action:'carry'|'milk'|'play-mom'|'play-dad') => window.dispatchEvent(new CustomEvent('family-life-family-interaction',{detail:{action}}))
@@ -1209,10 +1211,11 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         motherReturnPosition.copy(camera.position); motherReturnYaw=yaw; motherReturnPitch=pitch
         const age=calendarRef.current.daughterAge
         const eyeHeight=age===0?0.72:age<=2?0.92:age<=5?1.08:age<=12?1.28:1.5
-        const spawn={x:-4.45,z:-4.0}
+        // POV de bebé: la cámara aparece dentro del colchón de la cuna, no junto a la puerta.
+        const spawn={x:-5.3,z:-4.7}
         daughterPerspective=true; sitting=null; lying=false; sleeping=false; crouching=false
         physicsPlayer?.setCrouching(false)
-        teleportPlayer(spawn.x,eyeHeight,spawn.z); yaw=0; pitch=0
+        teleportPlayer(spawn.x,Math.max(1.02,eyeHeight),spawn.z); yaw=0; pitch=-0.08
         setMessage('👧 Ahora controlas a '+babyName+'. Explora la casa desde su altura.')
       } else if(requested==='mother' && daughterPerspective){
         daughterPerspective=false
