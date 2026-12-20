@@ -61,24 +61,27 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(.055, .07, .72, 8), dark)
       leg.position.set(x, .35, z); bed.add(leg)
     }
-    const mother = new THREE.Group()
-    mother.position.set(-.15, 1.14, 0)
-    bed.add(mother)
-    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.36, 1.12, 4, 10), pink)
-    torso.rotation.z = Math.PI / 2
-    torso.position.set(.15, .02, 0)
-    mother.add(torso)
-    const head = new THREE.Mesh(new THREE.SphereGeometry(.29, 14, 12), skin)
-    head.position.set(-.82, .1, 0)
-    mother.add(head)
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8, 0, Math.PI * 2, 0, Math.PI * .58), dark)
-    hair.position.set(-.86, .19, 0)
-    mother.add(hair)
-    const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.45, .16, 1.18), blue)
-    blanket.position.set(.62, .23, 0)
-    mother.add(blanket)
-    // Pillow under the mother's head.
-    block(bed, .78, .18, .9, white, -1.0, 1.08, 0)
+    // El protagonista es la bebé/niña: ella descansa horizontalmente en la camilla.
+    // No se coloca una segunda mamá en la cama.
+    const patient = new THREE.Group()
+    patient.position.set(-.15, 1.12, 0)
+    patient.scale.setScalar(.82)
+    bed.add(patient)
+    const patientBody = new THREE.Mesh(new THREE.CapsuleGeometry(.22, .62, 4, 9), pink)
+    patientBody.rotation.z = Math.PI / 2
+    patientBody.position.set(.12, .02, 0)
+    patient.add(patientBody)
+    const patientHead = new THREE.Mesh(new THREE.SphereGeometry(.24, 14, 12), skin)
+    patientHead.position.set(-.48, .1, 0)
+    patient.add(patientHead)
+    const patientHair = new THREE.Mesh(new THREE.SphereGeometry(.245, 12, 8, 0, Math.PI * 2, 0, Math.PI * .52), dark)
+    patientHair.position.set(-.52, .18, 0)
+    patient.add(patientHair)
+    const patientBlanket = new THREE.Mesh(new THREE.BoxGeometry(.82, .14, .72), blue)
+    patientBlanket.position.set(.35, .18, 0)
+    patient.add(patientBlanket)
+    // Almohada bajo la cabeza del protagonista.
+    block(bed, .62, .16, .72, white, -.72, 1.08, 0)
 
     // Newborn in a small bassinet directly beside the bed.
     const crib = new THREE.Group()
@@ -196,7 +199,7 @@ export default function RecoveryScene({ babyName, onBackHome }: RecoveryScenePro
       <section className="recovery-message">
         <span>FAMILY LIFE · RECUPERACIÓN</span>
         <h2>Todo está bien.</h2>
-        <p>Mamá descansa en la camilla. {babyName} está junto a ella y papá las acompaña.</p>
+        <p>Tú estás descansando en la camilla. Mamá y papá están contigo.</p>
       </section>
     </main>
   )
