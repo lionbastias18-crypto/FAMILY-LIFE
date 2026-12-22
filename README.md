@@ -9,6 +9,18 @@ FAMILY-LIFE is a 3D family-life simulation for Android and web. The player can e
 - Capacitor for Android packaging
 - GitHub Actions for debug APK builds
 
+## Main story scenes
+
+The opening story is connected in this order:
+1. Gender reveal — the family discovers they are welcoming a girl.
+2. Birth — the hospital room introduces the newborn and her parents.
+3. Hospital departure — a cinematic trip from the hospital to the family home.
+4. Naming — the family chooses the baby's name after birth.
+5. First night at home — a dedicated nursery milestone before free exploration.
+6. First birthday — triggered by the daughter's first in-game birthday from the family calendar.
+
+The milestone rooms use the shared Rapier character controller for movement and collision. The hospital and home retain their existing Rapier-based gameplay; the hospital departure remains a guided cinematic.
+
 ## Gameplay systems
 
 ### Family and daughter growth
@@ -25,8 +37,10 @@ FAMILY-LIFE is a 3D family-life simulation for Android and web. The player can e
 - Mother and father use subtle breathing and upper-body movement; the daughter has age-aware actions such as walking, running, playing, sitting, and sleeping.
 
 ## Work in progress
-- Final character animation polish and in-game validation on Android devices.
-- Android build and on-device validation for recent gameplay changes.
+- Validate all six story transitions and saved progress on Android.
+- Finish character animation polish and test the baby and daughter rigs in every camera mode.
+- Expand and validate Rapier collision coverage in all interactive locations.
+- Build and test the Android APK on supported devices.
 
 Features listed as work in progress should not be considered complete until they have been tested in-game and on supported Android devices.
 
