@@ -56,7 +56,6 @@ export default function App() {
     } catch { return localStorage.getItem('family-life-baby-name-v1') ?? '' }
   })
   const [saveStatus, setSaveStatus] = useState('')
-  const [nameDraft, setNameDraft] = useState(() => localStorage.getItem('family-life-baby-name-v1') ?? '')
   const [showBirthday, setShowBirthday] = useState(false)
   const [birthdayStatus, setBirthdayStatus] = useState('')
   const [birthdayEventActive, setBirthdayEventActive] = useState(() => isBirthdayEventActive())
@@ -70,7 +69,7 @@ export default function App() {
 
   const saveGame = () => {
     try {
-      localStorage.setItem('family-life-progress-v1', JSON.stringify({ scene: scene === 'departure' ? 'home' : scene, babyName, savedAt: new Date().toISOString() }))
+      localStorage.setItem('family-life-progress-v1', JSON.stringify({ scene: scene === 'departure' ? 'naming' : scene, babyName, savedAt: new Date().toISOString() }))
       if (babyName) localStorage.setItem('family-life-baby-name-v1', babyName)
       setSaveStatus('Partida guardada en este dispositivo.')
       window.setTimeout(() => setSaveStatus(''), 2600)
@@ -114,7 +113,6 @@ export default function App() {
   const startFamily = () => {
     localStorage.removeItem('family-life-baby-name-v1')
     setBabyName('')
-    setNameDraft('')
     setScene('gender-reveal')
   }
 
