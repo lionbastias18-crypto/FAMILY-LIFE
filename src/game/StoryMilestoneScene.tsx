@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import * as THREE from 'three'
 import { createRapierPlayer, type RapierPlayer } from './rapierPlayer'
 
@@ -259,7 +259,7 @@ export default function StoryMilestoneScene({ milestone, babyName, onContinue, o
     }
   }, [milestone])
 
-  const updateJoystick = (event: React.PointerEvent<HTMLDivElement>) => {
+  const updateJoystick = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (pointerRef.current !== event.pointerId || !joystickRef.current) return
     const rect = joystickRef.current.getBoundingClientRect()
     const radius = rect.width * 0.34
@@ -272,7 +272,7 @@ export default function StoryMilestoneScene({ milestone, babyName, onContinue, o
     setStick({ x, y })
     window.dispatchEvent(new CustomEvent('family-life-move', { detail: { forward: -y / radius, sideways: x / radius } }))
   }
-  const endJoystick = (event: React.PointerEvent<HTMLDivElement>) => {
+  const endJoystick = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (pointerRef.current !== event.pointerId) return
     pointerRef.current = null
     setStick({ x: 0, y: 0 })
@@ -292,7 +292,7 @@ export default function StoryMilestoneScene({ milestone, babyName, onContinue, o
       <div className="hospital-view" ref={mountRef} />
       <header className="game-hud">
         <div><strong>FAMILY LIFE</strong><span>{detail.title}</span></div>
-        <span className="hud-time">{physicsReady ? 'FÍSICAS RAPier ACTIVAS' : 'CARGANDO FÍSICAS…'}</span>
+        <span className="hud-time">{physicsReady ? 'FÍSICAS RAPIER ACTIVAS' : 'CARGANDO FÍSICAS…'}</span>
       </header>
       <section style={{ position: 'absolute', left: '50%', top: '16%', transform: 'translateX(-50%)', width: 'min(88vw, 520px)', padding: '16px 18px', borderRadius: 18, textAlign: 'center', color: '#273747', background: 'rgba(255,250,246,.93)', zIndex: 10, boxShadow: '0 12px 32px rgba(0,0,0,.2)' }}>
         <small style={{ letterSpacing: 2, fontWeight: 800 }}>FAMILY-LIFE · MOMENTO ESPECIAL</small>
