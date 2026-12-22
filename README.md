@@ -21,11 +21,11 @@ FAMILY-LIFE is a 3D family-life simulation for Android and web. The player can e
 - An explorable 3D family home.
 - Baby-care and family interactions, including carrying, feeding, and care routines.
 - Kitchen interactions and household objects.
-- Family members and pets with procedural character movement.
+- Family members and pets with procedural movement and idle animations.
+- Mother and father use subtle breathing and upper-body movement; the daughter has age-aware actions such as walking, running, playing, sitting, and sleeping.
 
 ## Work in progress
-- Character animation coverage and polish.
-- Completing and validating kitchen interactions.
+- Final character animation polish and in-game validation on Android devices.
 - Android build and on-device validation for recent gameplay changes.
 
 Features listed as work in progress should not be considered complete until they have been tested in-game and on supported Android devices.
