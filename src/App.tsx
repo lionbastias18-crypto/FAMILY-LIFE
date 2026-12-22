@@ -7,9 +7,10 @@ import HospitalDepartureScene from './game/HospitalDepartureScene'
 import MetroScene from './game/MetroScene'
 import RecoveryScene from './game/RecoveryScene'
 import LicenseCenter from './game/LicenseCenter'
+import StoryMilestoneScene from './game/StoryMilestoneScene'
 import { scheduleBirthdayReminders } from './birthdayNotifications'
 
-type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district' | 'metro' | 'recovery' | 'licenses'
+type GameScene = 'menu' | 'gender-reveal' | 'hospital' | 'departure' | 'naming' | 'first-night' | 'first-birthday' | 'home' | 'market' | 'district' | 'metro' | 'recovery' | 'licenses'
 
 function BirthdayCelebration({ onClose }: { onClose: () => void }) {
   return (
@@ -44,7 +45,7 @@ export default function App() {
   const [scene, setScene] = useState<GameScene>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('family-life-progress-v1') || 'null')
-      if (saved?.scene && ['hospital','departure','home','market','district','metro','recovery','licenses'].includes(saved.scene)) return saved.scene === 'departure' ? 'home' : saved.scene as GameScene
+      if (saved?.scene && ['gender-reveal','hospital','departure','naming','first-night','first-birthday','home','market','district','metro','recovery','licenses'].includes(saved.scene)) return saved.scene as GameScene
     } catch { /* Start at the menu when the save is invalid. */ }
     return 'menu'
   })
@@ -86,6 +87,12 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    const openFirstBirthday = () => setScene('first-birthday')
+    window.addEventListener('family-life-open-birthday-scene', openFirstBirthday)
+    return () => window.removeEventListener('family-life-open-birthday-scene', openFirstBirthday)
+  }, [])
+
+  useEffect(() => {
     // Si ya se concedió el permiso, renueva silenciosamente los próximos cinco cumpleaños.
     void scheduleBirthdayReminders(false).catch(error => console.error('Birthday reminder refresh failed:', error))
   }, [])
@@ -105,17 +112,20 @@ export default function App() {
   const birthdayButton = birthdayEventActive ? <button className="birthday-floating-button" onClick={() => setShowBirthday(true)}>🎂 Evento de cumpleaños: Lion</button> : null
 
   const startFamily = () => {
-    const cleanName = nameDraft.trim().slice(0, 18)
-    if (!cleanName) return
-    localStorage.setItem('family-life-baby-name-v1', cleanName)
-    setBabyName(cleanName)
-    setScene('hospital')
+    localStorage.removeItem('family-life-baby-name-v1')
+    setBabyName('')
+    setNameDraft('')
+    setScene('gender-reveal')
   }
 
   const saveControl = scene !== 'menu' ? <><button className="game-save-button" onClick={saveGame}>💾 Guardar</button>{saveStatus && <div className="game-save-status" role="status">{saveStatus}</div>}</> : null
 
-  if (scene === 'hospital') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
-  if (scene === 'departure') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} /></>
+  if (scene === 'gender-reveal') return <StoryMilestoneScene milestone="gender-reveal" babyName={babyName} onContinue={() => setScene('hospital')} onNameConfirmed={() => undefined} />
+  if (scene === 'hospital') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalScene babyName={babyName || 'Tu bebé'} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
+  if (scene === 'departure') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalDepartureScene babyName={babyName || 'la bebé'} onArriveHome={() => setScene('naming')} /></>
+  if (scene === 'naming') return <StoryMilestoneScene milestone="naming" babyName={babyName} onContinue={() => setScene('first-night')} onNameConfirmed={name => { localStorage.setItem('family-life-baby-name-v1', name); setBabyName(name); setScene('first-night') }} />
+  if (scene === 'first-night') return <StoryMilestoneScene milestone="first-night" babyName={babyName} onContinue={() => setScene('home')} onNameConfirmed={() => undefined} />
+  if (scene === 'first-birthday') return <StoryMilestoneScene milestone="first-birthday" babyName={babyName} onContinue={() => setScene('home')} onNameConfirmed={() => undefined} />
   if (scene === 'home') return <>{saveControl}{birthdayButton}{birthdayLayer}<HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} onGoMetro={() => setScene('metro')} onOpenLicenses={() => setScene('licenses')} /></>
   if (scene === 'licenses') return <><LicenseCenter onBack={() => setScene('home')} /></>
   if (scene === 'market') return <>{saveControl}{birthdayButton}{birthdayLayer}<SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} /></>
@@ -135,8 +145,7 @@ export default function App() {
           <div className="eyebrow"><span className="dot" /> UNA HISTORIA QUE CRECE CONTIGO</div>
           <h1>FAMILY<br /><span>LIFE</span></h1>
           <p className="subtitle">Cada etapa, cada recuerdo,<br />una vida en familia.</p>
-          <label className="baby-name-label" htmlFor="baby-name">Nombre de la bebé</label>
-          <input id="baby-name" className="baby-name-input" value={nameDraft} onChange={event => setNameDraft(event.target.value)} maxLength={18} placeholder="Escribe su nombre" autoComplete="off" />
+          <p className="subtitle">Primero descubrirán que es una niña. El nombre se elegirá después del nacimiento.</p>
           <div className="scene-card" role="img" aria-label="Ilustración de una casa familiar al atardecer">
             <div className="sun" /><div className="cloud cloud-one" /><div className="cloud cloud-two" />
             <div className="hill hill-back" /><div className="hill hill-front" />
@@ -144,7 +153,7 @@ export default function App() {
             <div className="tree tree-left"><i /><b /></div><div className="tree tree-right"><i /><b /></div>
             <div className="scene-caption">UN NUEVO COMIENZO</div>
           </div>
-          <button className="primary-button" onClick={startFamily} disabled={!nameDraft.trim()}><span>Comenzar en el hospital</span><span className="arrow">→</span></button>
+          <button className="primary-button" onClick={startFamily}><span>Comenzar en el hospital</span><span className="arrow">→</span></button>
           <button className="secondary-button" onClick={() => setShowInfo(true)}>Conocer el proyecto</button>
           {birthdayEventActive && <button className="birthday-event-button" onClick={() => setShowBirthday(true)}>🎂 Celebración de Lion</button>}
           <button className="secondary-button" onClick={activateBirthdayReminder}>🎂 Activar recordatorio de cumpleaños</button>
