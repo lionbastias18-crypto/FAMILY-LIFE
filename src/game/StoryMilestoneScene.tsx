@@ -46,6 +46,7 @@ export default function StoryMilestoneScene({ milestone, babyName, onContinue, o
   useEffect(() => setNameDraft(babyName), [babyName])
 
   useEffect(() => {
+    setPhysicsReady(false)
     const mount = mountRef.current
     if (!mount) return
     let active = true
@@ -220,7 +221,6 @@ export default function StoryMilestoneScene({ milestone, babyName, onContinue, o
       const f = forward + (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0)
       const s = sideways + (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0)
       const length = Math.hypot(f, s)
-      if (length > 1) { }
       const normF = length > 1 ? f / length : f
       const normS = length > 1 ? s / length : s
       physicsPlayer?.move((-Math.sin(yaw) * normF + Math.cos(yaw) * normS) * 1.8 * delta, (-Math.cos(yaw) * normF - Math.sin(yaw) * normS) * 1.8 * delta)
