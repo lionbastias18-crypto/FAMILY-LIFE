@@ -25,6 +25,11 @@ type HospitalSceneProps = { babyName: string; onExit: () => void; onGoHome: () =
 export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState('Estás en la habitación del hospital. Tu familia está contigo.')
+  const [showBirthMoment, setShowBirthMoment] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowBirthMoment(false), 5600)
+    return () => window.clearTimeout(timer)
+  }, [])
   const [stick, setStick] = useState({ x: 0, y: 0 })
   const [needs, setNeeds] = useState({ calm: 82, sleep: 94, comfort: 88, hunger: 76 })
   const needsRef = useRef(needs)
@@ -272,11 +277,29 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
       babyGroup.add(button)
     }
     const babyArmMat = mat('#edc0a7')
+    const babyArmPivots: THREE.Group[] = []
+    const babyLegPivots: THREE.Group[] = []
     for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.SphereGeometry(0.075, 9, 7), babyArmMat)
-      arm.scale.set(1, 0.85, 1.35)
-      arm.position.set(side * 0.16, 0.08, -0.015)
-      babyGroup.add(arm)
+      const armPivot = new THREE.Group()
+      armPivot.position.set(side * 0.13, 0.08, -0.015)
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.12, 3, 7), babyArmMat)
+      arm.position.set(side * 0.055, 0, -0.025)
+      arm.rotation.z = side * Math.PI / 2
+      armPivot.add(arm)
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), babyArmMat)
+      hand.position.set(side * 0.12, 0, -0.025)
+      armPivot.add(hand)
+      babyGroup.add(armPivot)
+      babyArmPivots.push(armPivot)
+
+      const legPivot = new THREE.Group()
+      legPivot.position.set(side * 0.075, 0.045, 0.19)
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.13, 3, 7), babyArmMat)
+      leg.position.set(0, 0, 0.065)
+      leg.rotation.x = Math.PI / 2
+      legPivot.add(leg)
+      babyGroup.add(legPivot)
+      babyLegPivots.push(legPivot)
     }
     const eyeMat = mat('#59453e')
     for (const side of [-1, 1]) {
@@ -506,13 +529,17 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
       head.rotation.z = dadGreeting ? Math.sin(elapsed * 3.2) * 0.08 : Math.sin(elapsed * 0.7) * 0.025
       head.rotation.y = Math.sin(elapsed * 0.32 + 0.8) * 0.12
       hair.rotation.y = head.rotation.y
-      if (performance.now() < babyCareUntil) {
-        babyBody.scale.y = 0.6 + Math.sin(elapsed * 2.2) * 0.025
-        blanket.rotation.z = Math.sin(elapsed * 2.2) * 0.025
-      } else {
-        babyBody.scale.y = 0.6
-        blanket.rotation.z = 0
-      }
+      const babyBeingComforted = performance.now() < babyCareUntil
+      const babyMotion = babyBeingComforted ? 1.7 : 1
+      babyArmPivots.forEach((pivot, side) => {
+        pivot.rotation.z = Math.sin(elapsed * 2.35 + side * Math.PI) * 0.11 * babyMotion
+        pivot.rotation.x = Math.sin(elapsed * 1.8 + side) * 0.045 * babyMotion
+      })
+      babyLegPivots.forEach((pivot, side) => {
+        pivot.rotation.x = Math.sin(elapsed * 2.7 + side * Math.PI) * 0.12 * babyMotion
+      })
+      babyBody.scale.y = 0.6 + Math.sin(elapsed * 2.2) * (babyBeingComforted ? 0.04 : 0.025)
+      blanket.rotation.z = Math.sin(elapsed * 2.2) * (babyBeingComforted ? 0.045 : 0.025)
       renderer.render(scene, camera)
     }
     animate()
@@ -550,9 +577,14 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
   return (
     <main className="hospital-game">
       <div className="hospital-view" ref={mountRef} />
+      {showBirthMoment && <section role="status" style={{position:'absolute',left:'50%',top:'18%',transform:'translateX(-50%)',width:'min(88vw,520px)',padding:'18px',borderRadius:18,textAlign:'center',background:'rgba(255,250,246,.94)',color:'#293947',zIndex:18,boxShadow:'0 12px 32px rgba(0,0,0,.18)'}}>
+        <small style={{letterSpacing:2,fontWeight:800}}>FAMILY-LIFE · NACIMIENTO</small>
+        <h1 style={{margin:'8px 0',fontSize:'clamp(26px,6vw,38px)'}}>¡Bienvenida al mundo!</h1>
+        <p style={{margin:0,lineHeight:1.45}}>Tu pequeña ya está aquí. Mamá y papá están contigo.</p>
+      </section>}
       <header className="game-hud">
         <button className="hud-back" onClick={onExit}>← Menú</button>
-        <div><strong>HOSPITAL</strong><span>👶 {babyName || 'Tu bebé'} · Un nuevo comienzo</span></div>
+        <div><strong>NACIMIENTO · HOSPITAL</strong><span>👶 {babyName || 'Tu bebé'} · Un nuevo comienzo</span></div>
         <button className="hud-back" onClick={onGoHome}>🚪 Salir hacia casa</button>
         {<button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-get-out-of-bed'))}>🛏️ Levantarse</button>}
         <span className="hud-time">{String(Math.floor(clockMinutes / 60)).padStart(2, '0')}:{String(clockMinutes % 60).padStart(2, '0')}<small> · DÍA {dayNumber}</small></span>
