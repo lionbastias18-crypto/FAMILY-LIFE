@@ -7,9 +7,10 @@ import HospitalDepartureScene from './game/HospitalDepartureScene'
 import MetroScene from './game/MetroScene'
 import RecoveryScene from './game/RecoveryScene'
 import LicenseCenter from './game/LicenseCenter'
+import StoryMilestoneScene from './game/StoryMilestoneScene'
 import { scheduleBirthdayReminders } from './birthdayNotifications'
 
-type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district' | 'metro' | 'recovery' | 'licenses'
+type GameScene = 'menu' | 'gender-reveal' | 'hospital' | 'departure' | 'naming' | 'first-night' | 'first-birthday' | 'home' | 'market' | 'district' | 'metro' | 'recovery' | 'licenses'
 
 function BirthdayCelebration({ onClose }: { onClose: () => void }) {
   return (
@@ -44,7 +45,7 @@ export default function App() {
   const [scene, setScene] = useState<GameScene>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('family-life-progress-v1') || 'null')
-      if (saved?.scene && ['hospital','departure','home','market','district','metro','recovery','licenses'].includes(saved.scene)) return saved.scene === 'departure' ? 'home' : saved.scene as GameScene
+      if (saved?.scene && ['gender-reveal','hospital','departure','naming','first-night','first-birthday','home','market','district','metro','recovery','licenses'].includes(saved.scene)) return saved.scene as GameScene
     } catch { /* Start at the menu when the save is invalid. */ }
     return 'menu'
   })
@@ -55,7 +56,6 @@ export default function App() {
     } catch { return localStorage.getItem('family-life-baby-name-v1') ?? '' }
   })
   const [saveStatus, setSaveStatus] = useState('')
-  const [nameDraft, setNameDraft] = useState(() => localStorage.getItem('family-life-baby-name-v1') ?? '')
   const [showBirthday, setShowBirthday] = useState(false)
   const [birthdayStatus, setBirthdayStatus] = useState('')
   const [birthdayEventActive, setBirthdayEventActive] = useState(() => isBirthdayEventActive())
@@ -69,7 +69,7 @@ export default function App() {
 
   const saveGame = () => {
     try {
-      localStorage.setItem('family-life-progress-v1', JSON.stringify({ scene: scene === 'departure' ? 'home' : scene, babyName, savedAt: new Date().toISOString() }))
+      localStorage.setItem('family-life-progress-v1', JSON.stringify({ scene: scene === 'departure' ? 'naming' : scene, babyName, savedAt: new Date().toISOString() }))
       if (babyName) localStorage.setItem('family-life-baby-name-v1', babyName)
       setSaveStatus('Partida guardada en este dispositivo.')
       window.setTimeout(() => setSaveStatus(''), 2600)
@@ -83,6 +83,12 @@ export default function App() {
     const timer = window.setInterval(refreshEvent, 15000)
     refreshEvent()
     return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    const openFirstBirthday = () => setScene('first-birthday')
+    window.addEventListener('family-life-open-birthday-scene', openFirstBirthday)
+    return () => window.removeEventListener('family-life-open-birthday-scene', openFirstBirthday)
   }, [])
 
   useEffect(() => {
@@ -105,17 +111,19 @@ export default function App() {
   const birthdayButton = birthdayEventActive ? <button className="birthday-floating-button" onClick={() => setShowBirthday(true)}>🎂 Evento de cumpleaños: Lion</button> : null
 
   const startFamily = () => {
-    const cleanName = nameDraft.trim().slice(0, 18)
-    if (!cleanName) return
-    localStorage.setItem('family-life-baby-name-v1', cleanName)
-    setBabyName(cleanName)
-    setScene('hospital')
+    localStorage.removeItem('family-life-baby-name-v1')
+    setBabyName('')
+    setScene('gender-reveal')
   }
 
   const saveControl = scene !== 'menu' ? <><button className="game-save-button" onClick={saveGame}>💾 Guardar</button>{saveStatus && <div className="game-save-status" role="status">{saveStatus}</div>}</> : null
 
-  if (scene === 'hospital') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalScene babyName={babyName} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
-  if (scene === 'departure') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalDepartureScene babyName={babyName} onArriveHome={() => setScene('home')} /></>
+  if (scene === 'gender-reveal') return <StoryMilestoneScene milestone="gender-reveal" babyName={babyName} onContinue={() => setScene('hospital')} onNameConfirmed={() => undefined} />
+  if (scene === 'hospital') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalScene babyName={babyName || 'Tu bebé'} onExit={() => setScene('menu')} onGoHome={() => setScene('departure')} /></>
+  if (scene === 'departure') return <>{saveControl}{birthdayButton}{birthdayLayer}<HospitalDepartureScene babyName={babyName || 'la bebé'} onArriveHome={() => setScene('naming')} /></>
+  if (scene === 'naming') return <StoryMilestoneScene milestone="naming" babyName={babyName} onContinue={() => setScene('first-night')} onNameConfirmed={name => { localStorage.setItem('family-life-baby-name-v1', name); setBabyName(name); setScene('first-night') }} />
+  if (scene === 'first-night') return <StoryMilestoneScene milestone="first-night" babyName={babyName} onContinue={() => setScene('home')} onNameConfirmed={() => undefined} />
+  if (scene === 'first-birthday') return <StoryMilestoneScene milestone="first-birthday" babyName={babyName} onContinue={() => setScene('home')} onNameConfirmed={() => undefined} />
   if (scene === 'home') return <>{saveControl}{birthdayButton}{birthdayLayer}<HomeScene babyName={babyName} onBackToHospital={() => setScene('hospital')} onGoMarket={() => setScene('market')} onGoDistrict={() => setScene('district')} onGoMetro={() => setScene('metro')} onOpenLicenses={() => setScene('licenses')} /></>
   if (scene === 'licenses') return <><LicenseCenter onBack={() => setScene('home')} /></>
   if (scene === 'market') return <>{saveControl}{birthdayButton}{birthdayLayer}<SupermarketScene onGoHome={() => setScene('home')} onExit={() => setScene('menu')} /></>
@@ -134,9 +142,7 @@ export default function App() {
         <section className="hero">
           <div className="eyebrow"><span className="dot" /> UNA HISTORIA QUE CRECE CONTIGO</div>
           <h1>FAMILY<br /><span>LIFE</span></h1>
-          <p className="subtitle">Cada etapa, cada recuerdo,<br />una vida en familia.</p>
-          <label className="baby-name-label" htmlFor="baby-name">Nombre de la bebé</label>
-          <input id="baby-name" className="baby-name-input" value={nameDraft} onChange={event => setNameDraft(event.target.value)} maxLength={18} placeholder="Escribe su nombre" autoComplete="off" />
+          <p className="subtitle">Descubran que es una niña, acompáñenla en su nacimiento y elijan su nombre después.</p>
           <div className="scene-card" role="img" aria-label="Ilustración de una casa familiar al atardecer">
             <div className="sun" /><div className="cloud cloud-one" /><div className="cloud cloud-two" />
             <div className="hill hill-back" /><div className="hill hill-front" />
@@ -144,14 +150,14 @@ export default function App() {
             <div className="tree tree-left"><i /><b /></div><div className="tree tree-right"><i /><b /></div>
             <div className="scene-caption">UN NUEVO COMIENZO</div>
           </div>
-          <button className="primary-button" onClick={startFamily} disabled={!nameDraft.trim()}><span>Comenzar en el hospital</span><span className="arrow">→</span></button>
+          <button className="primary-button" onClick={startFamily}><span>Comenzar historia</span><span className="arrow">→</span></button>
           <button className="secondary-button" onClick={() => setShowInfo(true)}>Conocer el proyecto</button>
           {birthdayEventActive && <button className="birthday-event-button" onClick={() => setShowBirthday(true)}>🎂 Celebración de Lion</button>}
           <button className="secondary-button" onClick={activateBirthdayReminder}>🎂 Activar recordatorio de cumpleaños</button>
           {birthdayStatus && <p role="status" style={{ maxWidth: 340, margin: '10px auto 0', fontSize: 13, lineHeight: 1.45 }}>{birthdayStatus}</p>}
         </section>
         <footer className="footer"><span>FAMILY LIFE</span><span>CONSTRUYENDO RECUERDOS</span></footer>
-        {showInfo && <div className="modal-backdrop" role="presentation" onClick={() => setShowInfo(false)}><section className="info-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={event => event.stopPropagation()}><button className="close-button" onClick={() => setShowInfo(false)} aria-label="Cerrar">×</button><span className="modal-kicker">PRIMERAS ESCENAS JUGABLES</span><h2 id="modal-title">La historia comienza en el hospital y continúa en casa.</h2><p>Explora el hospital y una casa familiar 3D en primera persona. La casa incluye sala, cocina, comedor, dormitorios y una despensa donde puedes guardar las compras.</p><div className="status-line"><span className="status-dot" /> Hospital y casa 3D integrados</div><button className="primary-button modal-button" onClick={() => { setShowInfo(false); startFamily() }}>Entrar al hospital</button></section></div>}
+        {showInfo && <div className="modal-backdrop" role="presentation" onClick={() => setShowInfo(false)}><section className="info-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={event => event.stopPropagation()}><button className="close-button" onClick={() => setShowInfo(false)} aria-label="Cerrar">×</button><span className="modal-kicker">PRIMERAS ESCENAS JUGABLES</span><h2 id="modal-title">Una historia familiar desde el primer momento.</h2><p>Descubre el género, acompaña el nacimiento, sal del hospital, elige el nombre y vive la primera noche antes de explorar la casa familiar 3D.</p><div className="status-line"><span className="status-dot" /> Hospital y casa 3D integrados</div><button className="primary-button modal-button" onClick={() => { setShowInfo(false); startFamily() }}>Entrar al hospital</button></section></div>}
       </main>
       {birthdayButton}
       {birthdayLayer}
