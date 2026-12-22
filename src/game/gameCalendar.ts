@@ -65,11 +65,12 @@ export function saveGameCalendar(calendar: GameCalendar): void {
 
 export function getDaughterAgeStage(age: number): string {
   if (age <= 0) return 'Recién nacida'
-  if (age <= 2) return 'Primera infancia'
-  if (age <= 5) return 'Preescolar'
-  if (age <= 12) return 'Niñez'
-  if (age <= 17) return 'Adolescencia'
-  return 'Adulta'
+  if (age === 1) return 'Bebé · gateo'
+  if (age === 2) return 'Primeros pasos'
+  if (age <= 4) return 'Niñez temprana'
+  if (age <= 9) return 'Niñez'
+  if (age <= 14) return 'Preadolescencia'
+  return 'Adolescencia'
 }
 
 export function formatGameTime(minuteOfDay: number): string {
