@@ -1506,6 +1506,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     saveGameCalendar(celebrated)
     setMessage(`🎉 ¡Feliz cumpleaños, ${babyName}! Ahora tiene ${age} ${age === 1 ? 'año' : 'años'}. La familia está de celebración.`)
     playHomeSound(760)
+    if (age === 1) window.dispatchEvent(new Event('family-life-open-birthday-scene'))
   }
 
   return (
