@@ -25,6 +25,11 @@ type HospitalSceneProps = { babyName: string; onExit: () => void; onGoHome: () =
 export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState('Estás en la habitación del hospital. Tu familia está contigo.')
+  const [showBirthMoment, setShowBirthMoment] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowBirthMoment(false), 5600)
+    return () => window.clearTimeout(timer)
+  }, [])
   const [stick, setStick] = useState({ x: 0, y: 0 })
   const [needs, setNeeds] = useState({ calm: 82, sleep: 94, comfort: 88, hunger: 76 })
   const needsRef = useRef(needs)
@@ -550,9 +555,14 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
   return (
     <main className="hospital-game">
       <div className="hospital-view" ref={mountRef} />
+      {showBirthMoment && <section role="status" style={{position:'absolute',left:'50%',top:'18%',transform:'translateX(-50%)',width:'min(88vw,520px)',padding:'18px',borderRadius:18,textAlign:'center',background:'rgba(255,250,246,.94)',color:'#293947',zIndex:18,boxShadow:'0 12px 32px rgba(0,0,0,.18)'}}>
+        <small style={{letterSpacing:2,fontWeight:800}}>FAMILY-LIFE · NACIMIENTO</small>
+        <h1 style={{margin:'8px 0',fontSize:'clamp(26px,6vw,38px)'}}>¡Bienvenida al mundo!</h1>
+        <p style={{margin:0,lineHeight:1.45}}>Tu pequeña ya está aquí. Mamá y papá están contigo.</p>
+      </section>}
       <header className="game-hud">
         <button className="hud-back" onClick={onExit}>← Menú</button>
-        <div><strong>HOSPITAL</strong><span>👶 {babyName || 'Tu bebé'} · Un nuevo comienzo</span></div>
+        <div><strong>NACIMIENTO · HOSPITAL</strong><span>👶 {babyName || 'Tu bebé'} · Un nuevo comienzo</span></div>
         <button className="hud-back" onClick={onGoHome}>🚪 Salir hacia casa</button>
         {<button className="hud-back" onClick={() => window.dispatchEvent(new Event('family-life-get-out-of-bed'))}>🛏️ Levantarse</button>}
         <span className="hud-time">{String(Math.floor(clockMinutes / 60)).padStart(2, '0')}:{String(clockMinutes % 60).padStart(2, '0')}<small> · DÍA {dayNumber}</small></span>
