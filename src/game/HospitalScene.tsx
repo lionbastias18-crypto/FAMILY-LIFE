@@ -277,11 +277,29 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
       babyGroup.add(button)
     }
     const babyArmMat = mat('#edc0a7')
+    const babyArmPivots: THREE.Group[] = []
+    const babyLegPivots: THREE.Group[] = []
     for (const side of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.SphereGeometry(0.075, 9, 7), babyArmMat)
-      arm.scale.set(1, 0.85, 1.35)
-      arm.position.set(side * 0.16, 0.08, -0.015)
-      babyGroup.add(arm)
+      const armPivot = new THREE.Group()
+      armPivot.position.set(side * 0.13, 0.08, -0.015)
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.12, 3, 7), babyArmMat)
+      arm.position.set(side * 0.055, 0, -0.025)
+      arm.rotation.z = side * Math.PI / 2
+      armPivot.add(arm)
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), babyArmMat)
+      hand.position.set(side * 0.12, 0, -0.025)
+      armPivot.add(hand)
+      babyGroup.add(armPivot)
+      babyArmPivots.push(armPivot)
+
+      const legPivot = new THREE.Group()
+      legPivot.position.set(side * 0.075, 0.045, 0.19)
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.13, 3, 7), babyArmMat)
+      leg.position.set(0, 0, 0.065)
+      leg.rotation.x = Math.PI / 2
+      legPivot.add(leg)
+      babyGroup.add(legPivot)
+      babyLegPivots.push(legPivot)
     }
     const eyeMat = mat('#59453e')
     for (const side of [-1, 1]) {
@@ -511,13 +529,17 @@ export default function HospitalScene({ babyName, onExit, onGoHome }: HospitalSc
       head.rotation.z = dadGreeting ? Math.sin(elapsed * 3.2) * 0.08 : Math.sin(elapsed * 0.7) * 0.025
       head.rotation.y = Math.sin(elapsed * 0.32 + 0.8) * 0.12
       hair.rotation.y = head.rotation.y
-      if (performance.now() < babyCareUntil) {
-        babyBody.scale.y = 0.6 + Math.sin(elapsed * 2.2) * 0.025
-        blanket.rotation.z = Math.sin(elapsed * 2.2) * 0.025
-      } else {
-        babyBody.scale.y = 0.6
-        blanket.rotation.z = 0
-      }
+      const babyBeingComforted = performance.now() < babyCareUntil
+      const babyMotion = babyBeingComforted ? 1.7 : 1
+      babyArmPivots.forEach((pivot, side) => {
+        pivot.rotation.z = Math.sin(elapsed * 2.35 + side * Math.PI) * 0.11 * babyMotion
+        pivot.rotation.x = Math.sin(elapsed * 1.8 + side) * 0.045 * babyMotion
+      })
+      babyLegPivots.forEach((pivot, side) => {
+        pivot.rotation.x = Math.sin(elapsed * 2.7 + side * Math.PI) * 0.12 * babyMotion
+      })
+      babyBody.scale.y = 0.6 + Math.sin(elapsed * 2.2) * (babyBeingComforted ? 0.04 : 0.025)
+      blanket.rotation.z = Math.sin(elapsed * 2.2) * (babyBeingComforted ? 0.045 : 0.025)
       renderer.render(scene, camera)
     }
     animate()
