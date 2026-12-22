@@ -1224,7 +1224,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         const spawn={x:-5.3,z:-4.7}
         daughterPerspective=true; sitting=null; lying=false; sleeping=false; crouching=false
         physicsPlayer?.setCrouching(false)
-        teleportPlayer(spawn.x,Math.max(1.02,eyeHeight),spawn.z); yaw=0; pitch=-0.08
+        teleportPlayer(spawn.x,eyeHeight,spawn.z); yaw=0; pitch=-0.08
         setMessage('👧 Ahora controlas a '+babyName+'. Explora la casa desde su altura.')
       } else if(requested==='mother' && daughterPerspective){
         daughterPerspective=false
