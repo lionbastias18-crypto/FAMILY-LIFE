@@ -38,18 +38,20 @@ for density, size in {"mdpi":108, "hdpi":162, "xhdpi":216, "xxhdpi":324, "xxxhdp
 values = RES / "values"
 values.mkdir(parents=True, exist_ok=True)
 (values / "ic_launcher_background.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\\n'
-    '<resources><color name="ic_launcher_background">#EFE5DC</color></resources>\\n',
+    """<?xml version="1.0" encoding="utf-8"?>
+<resources><color name="ic_launcher_background">#EFE5DC</color></resources>
+""",
     encoding="utf-8",
 )
 adaptive = RES / "mipmap-anydpi-v26"
 adaptive.mkdir(parents=True, exist_ok=True)
 xml = (
-    '<?xml version="1.0" encoding="utf-8"?>\\n'
-    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\\n'
-    '    <background android:drawable="@color/ic_launcher_background" />\\n'
-    '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\\n'
-    '</adaptive-icon>\\n'
+    """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
+"""
 )
 (adaptive / "ic_launcher.xml").write_text(xml, encoding="utf-8")
 (adaptive / "ic_launcher_round.xml").write_text(xml, encoding="utf-8")
