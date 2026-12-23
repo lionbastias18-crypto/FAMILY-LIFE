@@ -15,7 +15,7 @@ const ACTION_LINES: Record<NPCAction, string> = {
 export function createNPCBrain(role: NPCRole, now = 0): NPCBrainState {
   return {
     role,
-    action: role === 'father' ? 'chat' : 'check-child',
+    action: 'check-child',
     nextDecisionAt: now,
     personality: createPersonality(role),
     memories: []
