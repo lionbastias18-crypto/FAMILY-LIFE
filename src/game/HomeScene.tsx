@@ -1202,7 +1202,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const onPetInteraction=(event:Event)=>{
       const detail=(event as CustomEvent<{species:'dog'|'cat';action:string}>).detail
       const agent=detail?.species==='cat'?catAgent:dogAgent
-      agent.patUntil=performance.now()*0.001+2.2;agent.state='idle'
+      agent.patUntil=performance.now()*0.001+2.2;agent.state='idle';agent.nextDecision=performance.now()*0.001+2.4
       if(detail?.species==='dog')dogHead.rotation.y=-0.35
       else catHead.rotation.y=0.32
       if(detail?.species==='cat')playHomeSound(760);else playHomeSound(720)
@@ -1478,7 +1478,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         }
         const moving=walking
         agent.phase+=delta*(moving?(cat?7:9):2.1)
-        pet.position.y=moving?Math.abs(Math.sin(agent.phase*2))*(cat?0.025:0.045):Math.sin(t*1.7+(cat?1:0))*0.009
+        pet.position.y=moving?Math.abs(Math.sin(agent.phase*2))*(cat?0.025:0.045):THREE.MathUtils.lerp(pet.position.y,agent.state==='sit'?(cat?-0.045:-0.065):Math.sin(t*1.7+(cat?1:0))*0.009,Math.min(1,delta*3))
         legs.forEach((leg,index)=>{leg.rotation.x=moving?Math.sin(agent.phase+(index%2)*Math.PI)*0.34:0})
         tail.rotation.y=Math.sin(t*(cat?3.8:6.8))*(cat?0.34:0.58)
         tail.rotation.x=agent.state==='sit'?(cat?-0.28:-0.18):Math.sin(t*1.7)*0.08
