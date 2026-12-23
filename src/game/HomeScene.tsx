@@ -1485,7 +1485,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         head.rotation.y= t<agent.patUntil?Math.sin(t*12)*0.22:Math.sin(t*(cat?0.8:1.05))*0.07
         head.rotation.x=agent.state==='eat'?0.18:Math.sin(t*1.3)*0.025
         if(cat)legs.forEach((leg,index)=>{leg.rotation.z=moving?Math.sin(agent.phase+(index%2)*Math.PI)*0.08:0})
-        else legs.forEach((leg,index)=>{leg.rotation.z=0})
+        else legs.forEach(leg=>{leg.rotation.z=0})
       }
       updatePet(petDog,dogAgent,dogLegs,dogTail,dogHead,false)
       updatePet(petCat,catAgent,catPaws,catTail,catHead,true)
