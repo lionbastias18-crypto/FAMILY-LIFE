@@ -41,10 +41,15 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Set up Python for icon generation
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
       - name: Generate official Android launcher icons
         run: |
-          python3 -m pip install --quiet Pillow
-          python3 scripts/generate_android_icons.py
+          python -m pip install --quiet Pillow
+          python scripts/generate_android_icons.py
 
       - name: Configure stable Android signing
         env:
