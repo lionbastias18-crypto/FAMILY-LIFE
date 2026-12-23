@@ -136,7 +136,11 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     window.addEventListener('family-life-daughter-sound', playInstalled)
     return () => window.removeEventListener('family-life-daughter-sound', playInstalled)
   }, [])
-  const [petCare, setPetCare] = useState(() => { try { return JSON.parse(localStorage.getItem('family-life-pet-care-v1') || '{"food":6,"dogMood":78,"catMood":74,"grandmaVisits":0}') as {food:number;dogMood:number;catMood:number;grandmaVisits:number} } catch { return {food:6,dogMood:78,catMood:74,grandmaVisits:0} } })
+  type PetCare = { food:number; dogMood:number; catMood:number; grandmaVisits:number; dogEnergy:number; catEnergy:number; dogHunger:number; catHunger:number }
+  const [petCare, setPetCare] = useState<PetCare>(() => {
+    const defaults:PetCare={food:6,dogMood:78,catMood:74,grandmaVisits:0,dogEnergy:86,catEnergy:90,dogHunger:72,catHunger:76}
+    try { return { ...defaults, ...(JSON.parse(localStorage.getItem('family-life-pet-care-v1') || '{}')) } } catch { return defaults }
+  })
   const [familyPanel, setFamilyPanel] = useState(true)
   const [mobilePanel, setMobilePanel] = useState<'inventory'|'family'|'eat'|'baby'|'kitchen'|'posture'|null>(null)
   type DaughterNeeds = { hunger:number; happiness:number; energy:number; thirst:number; hygiene:number; preparedBottle:boolean; mealsPrepared:number }
@@ -266,9 +270,24 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     window.dispatchEvent(new CustomEvent('family-life-perspective',{detail:{perspective:next}}))
   }
 
-  const feedPets = () => { if (petCare.food <= 0) { setMessage('Se acabaron las croquetas. Recuerda comprar más.'); return } setPetCare(v=>({...v,food:v.food-1,dogMood:Math.min(100,v.dogMood+12),catMood:Math.min(100,v.catMood+12)})); setMessage('🐶🐱 ¡Las mascotas comieron! Su ánimo mejoró.'); playHomeSound(680) }
-  const petDogAction = () => { setPetCare(v=>({...v,dogMood:Math.min(100,v.dogMood+10)})); window.dispatchEvent(new Event('family-life-pet-pat')); setMessage('Acariciaste al perrito. ¡Está muy contento!') }
-  const petCatAction = () => { setPetCare(v=>({...v,catMood:Math.min(100,v.catMood+10)})); setMessage('🐱 La gatita ronronea cuando la acaricias.'); playHomeSound(760) }
+  const feedPets = () => {
+    if (petCare.food <= 0) { setMessage('Se acabaron las croquetas. Recuerda comprar más.'); return }
+    setPetCare(v=>({...v,food:v.food-1,dogMood:Math.min(100,v.dogMood+12),catMood:Math.min(100,v.catMood+12),dogHunger:100,catHunger:100}))
+    window.dispatchEvent(new Event('family-life-pet-feed'))
+    setMessage('🐶🐱 ¡El perrito y la gatita fueron a comer! Su hambre disminuyó.')
+    playHomeSound(680)
+  }
+  const petDogAction = () => {
+    setPetCare(v=>({...v,dogMood:Math.min(100,v.dogMood+10)}))
+    window.dispatchEvent(new CustomEvent('family-life-pet-interaction',{detail:{species:'dog',action:'pat'}}))
+    setMessage('Acariciaste al perrito. ¡Mueve la cola de felicidad!')
+  }
+  const petCatAction = () => {
+    setPetCare(v=>({...v,catMood:Math.min(100,v.catMood+10)}))
+    window.dispatchEvent(new CustomEvent('family-life-pet-interaction',{detail:{species:'cat',action:'pat'}}))
+    setMessage('🐱 La gatita ronronea cuando la acaricias.')
+    playHomeSound(760)
+  }
   const grandmaVisit = () => { setPetCare(v=>({...v,grandmaVisits:v.grandmaVisits+1})); const lines=['👵 Abuelita: ¡Qué alegría verlos! ¿Cómo está mi nietecita?','👵 Abuelita: Preparé algo rico para cuando tengan hambre.','👵 Abuelita: ¡Las mascotas están preciosas! Hay que cuidarlas mucho.']; setMessage(lines[petCare.grandmaVisits%3]); playHomeSound(510) }
   const bagCount = Object.values(household.shoppingBag ?? {}).reduce((sum, value) => sum + value, 0)
   const pantryCount = Object.values(household.inventory ?? {}).reduce((sum, value) => sum + value, 0)
@@ -1106,6 +1125,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const grandmaSmile = sphere(grandma,0.035,material('#a85f62'),0,1.365,-0.215,1.4,0.35,0.45)
 
     // MASCOTA: perrito low-poly con collar, orejas y cola animada.
+    const dogLegs:THREE.Mesh[]=[]
     const petDog = group(-7.0,0,2.15)
     petDog.rotation.y = -0.45
     sphere(petDog,0.34,material('#d99a55'),0,0.43,0,1.35,0.9,1.65)
@@ -1118,9 +1138,9 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       ear.rotation.z=side*0.32
       sphere(dogHead,0.025,material('#342b29'),side*0.105,0.13,-0.29,1,1,0.55)
       const leg=new THREE.Mesh(new THREE.CapsuleGeometry(0.075,0.22,3,6),material('#d99a55'))
-      leg.position.set(side*0.2,0.18,-0.02); petDog.add(leg)
+      leg.position.set(side*0.2,0.18,-0.02); petDog.add(leg); dogLegs.push(leg)
       const backLeg=new THREE.Mesh(new THREE.CapsuleGeometry(0.08,0.2,3,6),material('#c98a4d'))
-      backLeg.position.set(side*0.2,0.17,0.27); petDog.add(backLeg)
+      backLeg.position.set(side*0.2,0.17,0.27); petDog.add(backLeg); dogLegs.push(backLeg)
     }
     const dogCollar = new THREE.Mesh(new THREE.TorusGeometry(0.18,0.035,6,16),material('#c84f50'))
     dogCollar.position.set(0,0.58,-0.26); dogCollar.rotation.x=Math.PI/2; petDog.add(dogCollar)
@@ -1129,6 +1149,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     const tailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.065,0.22,3,6),material('#c98a4d'))
     tailMesh.position.set(0,0.13,0.12); tailMesh.rotation.x=-0.55; dogTail.add(tailMesh)
     // GATITA: segunda mascota disponible en la sala.
+    const catPaws:THREE.Mesh[]=[]
     const petCat = group(-7.75,0,3.05)
     petCat.rotation.y = 0.35
     sphere(petCat,0.24,material('#858b91'),0,0.31,0,1.25,0.82,1.35)
@@ -1138,18 +1159,43 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09,0.22,5),material('#858b91'))
       ear.position.set(side*0.14,0.22,-0.015); ear.rotation.z=-side*0.22; catHead.add(ear)
       sphere(catHead,0.022,material('#384047'),side*0.085,0.07,-0.22,1,1,0.55)
-      const paw = sphere(petCat,0.085,material('#92999e'),side*0.16,0.12,-0.16,1,0.8,1.2)
-      paw.rotation.x=-0.15
+      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.085,7,5),material('#92999e'))
+      paw.position.set(side*0.16,0.12,-0.16); paw.scale.set(1,0.8,1.2); paw.rotation.x=-0.15; petCat.add(paw); catPaws.push(paw)
     }
     sphere(catHead,0.045,material('#d28a91'),0,-0.045,-0.225,1,0.55,0.5)
     const catTail = new THREE.Group(); catTail.position.set(0,0.38,0.31); petCat.add(catTail)
     const catTailMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.3,3,6),material('#858b91'))
     catTailMesh.position.set(0,0.19,0.11); catTailMesh.rotation.x=-0.5; catTail.add(catTailMesh)
-    const petMessage = () => {
-      setMessage('¡Guau, guau! Tu perrito está feliz de recibir cariño. 🐶')
-      playHomeSound(720)
-      dogHead.rotation.y = -0.22; catHead.rotation.y = 0.18
+    // IA ligera: decisiones espaciadas, rutas cortas y movimiento suave dentro de la sala.
+    type PetAgent = { target:THREE.Vector3; state:'idle'|'walk'|'sit'|'eat'; nextDecision:number; phase:number; patUntil:number }
+    const dogAgent:PetAgent={target:new THREE.Vector3(-6.2,0,2.8),state:'idle',nextDecision:0,phase:0,patUntil:0}
+    const catAgent:PetAgent={target:new THREE.Vector3(-7.1,0,3.7),state:'idle',nextDecision:1.5,phase:0,patUntil:0}
+    const petFoodSpot=new THREE.Vector3(-6.35,0,4.15)
+    const petBowl=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.16,0.09,8),material('#bd8d65'))
+    petBowl.position.copy(petFoodSpot); petBowl.position.y=0.055; scene.add(petBowl)
+    const bowlInner=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.12,0.025,8),material('#e4c18e'))
+    bowlInner.position.set(petFoodSpot.x,0.105,petFoodSpot.z); scene.add(bowlInner)
+    const choosePetTarget=(agent:PetAgent,cat:boolean,t:number)=>{
+      const roll=Math.random()
+      if(roll<0.22){agent.state='sit';agent.nextDecision=t+3.5+Math.random()*3}
+      else {agent.state='walk';agent.target.set(-7.9+Math.random()*2.9,0,0.75+Math.random()*3.9);agent.nextDecision=t+4.5+Math.random()*4}
+      if(cat && roll<0.36){agent.state='sit';agent.nextDecision=t+4+Math.random()*4}
     }
+    const onPetFeed=()=>{
+      dogAgent.state='walk';dogAgent.target.copy(petFoodSpot);dogAgent.nextDecision=performance.now()*0.001+5
+      catAgent.state='walk';catAgent.target.copy(petFoodSpot).x+=0.34;catAgent.nextDecision=performance.now()*0.001+5
+    }
+    const onPetInteraction=(event:Event)=>{
+      const detail=(event as CustomEvent<{species:'dog'|'cat';action:string}>).detail
+      const agent=detail?.species==='cat'?catAgent:dogAgent
+      agent.patUntil=performance.now()*0.001+2.2;agent.state='idle'
+      if(detail?.species==='dog')dogHead.rotation.y=-0.35
+      else catHead.rotation.y=0.32
+      if(detail?.species==='cat')playHomeSound(760);else playHomeSound(720)
+    }
+    const petMessage=()=>onPetInteraction(new CustomEvent('family-life-pet-interaction',{detail:{species:'dog',action:'pat'}}))
+    window.addEventListener('family-life-pet-feed',onPetFeed)
+    window.addEventListener('family-life-pet-interaction',onPetInteraction)
     window.addEventListener('family-life-pet-pat',petMessage)
 
     // Bolsa que acompaña a la cámara hasta descargarla en la despensa.
@@ -1401,6 +1447,32 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     let active=true, frame=0
     const movementClock=new THREE.Clock()
     const animate=()=>{ if(!active)return; frame=requestAnimationFrame(animate); const delta=Math.min(movementClock.getDelta(),0.05); movePlayer(delta); const moving=Math.abs(joystickForward)+Math.abs(joystickSideways)+movementKeys.size>0; if(strollerPushing){const forwardX=-Math.sin(yaw),forwardZ=-Math.cos(yaw);babyStroller.position.set(camera.position.x+forwardX*1.28,0,camera.position.z+forwardZ*1.28);babyStroller.rotation.y=yaw; if(moving) strollerWheels.forEach(wheel=>wheel.rotation.x+=delta*2.0); babyStroller.position.y=moving?Math.abs(Math.sin(performance.now()*0.018))*0.012:0;} const t=performance.now()*0.001; if(babyLocation==='crib'){cribBaby.position.y=Math.sin(t*2.3)*0.018;cribBaby.rotation.z=Math.sin(t*1.65)*0.025;}
+      if(t>=dogAgent.nextDecision)choosePetTarget(dogAgent,false,t)
+      if(t>=catAgent.nextDecision)choosePetTarget(catAgent,true,t)
+      const updatePet=(pet:THREE.Group,agent:PetAgent,legs:THREE.Mesh[],tail:THREE.Group,head:THREE.Group,cat:boolean)=>{
+        const dx=agent.target.x-pet.position.x,dz=agent.target.z-pet.position.z
+        const distance=Math.hypot(dx,dz)
+        const walking=agent.state==='walk' && distance>0.09
+        if(walking){
+          const speed=cat?0.48:0.68
+          const step=Math.min(distance,delta*speed)
+          pet.position.x+=dx/distance*step;pet.position.z+=dz/distance*step
+          pet.rotation.y=THREE.MathUtils.lerp(pet.rotation.y,Math.atan2(-dx,-dz),Math.min(1,delta*3))
+        }else if(agent.state==='walk'){agent.state='idle';agent.nextDecision=t+2.2}
+        const moving=walking
+        agent.phase+=delta*(moving?(cat?7:9):2.1)
+        pet.position.y=moving?Math.abs(Math.sin(agent.phase*2))*(cat?0.025:0.045):Math.sin(t*1.7+(cat?1:0))*0.009
+        legs.forEach((leg,index)=>{leg.rotation.x=moving?Math.sin(agent.phase+(index%2)*Math.PI)*0.34:0})
+        tail.rotation.y=Math.sin(t*(cat?3.8:6.8))*(cat?0.34:0.58)
+        tail.rotation.x=agent.state==='sit'?(cat?-0.28:-0.18):Math.sin(t*1.7)*0.08
+        head.rotation.y= t<agent.patUntil?Math.sin(t*12)*0.22:Math.sin(t*(cat?0.8:1.05))*0.07
+        head.rotation.x=agent.state==='eat'?0.18:Math.sin(t*1.3)*0.025
+        if(cat)legs.forEach((leg,index)=>{leg.rotation.z=moving?Math.sin(agent.phase+(index%2)*Math.PI)*0.08:0})
+        else legs.forEach((leg,index)=>{leg.rotation.z=0})
+      }
+      updatePet(petDog,dogAgent,dogLegs,dogTail,dogHead,false)
+      updatePet(petCat,catAgent,catPaws,catTail,catHead,true)
+      if(dogAgent.state==='eat' || catAgent.state==='eat') { dogHead.rotation.x=0.2; catHead.rotation.x=0.2 }
       if(t>=familyBrain.nextDecisionAt){
         const needs=(()=>{try{return JSON.parse(localStorage.getItem('family-life-baby-care-v1')||'{"hunger":58,"happiness":76,"energy":82,"thirst":90,"hygiene":90}') }catch{return {hunger:58,happiness:76,energy:82,thirst:90,hygiene:90}}})()
         const updated=updateFamilyBrain(familyBrain,t,{hunger:needs.hunger??58,happiness:needs.happiness??76,energy:needs.energy??82,thirst:needs.thirst??90,hygiene:needs.hygiene??90},calendarRef.current.daughterAge)
@@ -1422,7 +1494,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       if(interactionActive && daughterPerspective && familyInteractionAction==='carry') camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.28,delta*1.7)
       else if(daughterPerspective){const age=calendarRef.current.daughterAge;const targetHeight=age===0?0.72:age<=2?0.92:age<=5?1.08:age<=12?1.28:1.5;camera.position.y=THREE.MathUtils.lerp(camera.position.y,targetHeight,delta*1.4)}
       if(t>=familyInteractionUntil) familyInteractionAction=null
-      if(bathActive)bathBubbles.forEach((bubble,index)=>{bubble.position.y=0.66+Math.floor(index/3)*0.09+Math.sin(t*3+index)*0.12}); houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; if(motherAvatar && activeCameraMode!=='first' && !daughterPerspective){motherAvatar.position.set(camera.position.x,0,camera.position.z);motherAvatar.rotation.y=yaw;motherAvatar.position.y=moving?Math.abs(Math.sin(t*9))*0.025:0;} dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08; dogTail.rotation.y=Math.sin(t*7)*0.55; dogHead.rotation.y=Math.sin(t*1.1)*0.08; catTail.rotation.y=Math.sin(t*3.8)*0.32; catHead.rotation.y=Math.sin(t*0.8)*0.06; updateDaughterAppearance(calendarRef.current.daughterAge); if(daughterPerspective){daughterStageModels.forEach(model=>model.visible=false); cribBaby.visible=false; babyStroller.visible=false;} daughterAnimationRigs.forEach((rig,index)=>{if(!rig.model.visible || daughterPerspective)return;const stage=rig.stage;const elapsed=Math.max(0,t-daughterActionStarted);const toddler=stage===1;const child=stage===2;const pace=daughterAction==='run'?(toddler?7.2:child?9.2:10.2):daughterAction==='walk'?(toddler?4.0:child?5.2:5.8):daughterAction==='play'?(toddler?5.6:child?6.8:5.2):2.2;const stride=daughterAction==='run'?(toddler?0.48:child?0.72:0.62):daughterAction==='walk'?(toddler?0.28:child?0.43:0.34):daughterAction==='play'?0.38:0;const wave=Math.sin(elapsed*pace+index*0.35);const sit=daughterAction==='sit'?1:0;const sleep=daughterAction==='sleep'?1:0;const play=daughterAction==='play'?1:0;const moving=daughterAction==='walk'||daughterAction==='run'||daughterAction==='play';const walkPhase=elapsed<1.7?0:elapsed<3.9?1:elapsed<4.65?2:3;if(daughterAction==='walk'&&toddler&&walkPhase!==daughterWalkPhase){daughterWalkPhase=walkPhase;if(walkPhase===0)window.dispatchEvent(new CustomEvent('family-life-daughter-sound',{detail:{kind:'walk'}}));if(walkPhase===1){window.dispatchEvent(new CustomEvent('family-life-daughter-sound',{detail:{kind:'stand'}}));setMessage(babyName+' logró ponerse de pie apoyándose en la silla. ¡Está intentando soltarse!')}if(walkPhase===2){window.dispatchEvent(new CustomEvent('family-life-daughter-sound',{detail:{kind:'fall'}}));setMessage(babyName+' perdió el equilibrio y terminó sentada en el suelo. ¡Poco a poco aprenderá!')}if(walkPhase===3)daughterAction='sit'}rig.legs.forEach((leg,side)=>{const sign=side===0?1:-1;leg.rotation.x=moving&&walkPhase!==3?wave*stride*sign:0;leg.rotation.z=sit||walkPhase===3?(side===0?0.55:-0.55):0});rig.arms.forEach((arm,side)=>{const sign=side===0?1:-1;arm.rotation.x=moving&&walkPhase!==3?-wave*stride*0.55*sign:0;arm.rotation.z=(side===0?1:-1)*(sit||walkPhase===3?0.78:play?0.95:sleep?0.12:walkPhase===1?0.95:0.08)});rig.model.rotation.z=sleep?-Math.PI/2:(sit||walkPhase===3)?(toddler?-0.12:-0.1):0;rig.model.position.y=sleep?0.55+Math.sin(elapsed*1.5)*0.008:(sit||walkPhase===3)?0.02:(daughterAction==='walk'&&toddler&&walkPhase===1?0.48:moving?Math.abs(Math.sin(elapsed*pace*2))*((toddler?0.035:child?0.055:0.045)+play*0.035):Math.sin(t*2.1+index)*0.008);if(daughterAction==='walk'&&toddler){rig.model.position.x=rig.baseX+(walkPhase===0?Math.min(0.55,elapsed*0.32):0.55);rig.model.position.z=rig.baseZ;rig.model.rotation.y=-Math.PI/2}else if(moving&&!(daughterAction==='walk'&&toddler)){const radius=toddler?0.34:child?0.52:0.44;const travel=elapsed*(daughterAction==='run'?(toddler?0.42:0.62):daughterAction==='walk'?0.32:0.25);rig.model.position.x=rig.baseX+Math.sin(travel)*radius;rig.model.position.z=rig.baseZ+Math.cos(travel*0.7)*radius*0.45;rig.model.rotation.y=Math.cos(travel)*0.5}else if(sleep){rig.model.position.x=-2.75;rig.model.position.z=-5.55;rig.model.rotation.y=0}else{rig.model.position.x=rig.baseX;rig.model.position.z=rig.baseZ;rig.model.rotation.y=0}}); /* La bebé permanece quieta; solo cambia de lugar mediante acciones explícitas. */ eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0; petDog.position.x=-7.0+Math.sin(t*0.22)*0.34; petCat.position.x=-7.75+Math.sin(t*0.16+1.4)*0.22; petCat.position.z=3.05+Math.cos(t*0.2)*0.18; if(activeCameraMode==='first' || daughterPerspective){viewCamera.position.copy(camera.position);viewCamera.quaternion.copy(camera.quaternion)}else{const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));viewCamera.position.copy(camera.position).addScaledVector(forward,activeCameraMode==='third-back'?-3.15:3.15);viewCamera.position.y=camera.position.y+0.95;viewCamera.lookAt(camera.position.x,1.02,camera.position.z);} renderer.render(scene,viewCamera) }
+      if(bathActive)bathBubbles.forEach((bubble,index)=>{bubble.position.y=0.66+Math.floor(index/3)*0.09+Math.sin(t*3+index)*0.12}); houseDoors.forEach(door=>{const dx=camera.position.x-door.x,dz=camera.position.z-door.z;const near=Math.hypot(dx,dz)<1.9;const side=door.axis==='z'?(dx>=0?1:-1):(dz<=0?1:-1);const target=near?side*Math.PI/2:0;door.hinge.rotation.y=THREE.MathUtils.lerp(door.hinge.rotation.y,target,0.09)}); camera.rotation.y=yaw; camera.rotation.x=pitch; if(motherAvatar && activeCameraMode!=='first' && !daughterPerspective){motherAvatar.position.set(camera.position.x,0,camera.position.z);motherAvatar.rotation.y=yaw;motherAvatar.position.y=moving?Math.abs(Math.sin(t*9))*0.025:0;} dad.position.x=3.9; dad.position.z=-1.1; dadHead.rotation.y=Math.sin(t*0.5)*0.08; hair.rotation.y=dadHead.rotation.y; dadBody.rotation.y=Math.sin(t*0.4)*0.025; grandmaHead.rotation.y=Math.sin(t*0.38)*0.07; grandmaSmile.scale.x=1.4+Math.sin(t*0.7)*0.08;  updateDaughterAppearance(calendarRef.current.daughterAge); if(daughterPerspective){daughterStageModels.forEach(model=>model.visible=false); cribBaby.visible=false; babyStroller.visible=false;} daughterAnimationRigs.forEach((rig,index)=>{if(!rig.model.visible || daughterPerspective)return;const stage=rig.stage;const elapsed=Math.max(0,t-daughterActionStarted);const toddler=stage===1;const child=stage===2;const pace=daughterAction==='run'?(toddler?7.2:child?9.2:10.2):daughterAction==='walk'?(toddler?4.0:child?5.2:5.8):daughterAction==='play'?(toddler?5.6:child?6.8:5.2):2.2;const stride=daughterAction==='run'?(toddler?0.48:child?0.72:0.62):daughterAction==='walk'?(toddler?0.28:child?0.43:0.34):daughterAction==='play'?0.38:0;const wave=Math.sin(elapsed*pace+index*0.35);const sit=daughterAction==='sit'?1:0;const sleep=daughterAction==='sleep'?1:0;const play=daughterAction==='play'?1:0;const moving=daughterAction==='walk'||daughterAction==='run'||daughterAction==='play';const walkPhase=elapsed<1.7?0:elapsed<3.9?1:elapsed<4.65?2:3;if(daughterAction==='walk'&&toddler&&walkPhase!==daughterWalkPhase){daughterWalkPhase=walkPhase;if(walkPhase===0)window.dispatchEvent(new CustomEvent('family-life-daughter-sound',{detail:{kind:'walk'}}));if(walkPhase===1){window.dispatchEvent(new CustomEvent('family-life-daughter-sound',{detail:{kind:'stand'}}));setMessage(babyName+' logró ponerse de pie apoyándose en la silla. ¡Está intentando soltarse!')}if(walkPhase===2){window.dispatchEvent(new CustomEvent('family-life-daughter-sound',{detail:{kind:'fall'}}));setMessage(babyName+' perdió el equilibrio y terminó sentada en el suelo. ¡Poco a poco aprenderá!')}if(walkPhase===3)daughterAction='sit'}rig.legs.forEach((leg,side)=>{const sign=side===0?1:-1;leg.rotation.x=moving&&walkPhase!==3?wave*stride*sign:0;leg.rotation.z=sit||walkPhase===3?(side===0?0.55:-0.55):0});rig.arms.forEach((arm,side)=>{const sign=side===0?1:-1;arm.rotation.x=moving&&walkPhase!==3?-wave*stride*0.55*sign:0;arm.rotation.z=(side===0?1:-1)*(sit||walkPhase===3?0.78:play?0.95:sleep?0.12:walkPhase===1?0.95:0.08)});rig.model.rotation.z=sleep?-Math.PI/2:(sit||walkPhase===3)?(toddler?-0.12:-0.1):0;rig.model.position.y=sleep?0.55+Math.sin(elapsed*1.5)*0.008:(sit||walkPhase===3)?0.02:(daughterAction==='walk'&&toddler&&walkPhase===1?0.48:moving?Math.abs(Math.sin(elapsed*pace*2))*((toddler?0.035:child?0.055:0.045)+play*0.035):Math.sin(t*2.1+index)*0.008);if(daughterAction==='walk'&&toddler){rig.model.position.x=rig.baseX+(walkPhase===0?Math.min(0.55,elapsed*0.32):0.55);rig.model.position.z=rig.baseZ;rig.model.rotation.y=-Math.PI/2}else if(moving&&!(daughterAction==='walk'&&toddler)){const radius=toddler?0.34:child?0.52:0.44;const travel=elapsed*(daughterAction==='run'?(toddler?0.42:0.62):daughterAction==='walk'?0.32:0.25);rig.model.position.x=rig.baseX+Math.sin(travel)*radius;rig.model.position.z=rig.baseZ+Math.cos(travel*0.7)*radius*0.45;rig.model.rotation.y=Math.cos(travel)*0.5}else if(sleep){rig.model.position.x=-2.75;rig.model.position.z=-5.55;rig.model.rotation.y=0}else{rig.model.position.x=rig.baseX;rig.model.position.z=rig.baseZ;rig.model.rotation.y=0}}); /* La bebé permanece quieta; solo cambia de lugar mediante acciones explícitas. */ eatingProp.visible=eatingRef.current; if(eatingRef.current){eatingProp.position.y=-0.32+Math.abs(Math.sin(t*8))*0.075;eatingProp.rotation.z=Math.sin(t*8)*0.18;eatingProp.scale.setScalar(0.92+Math.abs(Math.sin(t*8))*0.12)}else{eatingProp.position.set(0.3,-0.32,-0.72);eatingProp.rotation.set(0,0,0);eatingProp.scale.setScalar(1)}  kitchenPot.rotation.y=kitchenActionRef.current==='meal'?Math.sin(t*5)*0.06:0; steamPuffs.forEach((puff,i)=>{puff.visible=kitchenActionRef.current==='meal';puff.position.y=0.34+((t*0.5+i*0.3)%0.5);puff.scale.setScalar(0.6+Math.sin(t*4+i)*0.15)}); kitchenBottle.rotation.z=kitchenActionRef.current==='bottle'?Math.sin(t*4)*0.08:0;  if(activeCameraMode==='first' || daughterPerspective){viewCamera.position.copy(camera.position);viewCamera.quaternion.copy(camera.quaternion)}else{const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));viewCamera.position.copy(camera.position).addScaledVector(forward,activeCameraMode==='third-back'?-3.15:3.15);viewCamera.position.y=camera.position.y+0.95;viewCamera.lookAt(camera.position.x,1.02,camera.position.z);} renderer.render(scene,viewCamera) }
     animate()
 
     return () => {
@@ -1431,7 +1503,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       window.removeEventListener('family-life-camera-mode',onCameraModeChange); window.removeEventListener('family-life-perspective',onPerspectiveChange); window.removeEventListener('family-life-table-meal',onTableMeal); window.removeEventListener('family-life-family-interaction',onFamilyInteraction); window.removeEventListener('family-life-start-bath',onBathStart)
       window.removeEventListener('family-life-move',onMove); window.removeEventListener('family-life-toggle-seat',onSeatToggle); window.removeEventListener('family-life-toggle-bed',onBedToggle); window.removeEventListener('family-life-toggle-sleep',onSleepToggle); window.removeEventListener('family-life-toggle-crouch',onCrouchToggle); window.removeEventListener('family-life-toggle-baby',onBabyToggle); window.removeEventListener('family-life-toggle-stroller',onStrollerToggle); window.removeEventListener('family-life-daughter-action',onDaughterAction); window.removeEventListener('keydown',onKey); window.removeEventListener('keyup',onKeyUp)
       window.removeEventListener('family-life-shopping-bag',onBagChange); window.removeEventListener('family-life-home-pantry-update',onPantryUpdate)
-      window.removeEventListener('family-life-pet-pat',petMessage); soundEvents.forEach(name=>window.removeEventListener(name,onHomeSound))
+      window.removeEventListener('family-life-pet-pat',petMessage); window.removeEventListener('family-life-pet-feed',onPetFeed); window.removeEventListener('family-life-pet-interaction',onPetInteraction); soundEvents.forEach(name=>window.removeEventListener(name,onHomeSound))
       renderer.domElement.removeEventListener('pointerdown',onDown); renderer.domElement.removeEventListener('pointermove',onDrag); renderer.domElement.removeEventListener('pointerup',onUp); renderer.domElement.removeEventListener('pointercancel',onUp)
       scene.traverse(object=>{ if(object instanceof THREE.Mesh){object.geometry.dispose(); const mats=Array.isArray(object.material)?object.material:[object.material]; mats.forEach(m=>m.dispose())} })
       renderer.dispose(); renderer.domElement.remove()
@@ -1504,7 +1576,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
           <div className="family-care-meter"><i style={{width:petCare.catMood+"%"}}/></div>
           <div className="family-care-row"><span>🥣 Croquetas</span><b>{petCare.food}</b></div>
           <div className="family-care-actions"><button onClick={feedPets}>🥣 Dar comida</button><button onClick={petDogAction}>🐶 Acariciar perro</button><button onClick={petCatAction}>🐱 Acariciar gato</button><button onClick={grandmaVisit}>👵 Hablar con abuelita</button></div>
-          <small>Las mascotas pasean suavemente por la sala. Tus cuidados y visitas se guardan en esta tablet.</small>
+          <small>Las mascotas caminan, descansan, reaccionan a tus caricias y van al plato cuando les das comida. Sus cuidados se guardan en este dispositivo.</small>
         </>}
       </section>
             <nav className="portrait-dock" aria-label="Controles de casa">
@@ -1535,7 +1607,7 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
           <button onClick={()=>window.dispatchEvent(new Event('family-life-toggle-baby'))} disabled={gameCalendar.daughterAge>0}>🤱 Cargar / dejar bebé</button>
         </div>
         {playerPerspective==='daughter' && <><header className="portrait-panel-title"><strong>👨‍👩‍👧 FAMILIA CONTIGO</strong></header><div className="baby-action-grid"><button onClick={()=>requestFamilyInteraction('carry')}>🤱 Pedir a mamá que te cargue</button><button onClick={()=>{requestFamilyInteraction('milk');feedBaby()}} disabled={!babyCare.preparedBottle}>🍼 Pedir leche a mamá</button><button onClick={()=>{requestFamilyInteraction('play-mom');playWithBaby()}}>🧸 Jugar con mamá</button><button onClick={()=>{requestFamilyInteraction('play-dad');playWithBaby()}}>⚽ Jugar con papá</button></div></>}
-        <small>Las cinco necesidades disminuyen gradualmente y se guardan en esta tablet. Las acciones de cuidado las recuperan.</small>
+        <small>Las necesidades de la bebé disminuyen gradualmente y se guardan en este dispositivo. Las acciones de cuidado las recuperan.</small>
         {gameCalendar.daughterAge>0 && <>
           <header className="portrait-panel-title"><strong>👧 ACCIONES DE {babyName.toUpperCase()}</strong></header>
           <div className="baby-action-grid">
