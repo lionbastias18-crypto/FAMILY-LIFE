@@ -173,6 +173,18 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
     }
   }, [])
   useEffect(() => { localStorage.setItem('family-life-pet-care-v1', JSON.stringify(petCare)) }, [petCare])
+  useEffect(() => {
+    const timer=window.setInterval(()=>setPetCare(v=>({
+      ...v,
+      dogHunger:Math.max(0,v.dogHunger-1),
+      catHunger:Math.max(0,v.catHunger-1),
+      dogEnergy:Math.min(100,v.dogEnergy+1),
+      catEnergy:Math.min(100,v.catEnergy+1),
+      dogMood:v.dogHunger<25?Math.max(0,v.dogMood-1):v.dogMood,
+      catMood:v.catHunger<25?Math.max(0,v.catMood-1):v.catMood
+    })),120000)
+    return ()=>window.clearInterval(timer)
+  },[])
   useEffect(() => { localStorage.setItem('family-life-baby-care-v1', JSON.stringify(babyCare)) }, [babyCare])
   useEffect(() => { localStorage.removeItem('family-life-house-layout-v1'); localStorage.removeItem('family-life-house-additions-v1') }, [])
   const babySound = (kind:'coo'|'giggle'|'cry'|'feed'|'lullaby') => {
@@ -272,18 +284,18 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
 
   const feedPets = () => {
     if (petCare.food <= 0) { setMessage('Se acabaron las croquetas. Recuerda comprar más.'); return }
-    setPetCare(v=>({...v,food:v.food-1,dogMood:Math.min(100,v.dogMood+12),catMood:Math.min(100,v.catMood+12),dogHunger:100,catHunger:100}))
+    setPetCare(v=>({...v,food:v.food-1,dogMood:Math.min(100,v.dogMood+12),catMood:Math.min(100,v.catMood+12),dogHunger:100,catHunger:100,dogEnergy:Math.min(100,v.dogEnergy+8),catEnergy:Math.min(100,v.catEnergy+8)}))
     window.dispatchEvent(new Event('family-life-pet-feed'))
     setMessage('🐶🐱 ¡El perrito y la gatita fueron a comer! Su hambre disminuyó.')
     playHomeSound(680)
   }
   const petDogAction = () => {
-    setPetCare(v=>({...v,dogMood:Math.min(100,v.dogMood+10)}))
+    setPetCare(v=>({...v,dogMood:Math.min(100,v.dogMood+10),dogEnergy:Math.min(100,v.dogEnergy+2)}))
     window.dispatchEvent(new CustomEvent('family-life-pet-interaction',{detail:{species:'dog',action:'pat'}}))
     setMessage('Acariciaste al perrito. ¡Mueve la cola de felicidad!')
   }
   const petCatAction = () => {
-    setPetCare(v=>({...v,catMood:Math.min(100,v.catMood+10)}))
+    setPetCare(v=>({...v,catMood:Math.min(100,v.catMood+10),catEnergy:Math.min(100,v.catEnergy+2)}))
     window.dispatchEvent(new CustomEvent('family-life-pet-interaction',{detail:{species:'cat',action:'pat'}}))
     setMessage('🐱 La gatita ronronea cuando la acaricias.')
     playHomeSound(760)
@@ -1458,7 +1470,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
           const step=Math.min(distance,delta*speed)
           pet.position.x+=dx/distance*step;pet.position.z+=dz/distance*step
           pet.rotation.y=THREE.MathUtils.lerp(pet.rotation.y,Math.atan2(-dx,-dz),Math.min(1,delta*3))
-        }else if(agent.state==='walk'){agent.state='idle';agent.nextDecision=t+2.2}
+        }else if(agent.state==='walk'){
+          const atFood=Math.hypot(pet.position.x-petFoodSpot.x,pet.position.z-petFoodSpot.z)<0.55
+          agent.state=atFood?'eat':'idle';agent.nextDecision=t+(atFood?3.2:2.2)
+        }
         const moving=walking
         agent.phase+=delta*(moving?(cat?7:9):2.1)
         pet.position.y=moving?Math.abs(Math.sin(agent.phase*2))*(cat?0.025:0.045):Math.sin(t*1.7+(cat?1:0))*0.009
@@ -1572,8 +1587,16 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
         {familyPanel && <>
           <div className="family-care-row"><span>🐶 Perrito · ánimo</span><b>{petCare.dogMood}%</b></div>
           <div className="family-care-meter"><i style={{width:petCare.dogMood+"%"}}/></div>
+          <div className="family-care-row"><span>🍖 Hambre del perro</span><b>{petCare.dogHunger}%</b></div>
+          <div className="family-care-meter"><i style={{width:petCare.dogHunger+"%"}}/></div>
+          <div className="family-care-row"><span>⚡ Energía del perro</span><b>{petCare.dogEnergy}%</b></div>
+          <div className="family-care-meter"><i style={{width:petCare.dogEnergy+"%"}}/></div>
           <div className="family-care-row"><span>🐱 Gatita · ánimo</span><b>{petCare.catMood}%</b></div>
           <div className="family-care-meter"><i style={{width:petCare.catMood+"%"}}/></div>
+          <div className="family-care-row"><span>🐟 Hambre de la gata</span><b>{petCare.catHunger}%</b></div>
+          <div className="family-care-meter"><i style={{width:petCare.catHunger+"%"}}/></div>
+          <div className="family-care-row"><span>⚡ Energía de la gata</span><b>{petCare.catEnergy}%</b></div>
+          <div className="family-care-meter"><i style={{width:petCare.catEnergy+"%"}}/></div>
           <div className="family-care-row"><span>🥣 Croquetas</span><b>{petCare.food}</b></div>
           <div className="family-care-actions"><button onClick={feedPets}>🥣 Dar comida</button><button onClick={petDogAction}>🐶 Acariciar perro</button><button onClick={petCatAction}>🐱 Acariciar gato</button><button onClick={grandmaVisit}>👵 Hablar con abuelita</button></div>
           <small>Las mascotas caminan, descansan, reaccionan a tus caricias y van al plato cuando les das comida. Sus cuidados se guardan en este dispositivo.</small>
