@@ -1171,8 +1171,10 @@ export default function HomeScene({ babyName, onBackToHospital, onGoMarket, onGo
       const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09,0.22,5),material('#858b91'))
       ear.position.set(side*0.14,0.22,-0.015); ear.rotation.z=-side*0.22; catHead.add(ear)
       sphere(catHead,0.022,material('#384047'),side*0.085,0.07,-0.22,1,1,0.55)
-      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.085,7,5),material('#92999e'))
-      paw.position.set(side*0.16,0.12,-0.16); paw.scale.set(1,0.8,1.2); paw.rotation.x=-0.15; petCat.add(paw); catPaws.push(paw)
+      const frontLeg=new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.17,2,5),material('#92999e'))
+      frontLeg.position.set(side*0.16,0.15,-0.14); petCat.add(frontLeg); catPaws.push(frontLeg)
+      const rearLeg=new THREE.Mesh(new THREE.CapsuleGeometry(0.06,0.16,2,5),material('#858b91'))
+      rearLeg.position.set(side*0.16,0.14,0.19); petCat.add(rearLeg); catPaws.push(rearLeg)
     }
     sphere(catHead,0.045,material('#d28a91'),0,-0.045,-0.225,1,0.55,0.5)
     const catTail = new THREE.Group(); catTail.position.set(0,0.38,0.31); petCat.add(catTail)
