@@ -41,6 +41,11 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Generate official Android launcher icons
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 scripts/generate_android_icons.py
+
       - name: Configure stable Android signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
