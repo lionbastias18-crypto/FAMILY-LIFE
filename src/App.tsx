@@ -8,6 +8,7 @@ import MetroScene from './game/MetroScene'
 import RecoveryScene from './game/RecoveryScene'
 import LicenseCenter from './game/LicenseCenter'
 import { scheduleBirthdayReminders } from './birthdayNotifications'
+import './logo.css'
 
 type GameScene = 'menu' | 'hospital' | 'departure' | 'home' | 'market' | 'district' | 'metro' | 'recovery' | 'licenses'
 
@@ -128,7 +129,7 @@ export default function App() {
       <main className="screen">
         <div className="sky-glow" aria-hidden="true" />
         <header className="topbar">
-          <span className="brand-mark">FL</span>
+          <img className="brand-logo" src="/logo/1_20261223_124957_0000.png" alt="Logo de FAMILY LIFE" />
           <span className="top-label">SIMULADOR DE VIDA FAMILIAR</span>
         </header>
         <section className="hero">
