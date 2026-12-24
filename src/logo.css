@@ -1,9 +1,9 @@
 /* Logo oficial de FAMILY LIFE en la barra superior. */
 .brand-logo {
-  width: 42px;
-  height: 42px;
+  width: 56px;
+  height: 56px;
   display: block;
-  flex: 0 0 42px;
+  flex: 0 0 56px;
   object-fit: contain;
   border-radius: 10px;
 }
