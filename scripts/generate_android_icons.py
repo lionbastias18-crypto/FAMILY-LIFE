@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "public/logo/1_20261223_124957_0000.png"
+SOURCE = ROOT / "public/logo/1798124255711.jpg"
 RES = ROOT / "android/app/src/main/res"
 BG = (239, 229, 220, 255)
 
@@ -55,4 +55,4 @@ xml = (
 )
 (adaptive / "ic_launcher.xml").write_text(xml, encoding="utf-8")
 (adaptive / "ic_launcher_round.xml").write_text(xml, encoding="utf-8")
-print("Iconos Android generados desde el PNG oficial (legacy + adaptive).")
+print("Iconos Android generados desde el JPG oficial (legacy + adaptive).")
