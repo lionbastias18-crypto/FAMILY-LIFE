@@ -129,7 +129,7 @@ export default function App() {
       <main className="screen">
         <div className="sky-glow" aria-hidden="true" />
         <header className="topbar">
-          <img className="brand-logo" src="/logo/1_20261223_124957_0000.png" alt="Logo de FAMILY LIFE" />
+          <img className="brand-logo" src="/logo/1798124255711.jpg" alt="Logo de FAMILY LIFE" />
           <span className="top-label">SIMULADOR DE VIDA FAMILIAR</span>
         </header>
         <section className="hero">
